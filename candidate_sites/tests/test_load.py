@@ -57,11 +57,11 @@ def raw_buildings():
             add(site_type, feature, props[load.NYSED_NAME],
                 props[load.NYSED_COUNTY])
     for feature in raw_features(load.USGS_TOWN_HALLS):
-        add(load.TOWN_HALL, feature,
+        add(qry.TOWN_HALL, feature,
             feature[load.PROPERTIES][load.USGS_NAME], None)
     for feature in raw_features(load.OSM_COMMUNITY_CENTRES):
         tags = feature[load.PROPERTIES][load.OSM_TAGS]
-        add(load.COMMUNITY_CENTER, feature, tags.get(load.OSM_NAME), None)
+        add(qry.COMMUNITY_CENTER, feature, tags.get(load.OSM_NAME), None)
     return buildings
 
 

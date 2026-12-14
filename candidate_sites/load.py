@@ -25,8 +25,8 @@ from areas.load import read_areas
 from counties.load import read_counties
 from geo.distance import distance_km
 from geo.points import make_point
+from counties.query import MAX_KM_FROM_COUNTY
 from states.load import read_states
-from vaccination_sites.load import MAX_KM_FROM_COUNTY
 from vaccination_sites.load import county_key as listing_county_key
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
@@ -37,17 +37,10 @@ ENCODING = 'utf-8'
 # A site hosts one mobile clinic day, so that is its capacity for a campaign.
 DEFAULT_CAPACITY = 250
 
-# Site types
-LIBRARY = 'library'
-COLLEGE = 'college'
-SCHOOL = 'school'
-TOWN_HALL = 'town_hall'
-COMMUNITY_CENTER = 'community_center'
-
 # Raw files, as glob patterns
-NYSED_FILES = {LIBRARY: 'nysed_libraries.geojson',
-               COLLEGE: 'nysed_colleges.geojson',
-               SCHOOL: 'nysed_public_schools_*.geojson'}
+NYSED_FILES = {qry.LIBRARY: 'nysed_libraries.geojson',
+               qry.COLLEGE: 'nysed_colleges.geojson',
+               qry.SCHOOL: 'nysed_public_schools_*.geojson'}
 USGS_TOWN_HALLS = 'usgs_townhalls.geojson'
 OSM_COMMUNITY_CENTRES = 'osm_community_centres.geojson'
 
@@ -107,7 +100,7 @@ def read_buildings():
                 None if county == NOT_A_COUNTY else county, location))
     for props, location in _features(USGS_TOWN_HALLS):
         buildings.append(Building(
-            TOWN_HALL, props[USGS_NAME],
+            qry.TOWN_HALL, props[USGS_NAME],
             _address(props[USGS_STREET], props[USGS_CITY],
                      props[USGS_STATE], props[USGS_ZIP]),
             props[USGS_STATE], None, location))
@@ -116,7 +109,7 @@ def read_buildings():
         street = ' '.join(filter(None, [tags.get(OSM_HOUSE_NUMBER),
                                         tags.get(OSM_STREET)]))
         buildings.append(Building(
-            COMMUNITY_CENTER, tags.get(OSM_NAME),
+            qry.COMMUNITY_CENTER, tags.get(OSM_NAME),
             _address(street, tags.get(OSM_CITY), tags.get(OSM_STATE),
                      tags.get(OSM_ZIP)),
             tags.get(OSM_STATE), None, location))

@@ -1,12 +1,17 @@
 import pytest
 from bson import ObjectId
 
+import access.cache as cache
 import areas.load as areas_load
 import areas.query as areas_qry
+import counties.load as counties_load
+import counties.query as counties_qry
 import data.db_connect as dbc
 import vaccination_sites.query as qry
+from geo.distance import distance_km
 
 RADIUS_KM = 5  # the default service radius
+NOT_AN_ID = 'not an id'
 
 
 # every site comes back with a string id and no _id
@@ -87,3 +92,88 @@ def test_a_county_without_areas_has_no_providers(indexed_areas, loaded_sites,
                       - set(area_counties))
     assert qry.get_access_providers(county_fips, RADIUS_KM,
                                     db=dbc.TEST_DB) == []
+
+
+def fill_cache():
+    cache.put(cache.make_key([], [], RADIUS_KM), [])
+
+
+@pytest.fixture
+def new_site(indexed_counties, loaded_sites, area_counties):
+    """A copy of a loaded New York site, to add through add_site."""
+    return next(site for site in dbc.read(qry.SITES_COLLECTION,
+                                          db=dbc.TEST_DB)
+                if site[qry.COUNTY_FIPS] in area_counties)
+
+
+@pytest.fixture
+def bad_changes(new_site):
+    """Changes that each make new_site invalid."""
+    counties = counties_load.read_counties()
+    own = next(c for c in counties
+               if c[dbc.MONGO_ID] == new_site[qry.COUNTY_FIPS])
+    other_state = next(c for c in counties if c[counties_qry.STATE_FIPS]
+                       != new_site[qry.STATE_FIPS])
+    far = next(c for c in counties
+               if distance_km(c[dbc.LOCATION], own[dbc.LOCATION])
+               > counties_qry.MAX_KM_FROM_COUNTY)
+    return [{qry.ID: NOT_AN_ID},
+            {dbc.LOCATION: None},
+            {qry.CAPACITY: -1},
+            {qry.CAPACITY: True},
+            {qry.ACTIVE: 1},
+            {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
+            {dbc.LOCATION: far[dbc.LOCATION]}]
+
+
+def test_add_site_then_get_it(new_site):
+    fill_cache()
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site,
+                                                     qry.ID: site_id}
+
+
+def test_update_site_changes_only_those_fields(new_site):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    assert qry.update_site(site_id, {}, db=dbc.TEST_DB)  # nothing to change
+    fill_cache()
+    changes = {qry.ACTIVE: not new_site[qry.ACTIVE]}
+    assert qry.update_site(site_id, changes, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site, **changes,
+                                                     qry.ID: site_id}
+
+
+def test_delete_site(new_site):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    fill_cache()
+    assert qry.delete_site(site_id, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) is None
+
+
+@pytest.mark.parametrize('site_id', [NOT_AN_ID, str(ObjectId())])
+def test_an_id_with_no_site(loaded_sites, site_id):
+    """A malformed id, and a well-formed one no site has."""
+    assert qry.get_site(site_id, db=dbc.TEST_DB) is None
+    assert qry.update_site(site_id, {}, db=dbc.TEST_DB) is False
+    assert qry.delete_site(site_id, db=dbc.TEST_DB) is False
+
+
+def test_invalid_sites_are_not_added(new_site, bad_changes):
+    count = len(qry.get_sites(db=dbc.TEST_DB))
+    no_name = {k: v for k, v in new_site.items() if k != qry.NAME}
+    for site in [no_name] + [{**new_site, **c} for c in bad_changes]:
+        with pytest.raises(ValueError):
+            qry.add_site(site, db=dbc.TEST_DB)
+    assert len(qry.get_sites(db=dbc.TEST_DB)) == count
+
+
+def test_invalid_changes_are_not_made(new_site, bad_changes):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    for changes in bad_changes:
+        with pytest.raises(ValueError):
+            qry.update_site(site_id, changes, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site,
+                                                     qry.ID: site_id}

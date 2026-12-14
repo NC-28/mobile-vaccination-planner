@@ -1,9 +1,22 @@
 from collections import defaultdict
 from operator import itemgetter
 
+import pytest
+from bson import ObjectId
+
+import access.cache as cache
+import areas.load as areas_load
+import areas.query as areas_qry
 import candidate_sites.query as qry
 import counties.load as counties_load
+import counties.query as counties_qry
 import data.db_connect as dbc
+from geo.distance import distance_km
+
+RADIUS_KM = 5  # the default service radius
+NOT_AN_ID = 'not an id'
+NOT_A_SITE_TYPE = 'stadium'
+OPEN_HOURS = {'days': ['Mon', 'Wed'], 'start': '09:00', 'end': '17:00'}
 
 
 def test_candidates_follow_the_contract(loaded_candidates):
@@ -29,3 +42,106 @@ def test_a_county_without_sites_has_no_candidates(loaded_candidates):
     county_fips = min({c[dbc.MONGO_ID] for c in counties_load.read_counties()}
                       - {site[qry.COUNTY_FIPS] for site in sites})
     assert qry.get_access_candidates(county_fips, db=dbc.TEST_DB) == []
+
+
+def test_get_sites_gives_each_site_an_id(loaded_candidates):
+    sites = qry.get_sites(db=dbc.TEST_DB)
+    ids = [site[qry.ID] for site in sites]
+    assert len(sites) == len(dbc.read(qry.CANDIDATES_COLLECTION,
+                                      db=dbc.TEST_DB))
+    assert all(isinstance(site_id, str) for site_id in ids)
+    assert len(set(ids)) == len(ids)
+    assert all(dbc.MONGO_ID not in site for site in sites)
+
+
+def test_get_sites_by_county(loaded_candidates):
+    all_sites = qry.get_sites(db=dbc.TEST_DB)
+    county = all_sites[0][qry.COUNTY_FIPS]
+    sites = qry.get_sites(county, db=dbc.TEST_DB)
+    assert sites == [site for site in all_sites
+                     if site[qry.COUNTY_FIPS] == county]
+
+
+def fill_cache():
+    cache.put(cache.make_key([], [], RADIUS_KM), [])
+
+
+@pytest.fixture
+def new_site(indexed_counties, indexed_areas, loaded_candidates):
+    """A copy of a loaded site, to add through add_site."""
+    return dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)[0]
+
+
+@pytest.fixture
+def bad_changes(new_site):
+    """Changes that each make new_site invalid."""
+    other_state = next(c for c in counties_load.read_counties()
+                       if c[counties_qry.STATE_FIPS]
+                       != new_site[qry.STATE_FIPS])
+    areas = areas_load.read_areas()
+    own = [area[dbc.LOCATION] for area in areas
+           if area[areas_qry.COUNTY_FIPS] == new_site[qry.COUNTY_FIPS]]
+    far = next(area[dbc.LOCATION] for area in areas
+               if all(distance_km(area[dbc.LOCATION], point)
+                      > counties_qry.MAX_KM_FROM_COUNTY for point in own))
+    return [{qry.ID: NOT_AN_ID},
+            {dbc.LOCATION: None},
+            {qry.CAPACITY: -1},
+            {qry.CAPACITY: True},
+            {qry.SITE_TYPE: NOT_A_SITE_TYPE},
+            {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
+            {dbc.LOCATION: far}]
+
+
+def test_add_site_then_get_it(new_site):
+    fill_cache()
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site,
+                                                     qry.ID: site_id}
+
+
+def test_update_site_changes_only_those_fields(new_site):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    assert qry.update_site(site_id, {}, db=dbc.TEST_DB)  # nothing to change
+    fill_cache()
+    changes = {qry.CAPACITY: new_site[qry.CAPACITY] + 1,
+               qry.AVAILABILITY: OPEN_HOURS}
+    assert qry.update_site(site_id, changes, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site, **changes,
+                                                     qry.ID: site_id}
+
+
+def test_delete_site(new_site):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    fill_cache()
+    assert qry.delete_site(site_id, db=dbc.TEST_DB)
+    assert cache.size() == 0
+    assert qry.get_site(site_id, db=dbc.TEST_DB) is None
+
+
+@pytest.mark.parametrize('site_id', [NOT_AN_ID, str(ObjectId())])
+def test_an_id_with_no_site(loaded_candidates, site_id):
+    """A malformed id, and a well-formed one no site has."""
+    assert qry.get_site(site_id, db=dbc.TEST_DB) is None
+    assert qry.update_site(site_id, {}, db=dbc.TEST_DB) is False
+    assert qry.delete_site(site_id, db=dbc.TEST_DB) is False
+
+
+def test_invalid_sites_are_not_added(new_site, bad_changes):
+    count = len(qry.get_sites(db=dbc.TEST_DB))
+    no_name = {k: v for k, v in new_site.items() if k != qry.NAME}
+    for site in [no_name] + [{**new_site, **c} for c in bad_changes]:
+        with pytest.raises(ValueError):
+            qry.add_site(site, db=dbc.TEST_DB)
+    assert len(qry.get_sites(db=dbc.TEST_DB)) == count
+
+
+def test_invalid_changes_are_not_made(new_site, bad_changes):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    for changes in bad_changes:
+        with pytest.raises(ValueError):
+            qry.update_site(site_id, changes, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site,
+                                                     qry.ID: site_id}

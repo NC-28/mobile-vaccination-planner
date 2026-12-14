@@ -1,15 +1,35 @@
 """
 Queries for the vaccination_sites collection.
+
+Adding, updating or deleting a site clears the access cache, whose saved
+results depend on the sites.
 """
+import access.cache as cache
 import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
 from geo.distance import distance_km
+from geo.points import validate_point
 
 SITES_COLLECTION = 'vaccination_sites'
-COUNTY_FIPS = 'county_fips'
 ID = 'id'
+NAME = 'name'
+ADDRESS = 'address'
+STATE_FIPS = 'state_fips'
+COUNTY_FIPS = 'county_fips'
+CAPACITY = 'capacity'
 ACTIVE = 'active'
+FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS, dbc.LOCATION, CAPACITY,
+          ACTIVE)
+
+# Why a site is rejected
+MISSING = 'Missing fields'
+UNKNOWN = 'Unknown fields'
+NOT_A_COUNT = 'must be a whole number of at least 0'
+NOT_TRUE_OR_FALSE = 'must be true or false'
+NOT_IN_STATE = 'is not a county in state'
+TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from the center '
+           'of its county')
 
 
 def get_sites(county_fips=None, db=dbc.SE_DB):
@@ -20,6 +40,84 @@ def get_sites(county_fips=None, db=dbc.SE_DB):
     for site in sites:
         site[ID] = site.pop(dbc.MONGO_ID)
     return sites
+
+
+def get_site(site_id, db=dbc.SE_DB):
+    """Return the site with this id, or None if there's none."""
+    site = dbc.read_one(SITES_COLLECTION, dbc.id_filter(site_id), db=db)
+    if site:
+        site[ID] = site.pop(dbc.MONGO_ID)
+    return site
+
+
+def add_site(site, db=dbc.SE_DB):
+    """
+    Add a site, with every one of FIELDS, and return its id.
+    Raises ValueError, with the reason, if the site is invalid.
+    """
+    _check(site, db)
+    site_id = dbc.create(SITES_COLLECTION, dict(site), db=db).inserted_id
+    cache.clear()
+    return str(site_id)
+
+
+def update_site(site_id, changes, db=dbc.SE_DB):
+    """
+    Change some of a site's fields. Returns False if there's no such site.
+    Raises ValueError, with the reason, if the changed site is invalid.
+    """
+    site = get_site(site_id, db=db)
+    if not site:
+        return False
+    del site[ID]
+    _check({**site, **changes}, db)
+    if changes:
+        dbc.update(SITES_COLLECTION, dbc.id_filter(site_id), changes, db=db)
+        cache.clear()
+    return True
+
+
+def delete_site(site_id, db=dbc.SE_DB):
+    """Delete a site. Returns False if there's no such site."""
+    if not dbc.delete(SITES_COLLECTION, dbc.id_filter(site_id), db=db):
+        return False
+    cache.clear()
+    return True
+
+
+def check_site(site, fields, optional=(), db=dbc.SE_DB):
+    """
+    Raise ValueError, with the reason, unless site has every one of fields
+    and no others but optional ones, a valid location, a capacity that's a
+    whole number of at least 0, and a county in its state.
+    Returns that county. Candidate sites share these checks.
+    """
+    missing = set(fields) - set(site)
+    if missing:
+        raise ValueError(f'{MISSING}: {sorted(missing)}')
+    unknown = set(site) - set(fields) - set(optional)
+    if unknown:
+        raise ValueError(f'{UNKNOWN}: {sorted(unknown)}')
+    validate_point(site[dbc.LOCATION])
+    capacity = site[CAPACITY]
+    if (isinstance(capacity, bool) or not isinstance(capacity, int)
+            or capacity < 0):
+        raise ValueError(f'{CAPACITY} {NOT_A_COUNT}: {capacity!r}')
+    county = dbc.read_one(counties_qry.COUNTIES_COLLECTION,
+                          {dbc.MONGO_ID: site[COUNTY_FIPS]}, db=db)
+    if not county or county[counties_qry.STATE_FIPS] != site[STATE_FIPS]:
+        raise ValueError(f'{COUNTY_FIPS} {site[COUNTY_FIPS]!r} '
+                         f'{NOT_IN_STATE} {site[STATE_FIPS]!r}')
+    return county
+
+
+def _check(site, db):
+    county = check_site(site, FIELDS, db=db)
+    if not isinstance(site[ACTIVE], bool):
+        raise ValueError(f'{ACTIVE} {NOT_TRUE_OR_FALSE}: {site[ACTIVE]!r}')
+    if (distance_km(site[dbc.LOCATION], county[dbc.LOCATION])
+            > counties_qry.MAX_KM_FROM_COUNTY):
+        raise ValueError(f'{dbc.LOCATION} {TOO_FAR}')
 
 
 def get_access_providers(county_fips, radius_km, db=dbc.SE_DB):
