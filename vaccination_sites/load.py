@@ -15,6 +15,7 @@ import os
 import data.db_connect as dbc
 from areas.load import read_areas
 from counties.load import read_counties
+from counties.query import MAX_KM_FROM_COUNTY
 from geo.distance import distance_km
 from geo.points import make_point
 from states.load import read_states
@@ -24,7 +25,6 @@ MEDICAID_PHARMACIES = os.path.join(os.path.dirname(__file__), 'raw_data',
                                    'medicaid_pharmacies.csv')
 
 DEFAULT_CAPACITY = 100  # the optimizer doesn't use it
-MAX_KM_FROM_COUNTY = 100
 BORDER_KM = 10  # out-of-state sites this close to an area are kept
 
 # Values in the listing

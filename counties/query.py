@@ -7,6 +7,10 @@ COUNTIES_COLLECTION = 'counties'
 NAME = 'name'
 STATE_FIPS = 'state_fips'
 
+# A site farther than this from its county is in the wrong place, such as
+# lat/lon swapped or a 0, 0 placeholder.
+MAX_KM_FROM_COUNTY = 100
+
 
 def get_counties(state_fips, db=dbc.SE_DB):
     """Return every county in the state with this FIPS code."""
