@@ -13,6 +13,7 @@ import os
 from functools import wraps
 
 import pymongo as pm
+from bson import ObjectId
 
 from geo.distance import km_to_meters
 
@@ -83,6 +84,14 @@ def convert_mongo_id(doc: dict):
     if MONGO_ID in doc:
         # Convert mongo ID to a string so it works as JSON
         doc[MONGO_ID] = str(doc[MONGO_ID])
+
+
+def id_filter(doc_id):
+    """
+    Return a filter for the doc whose generated _id has this string form.
+    A string that isn't an ObjectId gives a filter that matches nothing.
+    """
+    return {MONGO_ID: ObjectId(doc_id) if ObjectId.is_valid(doc_id) else None}
 
 
 @require_db

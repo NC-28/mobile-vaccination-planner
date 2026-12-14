@@ -83,6 +83,23 @@ def test_create_many_then_drop(monkeypatch, no_client):
     assert dbc.read(TEST_COLLECTION, db=dbc.TEST_DB) == []
 
 
+NOT_AN_ID = 'not an id'
+
+
+def test_id_filter_finds_a_doc_by_its_string_id(monkeypatch, no_client):
+    """A string that isn't an ObjectId matches nothing instead of raising."""
+    monkeypatch.setenv('CLOUD_MONGO', dbc.LOCAL)
+    doc_id = str(dbc.create(TEST_COLLECTION, dict(TEST_DOC),
+                            db=dbc.TEST_DB).inserted_id)
+    found = dbc.read_one(TEST_COLLECTION, dbc.id_filter(doc_id),
+                         db=dbc.TEST_DB)
+    not_found = dbc.read_one(TEST_COLLECTION, dbc.id_filter(NOT_AN_ID),
+                             db=dbc.TEST_DB)
+    dbc.drop(TEST_COLLECTION, db=dbc.TEST_DB)
+    assert found == {dbc.MONGO_ID: doc_id, **TEST_DOC}
+    assert not_found is None
+
+
 GEO_COLLECTION = 'db_connect_geo_tests'
 # NYU Tandon, Brooklyn, NY.
 LAT, LON = 40.6943708, -73.9865765
