@@ -32,18 +32,19 @@ def get_scenarios(campaign_id, db=dbc.SE_DB):
                          filt={**_of(campaign_id), IS_SCENARIO: True})
     for scenario in scenarios:
         scenario[ID] = scenario.pop(dbc.MONGO_ID)
-    # a generated id starts with the time it was made
+    # a generated id starts with the second it was made in
     return sorted(scenarios, key=itemgetter(ID))
 
 
 def add_deployment(result, settings, is_scenario, db=dbc.SE_DB):
     """
     Store what the optimizer returned, with the settings it was given, and
-    return the new deployment's id. Raises ValueError, with the reason, if
-    they hold a number too big for MongoDB.
+    return the new deployment. Raises ValueError, with the reason, if they
+    hold a number too big for MongoDB.
     """
     doc = {**result, SETTINGS: settings, IS_SCENARIO: is_scenario}
-    return str(dbc.create(DEPLOYMENTS_COLLECTION, doc, db=db).inserted_id)
+    stored = dbc.create(DEPLOYMENTS_COLLECTION, dict(doc), db=db)
+    return {**doc, ID: str(stored.inserted_id)}
 
 
 def delete_deployment(deployment_id, db=dbc.SE_DB):

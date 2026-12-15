@@ -49,11 +49,12 @@ def store(deployment, **fields):
 @pytest.mark.parametrize('is_scenario', [False, True])
 def test_add_a_deployment(is_scenario):
     given = copy.deepcopy((OPTIMIZED, SETTINGS))
-    deployment_id = qry.add_deployment(*given, is_scenario, db=dbc.TEST_DB)
+    added = qry.add_deployment(*given, is_scenario, db=dbc.TEST_DB)
     assert given == (OPTIMIZED, SETTINGS), 'what it was given has changed'
-    added = {**RESULT, qry.IS_SCENARIO: is_scenario, qry.ID: deployment_id}
-    assert in_database() == {deployment_id: added}
-    assert qry.get_deployment(deployment_id, db=dbc.TEST_DB) == added
+    assert added == {**RESULT, qry.IS_SCENARIO: is_scenario,
+                     qry.ID: added[qry.ID]}
+    assert in_database() == {added[qry.ID]: added}
+    assert qry.get_deployment(added[qry.ID], db=dbc.TEST_DB) == added
 
 
 AS_TYPED = [str.lower, str.upper]  # either finds the campaign

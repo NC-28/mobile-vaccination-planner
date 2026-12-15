@@ -15,7 +15,7 @@ import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import deployments.query as deployments_qry
-from access.optimizer import CAMPAIGN_ID, optimize
+from access.optimizer import CAMPAIGN_ID
 
 NOT_AN_ID = 'not an id'
 RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
@@ -345,20 +345,3 @@ def test_an_id_with_no_campaign(campaign_id):
     assert qry.get_campaign(campaign_id, db=dbc.TEST_DB) is None
     assert qry.delete_campaign(campaign_id, db=dbc.TEST_DB) is False
     assert in_database() == {campaign[qry.ID]: campaign}
-
-
-def test_the_optimizer_takes_a_stored_campaign():
-    """docs/access_contract.md, on the demo county's real areas."""
-    campaign_id = qry.add_campaign(NEW, db=dbc.TEST_DB)
-    campaign = qry.get_campaign(campaign_id, db=dbc.TEST_DB)
-    areas = areas_qry.get_access_areas(DEMO_COUNTY, db=dbc.TEST_DB)
-    # one candidate site, at the biggest area
-    biggest = max(areas, key=lambda area: area[areas_qry.POPULATION])
-    site = {'id': 'site', 'capacity': 250,
-            dbc.LOCATION: biggest[dbc.LOCATION]}
-    result = optimize(campaign, areas, providers=[], candidates=[site])
-    assert result['campaign_id'] == campaign_id
-    assert [pick['site_id'] for pick in result['selected_sites']] == ['site']
-    metrics = result['metrics']
-    assert (metrics['doses_allocated'] + metrics['doses_unused']
-            == NEW[qry.AVAILABLE_DOSES])

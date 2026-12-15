@@ -122,6 +122,18 @@ def delete_campaign(campaign_id, db=dbc.SE_DB):
     return bool(deleted)
 
 
+def check_settings(campaign, db=dbc.SE_DB):
+    """
+    Raise ValueError, with the reason, if the optimizer can't use a
+    campaign's settings: a limit is invalid, or its county has no areas.
+    """
+    check_valid_campaign(campaign[RADIUS_KM], campaign[MAX_SITES],
+                         campaign[AVAILABLE_DOSES], campaign[MOBILE_UNITS])
+    county = {areas_qry.COUNTY_FIPS: campaign[COUNTY_FIPS]}
+    if not dbc.read_one(areas_qry.AREAS_COLLECTION, county, db=db):
+        raise ValueError(f'{COUNTY_FIPS} {campaign[COUNTY_FIPS]!r} {NO_AREAS}')
+
+
 def _save(campaign, changes, db):
     """
     Save changes to a campaign, its status among them, if it's still exactly
@@ -148,9 +160,4 @@ def _check(campaign, db):
     if campaign[OBJECTIVE] not in OBJECTIVES:
         raise ValueError(f'{OBJECTIVE} {NOT_AN_OBJECTIVE}: '
                          f'{campaign[OBJECTIVE]!r}')
-    check_valid_campaign(campaign[RADIUS_KM], campaign[MAX_SITES],
-                         campaign[AVAILABLE_DOSES], campaign[MOBILE_UNITS])
-    # the optimizer needs the county's areas
-    county = {areas_qry.COUNTY_FIPS: campaign[COUNTY_FIPS]}
-    if not dbc.read_one(areas_qry.AREAS_COLLECTION, county, db=db):
-        raise ValueError(f'{COUNTY_FIPS} {campaign[COUNTY_FIPS]!r} {NO_AREAS}')
+    check_settings(campaign, db)
