@@ -245,6 +245,7 @@ the files git already tracks and pushes to `master`.
 - [Access model](docs/access_model.md) and
   [data contract](docs/access_contract.md): what counts as access, and the
   optimizer's inputs and outputs
+- [Routing](docs/routing.md): how the chosen sites are split among mobile units
 
 ## Data sources
 

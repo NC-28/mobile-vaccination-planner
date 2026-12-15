@@ -6,6 +6,7 @@ from access.validation import check_valid_campaign
 CAMPAIGN_ID = "campaign_id"
 SELECTED_SITES = "selected_sites"
 SITE_ID = "site_id"
+DOSES = "doses"
 UNAVAILABLE_SITE_IDS = "unavailable_site_ids"
 
 
@@ -46,7 +47,7 @@ def allocate_doses(picks, available_doses, capacity_by_site=None):
         doses = min(p["gain"], cap, left)
         if doses <= 0:
             continue
-        allocated.append(dict(p, doses=doses))
+        allocated.append({**p, DOSES: doses})
         left -= doses
     return allocated, left
 

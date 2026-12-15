@@ -39,7 +39,7 @@ selected_site_model = ns.model('SelectedSite', {
     'new_area_ids': fields.List(
         fields.String, description="The areas it gives access to"),
     'gain': fields.Integer(description="People in those areas"),
-    'doses': fields.Integer(description="Doses to send there"),
+    optimizer.DOSES: fields.Integer(description="Doses to send there"),
 })
 
 metrics_model = ns.model('Metrics', {
