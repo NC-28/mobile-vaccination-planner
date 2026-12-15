@@ -1,4 +1,4 @@
-from route_planner import distance, order_sites
+from routing.route_planner import distance, order_sites
 
 SITE_A = "Site A"
 SITE_B = "Site B"
@@ -44,7 +44,7 @@ def test_single_site():
 
 
 def test_sites_at_identical_coordinates():
-     sites = {
+    sites = {
         SITE_A: (1, 1),
         SITE_B: (1, 1)
     }

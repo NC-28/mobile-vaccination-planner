@@ -13,6 +13,7 @@ AREAS_DIR = areas
 SITES_DIR = vaccination_sites
 CANDIDATES_DIR = candidate_sites
 ACCESS_DIR = access
+ROUTING_DIR = routing
 REQ_DIR = .
 
 FORCE:
@@ -36,6 +37,7 @@ all_tests: FORCE
 	cd $(SITES_DIR); make tests
 	cd $(CANDIDATES_DIR); make tests
 	cd $(ACCESS_DIR); make tests
+	cd $(ROUTING_DIR); make tests
 
 # Load every collection, each with its geo index, into the local database.
 # For the cloud one, set MONGO_URI and run: make load_data CLOUD_MONGO=1
