@@ -93,7 +93,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `vaccination_sites` | name, address, location, capacity, active | Yes | Existing permanent vaccination providers |
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
 | `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
-| `mobile_units` | name, dose_capacity, active, operating window | No | The vehicles and teams that run clinics |
+| `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
 | `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, routes, is_scenario | No | Saved optimizer and routing results |
 
 ## Core analysis and optimization flow

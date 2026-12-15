@@ -11,8 +11,6 @@ from unittest.mock import patch
 
 from flask_restx import fields
 
-import pytest
-
 import server.endpoints as ep
 from server.area_endpoints import STATES_EP, STATE_RESP
 from server.site_endpoints import SITES_EP
@@ -60,24 +58,6 @@ def test_mobile_unit_field_types():
     assert isinstance(ep.mobile_unit_model['dose_capacity'], fields.Integer)
     assert isinstance(ep.mobile_unit_model['active'], fields.Boolean)
     assert isinstance(ep.mobile_unit_model['operating_window'], fields.String)
-
-
-@pytest.mark.parametrize("field, value, expected", [
-    ("name", "", "Mobile unit name is required"),
-    ("dose_capacity", 0, "Dose capacity must be positive"),
-    ("dose_capacity", -1, "Dose capacity must be positive"),
-    ("operating_window", "", "Operating window is required"),
-    ("dose_capacity", 100, None),
-])
-def test_validate_mobile_unit(field, value, expected):
-    data = {
-        "name": "Unit 1",
-        "dose_capacity": 100,
-        "active": True,
-        "operating_window": "9 AM - 5 PM",
-    }
-    data[field] = value
-    assert ep.validate_mobile_unit(data) == expected
 
 
 def test_endpoints_complete_and_sorted():
