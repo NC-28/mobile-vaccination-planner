@@ -21,10 +21,13 @@ CAPACITY = 'capacity'
 ACTIVE = 'active'
 FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS, dbc.LOCATION, CAPACITY,
           ACTIVE)
+TEXT_FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS)
 
 # Why a site is rejected
 MISSING = 'Missing fields'
 UNKNOWN = 'Unknown fields'
+NOT_TEXT = 'must be text'
+BLANK = "can't be blank"
 NOT_A_COUNT = 'must be a whole number of at least 0'
 NOT_TRUE_OR_FALSE = 'must be true or false'
 NOT_IN_STATE = 'is not a county in state'
@@ -88,8 +91,9 @@ def delete_site(site_id, db=dbc.SE_DB):
 def check_site(site, fields, optional=(), db=dbc.SE_DB):
     """
     Raise ValueError, with the reason, unless site has every one of fields
-    and no others but optional ones, a valid location, a capacity that's a
-    whole number of at least 0, and a county in its state.
+    and no others but optional ones, text in TEXT_FIELDS, a name, a valid
+    location, a capacity that's a whole number of at least 0, and a county
+    in its state.
     Returns that county. Candidate sites share these checks.
     """
     missing = set(fields) - set(site)
@@ -98,6 +102,12 @@ def check_site(site, fields, optional=(), db=dbc.SE_DB):
     unknown = set(site) - set(fields) - set(optional)
     if unknown:
         raise ValueError(f'{UNKNOWN}: {sorted(unknown)}')
+    # before the county lookup, where a dict would run as a MongoDB query
+    for field in TEXT_FIELDS:
+        if not isinstance(site[field], str):
+            raise ValueError(f'{field} {NOT_TEXT}: {site[field]!r}')
+    if not site[NAME].strip():
+        raise ValueError(f'{NAME} {BLANK}')
     validate_point(site[dbc.LOCATION])
     capacity = site[CAPACITY]
     if (isinstance(capacity, bool) or not isinstance(capacity, int)

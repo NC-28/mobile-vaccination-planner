@@ -89,6 +89,10 @@ def bad_changes(new_site):
             {qry.CAPACITY: -1},
             {qry.CAPACITY: True},
             {qry.SITE_TYPE: NOT_A_SITE_TYPE},
+            {qry.NAME: None},
+            {qry.NAME: ' '},
+            # a MongoDB query that matches the site's own county
+            {qry.COUNTY_FIPS: {'$eq': new_site[qry.COUNTY_FIPS]}},
             {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
             {dbc.LOCATION: far}]
 
@@ -111,6 +115,15 @@ def test_update_site_changes_only_those_fields(new_site):
     assert cache.size() == 0
     assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site, **changes,
                                                      qry.ID: site_id}
+
+
+def test_a_site_with_a_blank_address_can_be_updated(new_site):
+    """Some sources give no address."""
+    site = next(site for site in qry.get_sites(db=dbc.TEST_DB)
+                if not site[qry.ADDRESS])
+    changes = {qry.CAPACITY: site[qry.CAPACITY] + 1}
+    assert qry.update_site(site[qry.ID], changes, db=dbc.TEST_DB)
+    assert qry.get_site(site[qry.ID], db=dbc.TEST_DB) == {**site, **changes}
 
 
 def test_delete_site(new_site):

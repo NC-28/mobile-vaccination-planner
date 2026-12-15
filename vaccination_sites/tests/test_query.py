@@ -176,6 +176,10 @@ def bad_changes(new_site):
             {qry.CAPACITY: -1},
             {qry.CAPACITY: True},
             {qry.ACTIVE: 1},
+            {qry.NAME: None},
+            {qry.NAME: ' '},
+            # a MongoDB query that matches the site's own county
+            {qry.COUNTY_FIPS: {'$eq': new_site[qry.COUNTY_FIPS]}},
             {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
             {dbc.LOCATION: far[dbc.LOCATION]}]
 
