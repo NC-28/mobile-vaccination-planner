@@ -136,7 +136,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing a campaign's settings after it's been optimized sends it back to Draft, since the old results no longer apply. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Deployed and Archived campaigns can't be edited. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 
