@@ -92,6 +92,18 @@ def test_read_distinct(not_connected):
     assert sorted(names) == sorted([TEST_DOC['name'], other['name']])
 
 
+def test_delete_many(not_connected):
+    """Every doc that matches, and no others."""
+    other = {**TEST_DOC, 'name': 'Another site'}
+    for doc in (TEST_DOC, other):
+        dbc.create(TEST_COLLECTION, dict(doc), db=dbc.TEST_DB)
+    matching = dbc.read(TEST_COLLECTION, db=dbc.TEST_DB, filt=TEST_DOC)
+    assert len(matching) > 1
+    assert dbc.delete_many(TEST_COLLECTION, TEST_DOC,
+                           db=dbc.TEST_DB) == len(matching)
+    assert dbc.read(TEST_COLLECTION, db=dbc.TEST_DB) == [other]
+
+
 NOT_AN_ID = 'not an id'
 
 

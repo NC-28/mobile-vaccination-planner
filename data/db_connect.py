@@ -157,6 +157,14 @@ def delete(collection: str, filt: dict, db=SE_DB):
 
 
 @require_db
+def delete_many(collection: str, filt: dict, db=SE_DB):
+    """
+    Delete every doc that matches a filter. Returns how many did.
+    """
+    return client[db][collection].delete_many(filt).deleted_count
+
+
+@require_db
 def drop(collection, db=SE_DB):
     """
     Delete collection and everything in it, including its indexes.

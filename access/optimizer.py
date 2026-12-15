@@ -2,6 +2,7 @@ from access.baseline import baseline_coverage, underserved_areas
 from access.coverage import cached_coverage_matrix
 from access.validation import check_valid_campaign
 
+CAMPAIGN_ID = "campaign_id"
 UNAVAILABLE_SITE_IDS = "unavailable_site_ids"
 
 
@@ -81,7 +82,7 @@ def optimize(campaign, areas, providers, candidates):
     allocated, left = allocate_doses(picks, doses, caps)
     baseline = baseline_coverage(areas, providers, radius)
     return {
-        "campaign_id": campaign.get("id"),
+        CAMPAIGN_ID: campaign.get("id"),
         "selected_sites": allocated,
         "metrics": impact_metrics(baseline, allocated, doses, left),
     }

@@ -15,6 +15,7 @@ CANDIDATES_DIR = candidate_sites
 ACCESS_DIR = access
 ROUTING_DIR = routing
 CAMPAIGNS_DIR = campaigns
+DEPLOYMENTS_DIR = deployments
 REQ_DIR = .
 
 FORCE:
@@ -40,6 +41,7 @@ all_tests: FORCE
 	cd $(ACCESS_DIR); make tests
 	cd $(ROUTING_DIR); make tests
 	cd $(CAMPAIGNS_DIR); make tests
+	cd $(DEPLOYMENTS_DIR); make tests
 
 # Load every collection, each with its geo index, into the local database.
 # For the cloud one, set MONGO_URI and run: make load_data CLOUD_MONGO=1
