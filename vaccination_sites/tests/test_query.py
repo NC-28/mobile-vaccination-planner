@@ -94,6 +94,60 @@ def test_a_county_without_areas_has_no_providers(indexed_areas, loaded_sites,
                                     db=dbc.TEST_DB) == []
 
 
+@pytest.fixture(scope='module')
+def search_points():
+    """The first area of each county with areas, as places to search from."""
+    points = {}
+    for area in areas_load.read_areas():
+        points.setdefault(area[areas_qry.COUNTY_FIPS], area[dbc.LOCATION])
+    return list(points.values())
+
+
+def as_providers(sites):
+    """The contract providers for sites, keyed by id."""
+    return {site[dbc.MONGO_ID]: {qry.ID: site[dbc.MONGO_ID],
+                                 qry.ACTIVE: site[qry.ACTIVE],
+                                 dbc.LOCATION: site[dbc.LOCATION]}
+            for site in sites}
+
+
+def nearest_km(point, sites):
+    return min(distance_km(point, site[dbc.LOCATION]) for site in sites
+               if site[qry.ACTIVE])
+
+
+def test_nearest_provider_is_the_nearest_active_site(loaded_sites,
+                                                     search_points):
+    """Distances, not ids, are compared: sites can share a location."""
+    sites = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    providers = as_providers(sites)
+    for point in search_points:
+        found = qry.get_nearest_provider(point, db=dbc.TEST_DB)
+        assert found == providers[found[qry.ID]]
+        assert distance_km(point, found[dbc.LOCATION]) == nearest_km(point,
+                                                                     sites)
+
+
+def test_an_inactive_site_is_never_the_nearest(loaded_sites, search_points):
+    point = search_points[0]
+    nearest = qry.get_nearest_provider(point, db=dbc.TEST_DB)
+    dbc.update(qry.SITES_COLLECTION, dbc.id_filter(nearest[qry.ID]),
+               {qry.ACTIVE: False}, db=dbc.TEST_DB)
+    sites = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    found = qry.get_nearest_provider(point, db=dbc.TEST_DB)
+    assert found[qry.ID] != nearest[qry.ID]
+    assert distance_km(point, found[dbc.LOCATION]) == nearest_km(point, sites)
+
+
+def test_with_no_active_site_there_is_no_nearest_provider(loaded_sites):
+    site = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB)[0]
+    dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
+    dbc.create(qry.SITES_COLLECTION, {**site, qry.ACTIVE: False},
+               db=dbc.TEST_DB)
+    dbc.create_geo_index(qry.SITES_COLLECTION, db=dbc.TEST_DB)
+    assert qry.get_nearest_provider(site[dbc.LOCATION], db=dbc.TEST_DB) is None
+
+
 def fill_cache():
     cache.put(cache.make_key([], [], RADIUS_KM), [])
 

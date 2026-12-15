@@ -135,9 +135,31 @@ def get_access_providers(county_fips, radius_km, db=dbc.SE_DB):
     center = county[dbc.LOCATION]
     reach = radius_km + max(distance_km(center, area[dbc.LOCATION])
                             for area in areas)
-    sites = dbc.read_within(SITES_COLLECTION, center, reach, db=db,
-                            no_id=False)
-    return [{ID: site[dbc.MONGO_ID],
-             ACTIVE: site[ACTIVE],
-             dbc.LOCATION: site[dbc.LOCATION]}
-            for site in sites]
+    return get_providers_within(center, reach, db=db)
+
+
+def get_providers_within(location, radius_km, db=dbc.SE_DB):
+    """
+    Return, as docs/access_contract.md providers, every site within
+    radius_km of location, nearest first. Inactive sites are included;
+    the access code skips them itself.
+    """
+    return [_provider(site)
+            for site in dbc.read_within(SITES_COLLECTION, location,
+                                        radius_km, db=db, no_id=False)]
+
+
+def get_nearest_provider(location, db=dbc.SE_DB):
+    """
+    Return the active site nearest location, at any distance, as a
+    docs/access_contract.md provider, or None if no site is active.
+    """
+    site = dbc.read_nearest(SITES_COLLECTION, location, db=db, no_id=False,
+                            filt={ACTIVE: True})
+    return _provider(site) if site else None
+
+
+def _provider(site):
+    return {ID: site[dbc.MONGO_ID],
+            ACTIVE: site[ACTIVE],
+            dbc.LOCATION: site[dbc.LOCATION]}
