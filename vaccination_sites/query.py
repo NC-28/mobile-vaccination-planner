@@ -8,6 +8,7 @@ import access.cache as cache
 import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
+from data.checks import check_fields
 from geo.distance import distance_km
 from geo.points import validate_point
 
@@ -24,9 +25,6 @@ FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS, dbc.LOCATION, CAPACITY,
 TEXT_FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS)
 
 # Why a site is rejected
-MISSING = 'Missing fields'
-UNKNOWN = 'Unknown fields'
-NOT_TEXT = 'must be text'
 BLANK = "can't be blank"
 NOT_A_COUNT = 'must be a whole number of at least 0'
 NOT_TRUE_OR_FALSE = 'must be true or false'
@@ -96,16 +94,7 @@ def check_site(site, fields, optional=(), db=dbc.SE_DB):
     in its state.
     Returns that county. Candidate sites share these checks.
     """
-    missing = set(fields) - set(site)
-    if missing:
-        raise ValueError(f'{MISSING}: {sorted(missing)}')
-    unknown = set(site) - set(fields) - set(optional)
-    if unknown:
-        raise ValueError(f'{UNKNOWN}: {sorted(unknown)}')
-    # before the county lookup, where a dict would run as a MongoDB query
-    for field in TEXT_FIELDS:
-        if not isinstance(site[field], str):
-            raise ValueError(f'{field} {NOT_TEXT}: {site[field]!r}')
+    check_fields(site, fields, TEXT_FIELDS, optional)
     if not site[NAME].strip():
         raise ValueError(f'{NAME} {BLANK}')
     validate_point(site[dbc.LOCATION])
