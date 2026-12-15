@@ -26,18 +26,17 @@ function App() {
           <NavLink to="/campaigns">Campaigns</NavLink>
           <NavLink to="/sites">Sites</NavLink>
           <NavLink to="/map">Map</NavLink>
-          <NavLink to="/results">Results</NavLink>
         </nav>
         <ApiStatus />
       </header>
       <main>
         <Routes>
-          {/* start on the campaigns page */}
-          <Route path="/" element={<Navigate to="/campaigns" replace />} />
+          {/* start on the campaigns page, and go there from an unknown address */}
           <Route path="/campaigns" element={<CampaignsPage form={form} county={county} />} />
           <Route path="/sites" element={<SitesPage county={county} countyPicker={countyPicker} />} />
           <Route path="/map" element={<MapPage />} />
-          <Route path="/results" element={<ResultsPage />} />
+          <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
+          <Route path="*" element={<Navigate to="/campaigns" replace />} />
         </Routes>
       </main>
     </>

@@ -1,6 +1,7 @@
 import { formatCount } from '../format.js'
 
-export const NO_SITES_MSG = 'No sites selected'
+export const NO_SITES_MSG =
+  'No site was chosen: either a limit is 0, or no clinic would give more people access.'
 
 // table of the sites the optimizer picked
 function SelectedSitesTable({ sites }) {
@@ -13,7 +14,8 @@ function SelectedSitesTable({ sites }) {
       <thead>
         <tr>
           <th>Site</th>
-          <th>People reached</th>
+          <th>Address</th>
+          <th>People who gain access</th>
           <th>Doses</th>
           <th>Areas covered</th>
         </tr>
@@ -21,7 +23,8 @@ function SelectedSitesTable({ sites }) {
       <tbody>
         {sites.map((site) => (
           <tr key={site.site_id}>
-            <td>{site.site_id}</td>
+            <td>{site.name}</td>
+            <td>{site.address}</td>
             <td>{formatCount(site.gain)}</td>
             <td>{formatCount(site.doses)}</td>
             <td>{site.new_area_ids.length}</td>

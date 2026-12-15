@@ -96,3 +96,11 @@ export function runAction({ id, version }, action) {
 export function deleteCampaign({ id, version }) {
   return send('DELETE', `${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`)
 }
+
+// what the results page shows: a campaign and its results, null if it has none
+export async function getResults(id) {
+  const path = `${CAMPAIGNS_PATH}/${encodeURIComponent(id)}`
+  const campaign = await getJson(path)
+  const results = campaign.deployment_id ? await getJson(`${path}/deployment`) : null
+  return { campaign, results }
+}

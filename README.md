@@ -20,11 +20,11 @@ The project is still being built.
 | Geographic data: states, counties, census tracts, sites | Working |
 | Sites: list, add, update and delete | Working in the API |
 | Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API |
-| Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
+| Campaigns: create, edit, delete, and move through their lifecycle | Working |
 | Choosing sites and splitting doses, with saved results and what-if scenarios | Working in the API |
 | Routing: which mobile unit visits each site, and when | Working in the API |
 | Mobile units: list, add, update and delete | Working in the API |
-| Frontend | Campaigns can be created, edited, deleted and moved through their lifecycle, and the Sites page lists real sites. The Results page shows sample data, and the map is a placeholder |
+| Frontend | Campaigns can be created, edited, deleted and moved through their lifecycle, with their results. The Sites page lists real sites, and the map is a placeholder |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
 
 ## How it works

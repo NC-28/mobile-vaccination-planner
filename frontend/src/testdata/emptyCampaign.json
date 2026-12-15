@@ -1,0 +1,1 @@
+{"name": "Queens flu clinics", "county_fips": "36081", "available_doses": 1500, "mobile_units": 3, "max_sites": 6, "radius_km": 5, "objective": "max_coverage", "status": "Optimized", "deployment_id": "6b21c711308abe407eee6b9c", "id": "6b21c70e308abe407eee6b9b", "actions": ["optimize", "approve", "reopen"], "version": "e836b1613e276871"}

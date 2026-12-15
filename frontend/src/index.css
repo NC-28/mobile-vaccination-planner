@@ -62,38 +62,24 @@ main {
   border-collapse: collapse;
 }
 
-.data-table .buttons button {
+.data-table .buttons button,
+.data-table .buttons a {
   margin: 2px;
 }
 
-.data-table th,
-.data-table td {
-  text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid #d9dee3;
-}
-
-.county-picker {
-  display: flex;
+/* a label, a bar and a number, in line with the bar below */
+.coverage {
+  display: grid;
+  grid-template-columns: 130px 1fr 70px;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.add-site-form,
-.fields-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
-.add-site-form label,
-.fields-form label {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
+.coverage progress {
+  width: 100%;
+  height: 16px;
+  accent-color: #1f6feb;
 }
 
 .result-stats {
@@ -128,4 +114,5 @@ main {
 fieldset.fields-form {
   border: 0;
   padding: 0;
+  margin: 0 0 16px;
 }

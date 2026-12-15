@@ -1,0 +1,1 @@
+{"name": "Broome flu clinics", "county_fips": "36007", "available_doses": 1500, "mobile_units": 3, "max_sites": 6, "radius_km": 5, "objective": "max_coverage", "status": "Optimized", "deployment_id": "6b21c6fe308abe407eee6b97", "id": "6b21c6fc308abe407eee6b96", "actions": ["optimize", "approve", "reopen"], "version": "064686c4ba780e8f"}

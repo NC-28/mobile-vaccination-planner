@@ -8,6 +8,7 @@ import { COUNTIES_ERROR, COUNTY_LABEL } from './components/CountyPicker.jsx'
 import { RETRY_BUTTON } from './components/LoadError.jsx'
 import { fakeApi } from './testdata/fakeApi.js'
 import formAnswer from './testdata/form.json'
+import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
 
@@ -32,14 +33,21 @@ function renderAt(url) {
 test('shows the app name and all nav links', () => {
   renderAt('/campaigns')
   expect(screen.getByRole('heading', { name: 'Mobile Vaccination Planner' })).toBeTruthy()
-  for (const name of ['Campaigns', 'Sites', 'Map', 'Results']) {
+  for (const name of ['Campaigns', 'Sites', 'Map']) {
     expect(screen.getByRole('link', { name })).toBeTruthy()
   }
 })
 
-test('starts on the campaigns page', () => {
-  renderAt('/')
+// the results used to have an address of their own
+test.each(['/', '/results', '/nothing/here'])('opens the campaigns page at %s', (url) => {
+  renderAt(url)
   expect(screen.getByRole('heading', { level: 2, name: 'Campaigns' })).toBeTruthy()
+})
+
+test('opens the results of a campaign at its address', () => {
+  renderAt('/campaigns/1/results')
+  expect(screen.getByText(LOADING_MSG)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Campaigns' }).className).toBe('active')
 })
 
 test('clicking a nav link opens that page', async () => {

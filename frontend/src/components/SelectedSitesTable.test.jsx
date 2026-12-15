@@ -1,27 +1,21 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { formatCount } from '../format.js'
+import deployment from '../testdata/deployment.json'
 import SelectedSitesTable, { NO_SITES_MSG } from './SelectedSitesTable.jsx'
 
-const BIG_SITE = { site_id: 's1', new_area_ids: ['a1', 'a2'], gain: 4500, doses: 300 }
-const SMALL_SITE = { site_id: 's2', new_area_ids: ['a3'], gain: 800, doses: 50 }
-const SITES = [BIG_SITE, SMALL_SITE]
+const SITES = deployment.selected_sites
 
-test('shows one row per selected site plus the header', () => {
+test('shows every site in order, with where it is and what it gives', () => {
   render(<SelectedSitesTable sites={SITES} />)
-  expect(screen.getAllByRole('row')).toHaveLength(SITES.length + 1)
+  const rows = screen.getAllByRole('row').slice(1)
+  expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)))
+    .toEqual(SITES.map((site) => [
+      site.name, site.address, formatCount(site.gain), formatCount(site.doses),
+      String(site.new_area_ids.length)]))
 })
 
-test('shows people reached, doses and areas for a site', () => {
-  render(<SelectedSitesTable sites={SITES} />)
-  const row = screen.getByRole('row', { name: new RegExp(BIG_SITE.site_id) })
-  expect(within(row).getByText(formatCount(BIG_SITE.gain))).toBeTruthy()
-  expect(within(row).getByText(formatCount(BIG_SITE.doses))).toBeTruthy()
-  // one area covered per area id
-  expect(within(row).getByText(String(BIG_SITE.new_area_ids.length))).toBeTruthy()
-})
-
-test('shows a message when no sites were selected', () => {
+test('explains an empty plan', () => {
   render(<SelectedSitesTable sites={[]} />)
   expect(screen.getByText(NO_SITES_MSG)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
