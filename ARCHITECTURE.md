@@ -50,7 +50,7 @@ A few things need fixing before building on it:
 
 ```mermaid
 flowchart LR
-    UI["React Frontend<br/>campaigns, CRUD, map, results"] -->|HTTP / JSON| API["Flask-RESTX API<br/>server/endpoints.py"]
+    UI["React Frontend<br/>campaigns, CRUD, map, results"] -->|HTTP / JSON| API["Flask-RESTX API<br/>server/"]
     API --> GEO["Geospatial Data<br/>areas, sites, geo queries"]
     API --> OPT["Access + Optimization<br/>baseline, coverage, site selection"]
     API --> RT["Routing + Simulation<br/>unit assignment, routes, what-if"]
@@ -63,7 +63,7 @@ flowchart LR
     OPT -.-> C["RAM cache"]
 ```
 
-Requests come into `server/endpoints.py`, which calls the matching module. Only `data/db_connect.py` talks to MongoDB. The optimizer and routing logic take plain Python data and return results without touching the database, so they can be tested on their own.
+Requests come into the endpoints in `server/`, which call the matching module. Only `data/db_connect.py` talks to MongoDB. The optimizer and routing logic take plain Python data and return results without touching the database, so they can be tested on their own.
 
 ## Modules
 
@@ -144,7 +144,7 @@ Nearest-site lookups, baseline coverage and the candidate coverage matrix are ca
 
 ## API
 
-Every endpoint gets a pytest test and Flask-RESTX (Swagger) documentation. Routes follow the existing style in `endpoints.py`, and write routes check permissions in `security/` first.
+Every endpoint gets a pytest test and Flask-RESTX (Swagger) documentation. `server/endpoints.py` creates the app, and each group of routes is a RESTX namespace in its own `server/*_endpoints.py` file. New routes follow the same style, and write routes check permissions in `security/` first.
 
 ### Core 12 endpoints
 
@@ -285,4 +285,3 @@ That one flow shows CRUD, geospatial queries, optimization, the map, caching, te
 - Default service radius (around 1 mile for a city, 5 to 10 miles for a rural county)
 - What `target_population` means for a campaign (for example, adults only)
 - What the `objective` field on a campaign allows besides maximum coverage
-- Whether to split `endpoints.py` into RESTX namespaces once it gets long

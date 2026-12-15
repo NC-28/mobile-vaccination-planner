@@ -26,11 +26,13 @@ import candidate_sites.query as csqry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
-import server.endpoints as ep
+import server.shared as shared
+import server.site_endpoints as ep
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
+from server.endpoints import app
 
-TEST_CLIENT = ep.app.test_client()
+TEST_CLIENT = app.test_client()
 
 OPEN_HOURS = {'days': ['Mon', 'Wed', 'Sat'], 'start': '09:00', 'end': '17:00'}
 
@@ -50,13 +52,13 @@ MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
 NOT_AN_ID = 'not-an-id'
 NOT_JSON_OBJECTS = [
-    ('null', ep.NOT_AN_OBJECT),
-    ('[]', ep.NOT_AN_OBJECT),
-    ('"text"', ep.NOT_AN_OBJECT),
-    ('{', ep.NOT_JSON),
-    pytest.param('[' * 100_000, ep.NOT_JSON, id='too deep to read'),
-    pytest.param('{"name": ' + '[' * 50_000 + ']' * 50_000 + '}', ep.NOT_JSON,
-                 id='too deep to show')]
+    ('null', shared.NOT_AN_OBJECT),
+    ('[]', shared.NOT_AN_OBJECT),
+    ('"text"', shared.NOT_AN_OBJECT),
+    ('{', shared.NOT_JSON),
+    pytest.param('[' * 100_000, shared.NOT_JSON, id='too deep to read'),
+    pytest.param('{"name": ' + '[' * 50_000 + ']' * 50_000 + '}',
+                 shared.NOT_JSON, id='too deep to show')]
 BIGGEST_INT = 2 ** 63 - 1  # in MongoDB
 
 
@@ -71,7 +73,7 @@ def nested(levels):
 UNUSABLE = {'too big a number': BIGGEST_INT + 1, 'NaN': math.nan,
             'infinity': math.inf, 'null byte in a name': {'a\0b': 1},
             'NaN inside a list': [{'a': math.nan}],
-            'nested too deep': nested(ep.MAX_LEVELS),
+            'nested too deep': nested(shared.MAX_LEVELS),
             # MongoDB's driver reads this back as an object, not as JSON
             'database reference': {'$ref': 'a', '$id': 'b'},
             'reference inside a list': [{'a': {'$ref': 'a', '$id': 'b'}}]}
@@ -277,7 +279,7 @@ def test_a_value_that_cannot_be_used(site_type, stored_site, new_site, value):
 def test_a_body_that_is_too_big(site_type, stored_site, new_site):
     qry = site_type.qry
     before = in_database(site_type)
-    change = {qry.COUNTY_FIPS: 'x' * ep.MAX_BODY_BYTES}
+    change = {qry.COUNTY_FIPS: 'x' * shared.MAX_BODY_BYTES}
     for resp in (
             TEST_CLIENT.post(site_type.path, json={**new_site, **change}),
             TEST_CLIENT.put(site_path(site_type, stored_site), json=change)):

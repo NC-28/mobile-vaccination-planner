@@ -14,6 +14,8 @@ from flask_restx import fields
 import pytest
 
 import server.endpoints as ep
+from server.area_endpoints import STATES_EP, STATE_RESP
+from server.site_endpoints import SITES_EP
 
 TEST_CLIENT = ep.app.test_client()
 
@@ -39,10 +41,10 @@ TEST_STATES = {'Test State': {'capital': 'Test City'}}
 # fake get_states so this only tests the endpoint itself
 @patch('states.query.get_states', return_value=TEST_STATES)
 def test_states(mock_get_states):
-    resp = TEST_CLIENT.get(ep.STATES_EP)
+    resp = TEST_CLIENT.get(STATES_EP)
     assert resp.status_code == OK
     resp_json = resp.get_json()
-    assert resp_json[ep.STATE_RESP] == TEST_STATES
+    assert resp_json[STATE_RESP] == TEST_STATES
     mock_get_states.assert_called_once()
 
 # tests Campaign for required fields 
@@ -131,8 +133,8 @@ def test_endpoints_complete_and_sorted():
     assert routes == sorted(routes)
     assert ep.HELLO_EP in routes
     assert ep.ENDPOINT_EP in routes
-    assert ep.STATES_EP in routes
-    assert ep.SITES_EP in routes
+    assert STATES_EP in routes
+    assert SITES_EP in routes
 
 
 @pytest.mark.parametrize("field", [
@@ -154,7 +156,7 @@ def test_validate_campaign_zero_values(field):
 
 @patch('states.query.get_states', return_value={})
 def test_states_empty(mock_get_states):
-    resp = TEST_CLIENT.get(ep.STATES_EP)
+    resp = TEST_CLIENT.get(STATES_EP)
     assert resp.status_code == OK
-    assert resp.get_json()[ep.STATE_RESP] == {}
+    assert resp.get_json()[STATE_RESP] == {}
     mock_get_states.assert_called_once()

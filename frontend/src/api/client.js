@@ -3,13 +3,13 @@ export const API_URL = import.meta.env.VITE_API_URL
 // just the server name, like vaccination-planner-api.vercel.app
 export const API_HOST = new URL(API_URL).host
 
-// paths and query arg match server/endpoints.py
+// paths and query arg match the endpoints in server/
 export const HELLO_PATH = '/hello'
 export const STATES_PATH = '/states'
 export const SITES_PATH = '/vaccination-sites'
 export const COUNTY_ARG = 'county'
 
-// key the sites list comes under, SITES_RESP in endpoints.py
+// key the sites list comes under, SITES_RESP in server/site_endpoints.py
 export const SITES_KEY = 'Sites'
 
 // get json from the backend, throws if the request fails

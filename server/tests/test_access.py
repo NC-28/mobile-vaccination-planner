@@ -21,14 +21,15 @@ import candidate_sites.query as csqry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
-import server.endpoints as ep
+import server.area_endpoints as ep
 import states.load as states_load
 import states.query as states_qry
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
 from geo.distance import MAX_DISTANCE_KM, distance_km
+from server.endpoints import app
 
-TEST_CLIENT = ep.app.test_client()
+TEST_CLIENT = app.test_client()
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 NOT_A_GEOID = '00000000000'  # no state has FIPS 00
