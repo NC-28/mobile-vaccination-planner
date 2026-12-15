@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, VERSION_ARG } from '../api/client.js'
 import { CANCEL_BUTTON } from '../components/FieldsForm.jsx'
@@ -9,7 +10,7 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import formAnswer from '../testdata/form.json'
 import CampaignsPage, {
   CAMPAIGNS_ERROR, CLEARS_RESULTS_MSG, CREATE_BUTTON, DELETE_BUTTON, DELETE_QUESTION, EDIT_BUTTON,
-  FORM_ERROR, LOADING_MSG, NO_CAMPAIGNS_MSG, QUESTIONS, SAVE_BUTTON, actionLabel,
+  FORM_ERROR, LOADING_MSG, NO_CAMPAIGNS_MSG, QUESTIONS, RESULTS_LINK, SAVE_BUTTON, actionLabel,
 } from './CampaignsPage.jsx'
 
 const FIELDS = formAnswer[FORM_KEY]
@@ -25,6 +26,7 @@ const EVERY_ACTION = CAMPAIGNS.flatMap(
 const LIST = `GET ${CAMPAIGNS_PATH}`
 const CHANGED = 'Someone changed or deleted this campaign after it was read'
 const CONFLICT = 409
+const ELSEWHERE = 'Another page'
 
 const put = ({ id, version }) => `PUT ${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`
 const post = ({ id, version }, action) => (
@@ -33,6 +35,26 @@ const remove = ({ id, version }) => `DELETE ${CAMPAIGNS_PATH}/${id}?${VERSION_AR
 const refuse = () => answer(CONFLICT, { message: CHANGED })
 
 let fetchMock
+
+// the page, and where a link or button leads
+function Page({ form = FORM }) {
+  const { pathname } = useLocation()
+  return (
+    <>
+      <Link to="/elsewhere">{ELSEWHERE}</Link>
+      <output>{pathname}</output>
+      {pathname === '/campaigns' && <CampaignsPage form={form} county={COUNTY} />}
+    </>
+  )
+}
+
+function address() {
+  return screen.getByRole('status').textContent
+}
+
+function page(form) {
+  return <MemoryRouter initialEntries={['/campaigns']}><Page form={form} /></MemoryRouter>
+}
 
 // what was sent, without the reads: ['PUT /path', body]
 function sent() {
@@ -49,7 +71,7 @@ function listed() {
 // show the page, with these campaigns and answers to changes
 async function open(answers = {}, campaigns = CAMPAIGNS) {
   fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: campaigns }, ...answers })
-  render(<CampaignsPage form={FORM} county={COUNTY} />)
+  render(page())
   await (campaigns.length ? screen.findByText(campaigns[0].name) : screen.findByText(NO_CAMPAIGNS_MSG))
   return userEvent.setup()
 }
@@ -113,8 +135,35 @@ test.each(EVERY_ACTION)('%s a campaign that is %s', async (action, status) => {
   await user.click(button(campaign, actionLabel(action)))
   expect(sent()).toEqual([[post(campaign, action), undefined]])
   expect(listed()).toBe(2)
+  // optimizing opens the results
+  expect(address()).toBe(action === 'optimize' ? `/campaigns/${campaign.id}/results` : '/campaigns')
   // only asks first if it can't be undone
   expect(window.confirm.mock.calls).toEqual(QUESTIONS[action] ? [[QUESTIONS[action]]] : [])
+})
+
+test('optimizing does not take back someone who left the page', async () => {
+  let finish
+  const user = await open({
+    [post(DRAFT, 'optimize')]: () => new Promise((resolve) => { finish = resolve }) })
+  await user.click(button(DRAFT, actionLabel('optimize')))
+  await user.click(screen.getByRole('link', { name: ELSEWHERE }))
+  await act(async () => finish(answer(201, {})))
+  expect(address()).toBe('/elsewhere')
+})
+
+test('a refused optimize stays on the page', async () => {
+  const user = await open({ [post(DRAFT, 'optimize')]: refuse })
+  await user.click(button(DRAFT, actionLabel('optimize')))
+  expect(await screen.findByText(CHANGED)).toBeTruthy()
+  expect(address()).toBe('/campaigns')
+})
+
+test('links to the results of each campaign', async () => {
+  await open()
+  for (const campaign of CAMPAIGNS) {
+    const link = within(rowOf(campaign)).getByRole('link', { name: RESULTS_LINK })
+    expect(link.getAttribute('href')).toBe(`/campaigns/${campaign.id}/results`)
+  }
 })
 
 test('asks before everything that ends a campaign', () => {
@@ -158,14 +207,14 @@ test('one thing at a time, until the list is read again', async () => {
   let finishAction
   let finishList
   const user = await open({
-    [post(DRAFT, 'optimize')]: () => new Promise((resolve) => { finishAction = resolve }),
+    [post(OPTIMIZED, 'approve')]: () => new Promise((resolve) => { finishAction = resolve }),
   })
-  await user.click(button(DRAFT, actionLabel('optimize')))
+  await user.click(button(OPTIMIZED, actionLabel('approve')))
   const allDisabled = () => CAMPAIGNS.every(
     (campaign) => within(rowOf(campaign)).getAllByRole('button').every(({ disabled }) => disabled))
   expect(allDisabled()).toBe(true)
   fakeApi({ [LIST]: () => new Promise((resolve) => { finishList = resolve }) })
-  await act(async () => finishAction(answer(201, {})))
+  await act(async () => finishAction(answer(200, {})))
   // the buttons still show the old status
   expect(allDisabled()).toBe(true)
   await act(async () => finishList(answer(200, { [CAMPAIGNS_KEY]: CAMPAIGNS })))
@@ -190,8 +239,8 @@ test('no other button works while a new campaign is being sent', async () => {
 
 test('no button works on a list that could not be read again', async () => {
   const user = await open()
-  fakeApi({ [LIST]: refuse, [post(DRAFT, 'optimize')]: {} })
-  await user.click(button(DRAFT, actionLabel('optimize')))
+  fakeApi({ [LIST]: refuse, [post(OPTIMIZED, 'approve')]: {} })
+  await user.click(button(OPTIMIZED, actionLabel('approve')))
   expect(await screen.findByText(`${CAMPAIGNS_ERROR}: ${CHANGED}`)).toBeTruthy()
   expect(button(DRAFT, actionLabel('optimize')).disabled).toBe(true)
   fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: CAMPAIGNS } })
@@ -282,12 +331,11 @@ test('an edit refused because of a colleague keeps what was typed, and stays ref
 
 test('shows that it is loading until both the form and the campaigns are there', async () => {
   fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: CAMPAIGNS } })
-  const page = render(
-    <CampaignsPage form={{ data: null, error: null, loading: true }} county={COUNTY} />)
+  const shown = render(page({ data: null, error: null, loading: true }))
   // the campaigns come first
   await act(async () => {})
   expect(screen.getByText(LOADING_MSG)).toBeTruthy()
-  page.rerender(<CampaignsPage form={FORM} county={COUNTY} />)
+  shown.rerender(page())
   expect(await screen.findByText(DRAFT.name)).toBeTruthy()
   expect(screen.queryByText(LOADING_MSG)).toBeNull()
 })
@@ -296,7 +344,7 @@ test('shows why the form or the campaigns could not be loaded, and can try again
   const reload = vi.fn()
   fetchMock = fakeApi({ [LIST]: refuse })
   const user = userEvent.setup()
-  render(<CampaignsPage form={{ data: null, error: CHANGED, reload }} county={COUNTY} />)
+  render(page({ data: null, error: CHANGED, reload }))
   expect(await screen.findByText(`${CAMPAIGNS_ERROR}: ${CHANGED}`)).toBeTruthy()
   expect(screen.getByText(`${FORM_ERROR}: ${CHANGED}`)).toBeTruthy()
   const [retryForm, retryList] = screen.getAllByRole('button', { name: RETRY_BUTTON })

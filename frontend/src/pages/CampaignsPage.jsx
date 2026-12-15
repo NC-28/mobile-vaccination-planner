@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   addCampaign, deleteCampaign, getCampaigns, runAction, updateCampaign,
 } from '../api/client.js'
@@ -15,12 +16,16 @@ export const CREATE_BUTTON = 'Create campaign'
 export const SAVE_BUTTON = 'Save changes'
 export const EDIT_BUTTON = 'Edit'
 export const DELETE_BUTTON = 'Delete'
+export const RESULTS_LINK = 'Results'
 export const STATUS_HEADER = 'Status'
 export const CLEARS_RESULTS_MSG =
   'Changing anything but the name makes this campaign a draft again and clears its results.'
 
 // not in the table, since there's only one for now
 const OBJECTIVE = 'objective'
+
+// from campaigns/lifecycle.py, this action leads to the results
+const OPTIMIZE = 'optimize'
 
 // from campaigns/lifecycle.py, the backend refuses to edit these
 const NOT_EDITABLE = ['Deployed', 'Archived']
@@ -38,13 +43,24 @@ export function actionLabel(action) {
   return action[0].toUpperCase() + action.slice(1)
 }
 
+function resultsPath({ id }) {
+  return `/campaigns/${id}/results`
+}
+
 // create campaigns, edit them, and move them through their lifecycle
 function CampaignsPage({ form, county }) {
+  const navigate = useNavigate()
   const campaigns = useLoad(getCampaigns)
   // the campaign in the form, as it was when edit was pressed
   const [editing, setEditing] = useState(null)
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState(null)
+  // whether the person is still on this page
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => { open.current = false }
+  }, [])
 
   // make a change, then show the campaigns as they are now, even if it failed
   async function change(request) {
@@ -64,6 +80,13 @@ function CampaignsPage({ form, county }) {
       await change(() => updateCampaign(editing, changes))
     }
     setEditing(null)
+  }
+
+  async function act(campaign, action) {
+    await runAction(campaign, action)
+    if (action === OPTIMIZE && open.current) {
+      navigate(resultsPath(campaign))
+    }
   }
 
   async function press(request, question) {
@@ -132,12 +155,13 @@ function CampaignsPage({ form, county }) {
                 ))}
                 <td>{campaign.status}</td>
                 <td className="buttons">
+                  <Link to={resultsPath(campaign)}>{RESULTS_LINK}</Link>
                   {campaign.actions.map((action) => (
                     <button
                       key={action}
                       type="button"
                       disabled={disabled}
-                      onClick={() => press(() => runAction(campaign, action), QUESTIONS[action])}
+                      onClick={() => press(() => act(campaign, action), QUESTIONS[action])}
                     >
                       {actionLabel(action)}
                     </button>
