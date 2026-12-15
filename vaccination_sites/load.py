@@ -12,14 +12,16 @@ import collections
 import csv
 import os
 
+import counties.query as counties_qry
 import data.db_connect as dbc
+import states.query as states_qry
+import vaccination_sites.query as qry
 from areas.load import read_areas
 from counties.load import read_counties
 from counties.query import MAX_KM_FROM_COUNTY
 from geo.distance import distance_km
 from geo.points import make_point
 from states.load import read_states
-from vaccination_sites.query import SITES_COLLECTION
 
 MEDICAID_PHARMACIES = os.path.join(os.path.dirname(__file__), 'raw_data',
                                    'medicaid_pharmacies.csv')
@@ -48,11 +50,12 @@ def read_sites(file_path=MEDICAID_PHARMACIES):
     Return (sites, skipped): a document for each usable row, and a
     (reason, row) pair for each skipped row.
     """
-    state_codes = {state['fips']: state['code'] for state in read_states()}
+    state_codes = {state[states_qry.FIPS]: state[states_qry.CODE]
+                   for state in read_states()}
     counties = collections.defaultdict(list)  # state code -> its counties
     for county in read_counties():
-        counties[state_codes[county['state_fips']]].append(county)
-    area_points = [area['location'] for area in read_areas()]
+        counties[state_codes[county[counties_qry.STATE_FIPS]]].append(county)
+    area_points = [area[dbc.LOCATION] for area in read_areas()]
 
     sites, skipped, loaded = [], [], set()
     with open(file_path, newline='', encoding='utf-8') as csvfile:
@@ -87,23 +90,23 @@ def _to_doc(row, counties, area_points):
         if all(distance_km(location, p) > BORDER_KM for p in area_points):
             return None, NOT_NEAR_AREA
         county = min(counties,
-                     key=lambda c: distance_km(location, c['location']))
+                     key=lambda c: distance_km(location, c[dbc.LOCATION]))
     else:
         name = county_key(row['county'])
-        county = next((c for c in counties if county_key(c['name']) == name),
-                      None)
-        if (not county or distance_km(location, county['location'])
+        county = next((c for c in counties
+                       if county_key(c[counties_qry.NAME]) == name), None)
+        if (not county or distance_km(location, county[dbc.LOCATION])
                 > MAX_KM_FROM_COUNTY):
             return None, BAD_LOCATION
     return {
-        'name': row['mmis_name'],
-        'address': (f"{row['service_address']}, {row['city']}, "
-                    f"{row['state']} {row['zip_code']}"),
-        'state_fips': county['state_fips'],
-        'county_fips': county['fips'],
-        'location': location,
-        'capacity': DEFAULT_CAPACITY,
-        'active': True,
+        qry.NAME: row['mmis_name'],
+        qry.ADDRESS: (f"{row['service_address']}, {row['city']}, "
+                      f"{row['state']} {row['zip_code']}"),
+        qry.STATE_FIPS: county[counties_qry.STATE_FIPS],
+        qry.COUNTY_FIPS: county[counties_qry.FIPS],
+        dbc.LOCATION: location,
+        qry.CAPACITY: DEFAULT_CAPACITY,
+        qry.ACTIVE: True,
     }, None
 
 
@@ -113,9 +116,9 @@ def load_sites(db=dbc.SE_DB):
     Returns how many were loaded and the skipped (reason, row) pairs.
     """
     sites, skipped = read_sites()
-    dbc.drop(SITES_COLLECTION, db=db)
-    dbc.create_many(SITES_COLLECTION, sites, db=db)
-    dbc.create_geo_index(SITES_COLLECTION, db=db)
+    dbc.drop(qry.SITES_COLLECTION, db=db)
+    dbc.create_many(qry.SITES_COLLECTION, sites, db=db)
+    dbc.create_geo_index(qry.SITES_COLLECTION, db=db)
     return len(sites), skipped
 
 

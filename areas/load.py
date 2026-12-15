@@ -14,7 +14,8 @@ import glob
 import os
 
 import data.db_connect as dbc
-from areas.query import AREAS_COLLECTION
+from areas.query import (AREAS_COLLECTION, COUNTY_FIPS, GEOID,
+                         TARGET_POPULATION)
 from geo.points import make_point
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
@@ -45,14 +46,14 @@ def _to_doc(row):
     population = int(row['POPULATION'])
     return {
         dbc.MONGO_ID: geoid,
-        'geoid': geoid,
+        GEOID: geoid,
         'name': tract_name(row['TRACTCE']),
         'state_fips': row['STATEFP'],
-        'county_fips': county_fips,
+        COUNTY_FIPS: county_fips,
         'population': population,
         # The MVP aims to reach everyone; see docs/data/geospatial_design.md.
-        'target_population': population,
-        'location': make_point(row['LATITUDE'], row['LONGITUDE']),
+        TARGET_POPULATION: population,
+        dbc.LOCATION: make_point(row['LATITUDE'], row['LONGITUDE']),
     }
 
 

@@ -13,7 +13,7 @@ import os
 
 import data.db_connect as dbc
 from geo.points import make_point
-from states.query import STATES_COLLECTION
+from states.query import CODE, FIPS, STATES_COLLECTION
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 STATES_CSV = os.path.join(RAW_DATA, 'states.csv')
@@ -48,10 +48,10 @@ def _to_doc(row, fips_by_name):
     fips = fips_by_name[row['State']]
     return {
         dbc.MONGO_ID: fips,
-        'code': row['Abbrev'],
+        CODE: row['Abbrev'],
         'name': row['State'],
-        'fips': fips,
-        'location': make_point(row['Latitude'], row['Longitude']),
+        FIPS: fips,
+        dbc.LOCATION: make_point(row['Latitude'], row['Longitude']),
     }
 
 

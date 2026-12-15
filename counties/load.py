@@ -11,7 +11,7 @@ import csv
 import os
 
 import data.db_connect as dbc
-from counties.query import COUNTIES_COLLECTION
+from counties.query import COUNTIES_COLLECTION, FIPS, NAME, STATE_FIPS
 from geo.points import make_point
 
 CENSUS_COUNTIES = os.path.join(os.path.dirname(__file__), 'raw_data',
@@ -38,11 +38,11 @@ def _to_doc(row):
     fips = row['STATEFP'] + row['COUNTYFP']
     return {
         dbc.MONGO_ID: fips,
-        'fips': fips,
-        'name': row['COUNAME'],
-        'state_fips': row['STATEFP'],
+        FIPS: fips,
+        NAME: row['COUNAME'],
+        STATE_FIPS: row['STATEFP'],
         'population': int(row['POPULATION']),
-        'location': make_point(row['LATITUDE'], row['LONGITUDE']),
+        dbc.LOCATION: make_point(row['LATITUDE'], row['LONGITUDE']),
     }
 
 

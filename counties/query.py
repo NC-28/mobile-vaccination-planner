@@ -4,6 +4,7 @@ Queries for the counties collection.
 import data.db_connect as dbc
 
 COUNTIES_COLLECTION = 'counties'
+FIPS = 'fips'
 NAME = 'name'
 STATE_FIPS = 'state_fips'
 

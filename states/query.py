@@ -5,6 +5,7 @@ import data.db_connect as dbc
 
 STATES_COLLECTION = 'states'
 CODE = 'code'
+FIPS = 'fips'
 
 
 def get_states(db=dbc.SE_DB):
