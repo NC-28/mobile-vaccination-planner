@@ -1,13 +1,210 @@
-# flask-api
-An example flask rest API server.
+# Mobile Vaccination Planner
 
-To build production, type `make prod`.
+A web app that helps an organization decide where to send a limited number of
+mobile vaccination clinics. It finds the neighborhoods with no vaccination site
+nearby, picks the clinic locations that would reach the most people, and splits
+the available doses among them.
 
-To create the env for a new developer, run `make dev_env`.
-# test push - Shweta
-# spot check Thu Oct  1 23:41:33 EDT 2026
-# Test Push Access - Shweta Sethi
-# GitHub Actions confirmed working - Shweta Sethi
-# Test commit - Esmeralda Archibold
-# Second test commit - Esmeralda Archibold
+It is a class project and uses data for New York State. The demo county is
+Broome County (the city of Binghamton and its rural surroundings).
 
+The app measures geographic access only. It doesn't try to predict who
+medically needs a vaccine.
+
+## Status
+
+The project is still being built.
+
+| Part | State |
+| --- | --- |
+| Geographic data: states, counties, census tracts, sites | Working |
+| Sites: list, add, update and delete | Working in the API |
+| Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API |
+| Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
+| Choosing sites and splitting doses | Written and tested; not in the API yet |
+| Routing: assigning sites to mobile units, visit order | First version; not in the API yet |
+| Saved results and mobile units | Not built yet |
+| Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
+| Logins and permissions | Not built yet: anyone who can reach the API can change its data |
+
+## How it works
+
+1. **Find who lacks access.** A census tract is served if an active vaccination
+   site is within the service radius of the point its residents live around.
+   The default radius is 5 km, in a straight line.
+2. **See what each location could reach.** For each place that could host a
+   clinic, such as a library, school or town hall, find the unserved tracts
+   within the radius.
+3. **Pick locations one at a time.** Choose the one that reaches the most
+   people, mark them as covered, then score the rest again. This way nobody is
+   counted twice.
+4. **Split the doses.** Each chosen location gets doses for the people it newly
+   reaches, up to its capacity and the doses left.
+
+[docs/access_algorithm.md](docs/access_algorithm.md) has a worked example.
+
+## Getting started
+
+You need:
+
+- Linux, macOS or Windows with WSL
+- Python 3 (CI uses 3.13) and `make`
+- MongoDB running on its default port, 27017
+  ([how to install it on WSL](docs/InstallingMongoDBOnWSL.md))
+- Node.js 22.22.2+, 24.15+ or 26+, for the frontend
+
+### Backend
+
+Run these from the top folder of the repo:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+make dev_env        # install the Python packages
+make load_data      # load the New York data into MongoDB
+bash local.sh       # start the API
+```
+
+The API runs at http://127.0.0.1:8000, and that page has interactive
+documentation for every endpoint.
+
+`make load_data` replaces the states, counties, areas and sites already in the
+database, including any sites you added. It leaves campaigns alone.
+
+### Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev:local   # use the API on your computer
+```
+
+Then open http://localhost:5173.
+
+### Using a cloud database
+
+The app uses local MongoDB unless you tell it otherwise. To use MongoDB Atlas,
+copy `.env.example` to `.env`, fill in `MONGO_URI`, set `CLOUD_MONGO='1'`, and
+load the file before starting the API:
+
+```bash
+set -a; source .env; set +a
+```
+
+To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
+It replaces the sites there too. Never commit `.env`.
+
+## API
+
+| Endpoint | Methods | What it does |
+| --- | --- | --- |
+| `/vaccination-sites` | GET, POST | List or add existing vaccination sites |
+| `/vaccination-sites/<id>` | GET, PUT, DELETE | Get, update or delete one |
+| `/candidate-sites` | GET, POST | List or add places that could host a clinic |
+| `/candidate-sites/<id>` | GET, PUT, DELETE | Get, update or delete one |
+| `/candidate-sites/<id>/coverage` | GET | The people without access that one would reach |
+| `/areas/<id>/access` | GET | Whether a census tract has access, and to which sites |
+| `/areas/<id>/nearest-provider` | GET | The vaccination site nearest a tract |
+| `/access/underserved` | GET | A county's tracts without access, biggest population first |
+| `/campaigns` | GET, POST | List or create campaigns |
+| `/campaigns/<id>` | GET, PUT, DELETE | Get, edit or delete one |
+| `/campaigns/<id>/<action>` | POST | `approve`, `deploy`, `reopen` or `archive` one |
+| `/campaigns/form` | GET | Describe the form for a new campaign |
+| `/states` | GET | List the states |
+| `/states/<code>/counties` | GET | List a state's counties |
+| `/endpoints` | GET | List every endpoint |
+
+- **County:** add `?county=` and a county FIPS code to list one county's sites,
+  for example `/candidate-sites?county=36007` for Broome County.
+  `/access/underserved` always needs one.
+- **Radius:** the access and coverage endpoints take `?radius=` in km. The
+  default is 5.
+- **Tracts:** a tract's id is its 11-digit GEOID, such as `36007000100`.
+- **Updates:** a `PUT` takes only the fields to change.
+
+A request that is refused gets the reason in `message`. The status is 400 if
+it's invalid, 404 if what it asks for doesn't exist, and 409 if a campaign can't
+be changed right now. A body has to be sent as `application/json` (415 if not)
+and be at most 1 MB (413 if not).
+
+### Campaigns
+
+A campaign holds the limits to plan within:
+
+```bash
+curl -X POST http://127.0.0.1:8000/campaigns \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Broome flu clinics", "county_fips": "36007",
+       "available_doses": 1000, "mobile_units": 3, "max_sites": 3,
+       "radius_km": 5, "objective": "max_coverage"}'
+```
+
+It starts as a Draft, then goes through Optimized, Approved, Deployed and
+Archived. Changing its settings makes it a Draft again, and once it's Deployed
+or Archived it can't be edited. Each campaign lists the `actions` it allows now.
+Optimizing isn't in the API yet, so for now a new campaign can only be archived.
+
+## Tests
+
+```bash
+export PYTHONPATH=$(pwd)
+make all_tests      # flake8 and pytest for every Python package
+
+cd frontend
+npm run lint
+npm test
+```
+
+The Python tests need MongoDB running. They use a separate database,
+`seDB_test`, so your data is safe, but two runs at the same time will break each
+other.
+
+GitHub Actions runs all of these on every push and pull request to `master`, and
+Vercel deploys the API and the frontend on every push to `master`.
+
+`make prod` isn't only a build: it runs the tests, then commits every change to
+the files git already tracks and pushes to `master`.
+
+## Project layout
+
+| Folder | What's in it |
+| --- | --- |
+| `server/` | The Flask API: `endpoints.py` creates the app, and each `*_endpoints.py` file has one group of endpoints |
+| `campaigns/` | Campaigns: their checks, storage, lifecycle and form |
+| `access/` | Access analysis, choosing sites and splitting doses |
+| `routing/` | Assigning sites to mobile units, and visit order |
+| `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |
+| `geo/` | Coordinates and distances |
+| `data/` | `db_connect.py`, the only code that talks to MongoDB, and the checks the packages share |
+| `frontend/` | The React app |
+| `docs/` | Design notes |
+| `examples/`, `data/manus/`, `security/` | Starter code from the course; campaigns use the form helpers in `examples/` |
+
+## More documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): the full design, planned endpoints and
+  build order
+- [Geospatial data design](docs/data/geospatial_design.md): collections,
+  queries and validation rules
+- [Access model](docs/access_model.md) and
+  [data contract](docs/access_contract.md): what counts as access, and the
+  optimizer's inputs and outputs
+
+## Data sources
+
+- **Population and locations:** US Census Bureau, 2020 Centers of Population
+- **Vaccination sites:** retail pharmacies in the New York State Medicaid
+  Enrolled Provider Listing, standing in for existing vaccination sites
+- **Libraries, colleges and public schools:** New York State Education
+  Department
+- **Town halls:** USGS National Map
+- **Community centers:** © OpenStreetMap contributors, available under the
+  [Open Database License](https://www.openstreetmap.org/copyright)
+
+Each data package's README lists its source files and when they were downloaded.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
