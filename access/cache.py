@@ -1,5 +1,7 @@
 """A small in-memory cache for the coverage matrix."""
 
+MAX_ENTRIES = 100  # the biggest take about 0.3 MB
+
 _store = {}
 
 
@@ -17,7 +19,9 @@ def get(key):
 
 
 def put(key, value):
-    """Save a value under a key."""
+    """Save a value under a key. Starts again once the cache is full."""
+    if size() >= MAX_ENTRIES:
+        clear()
     _store[key] = value
 
 

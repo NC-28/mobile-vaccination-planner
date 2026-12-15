@@ -20,6 +20,14 @@ def test_clear_empties_cache():
     assert cache.size() == 0
 
 
+def test_cache_does_not_grow_forever():
+    """And it always has the newest value."""
+    for key in range(2 * cache.MAX_ENTRIES):
+        cache.put(key, key)
+        assert cache.size() <= cache.MAX_ENTRIES
+        assert cache.get(key) == key
+
+
 def test_second_call_uses_cache(areas, providers, candidates):
     under = underserved_areas(areas, providers, 5)
     with patch("access.coverage.coverage_matrix",
