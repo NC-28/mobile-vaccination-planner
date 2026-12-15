@@ -20,7 +20,10 @@ import areas.load as areas_load
 import areas.query as areas_qry
 import campaigns.lifecycle as lc
 import campaigns.query as cmqry
+import counties.load as counties_load
+import counties.query as counties_qry
 import data.db_connect as dbc
+import examples.form_filler as ff
 import server.campaign_endpoints as ep
 import server.shared as shared
 from server.endpoints import app
@@ -44,10 +47,12 @@ INVALID = {cmqry.AVAILABLE_DOSES: -1}
 
 
 @pytest.fixture(scope='module', autouse=True)
-def loaded_areas():
-    """The real areas in the test database, dropped afterwards."""
+def loaded_places():
+    """The real counties and areas in the test database, dropped after."""
+    counties_load.load_counties(db=dbc.TEST_DB)
     areas_load.load_areas(db=dbc.TEST_DB)
     yield
+    dbc.drop(counties_qry.COUNTIES_COLLECTION, db=dbc.TEST_DB)
     dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
 
 
@@ -264,6 +269,25 @@ def test_someone_else_saves_first(monkeypatch, send):
     assert resp.status_code == CONFLICT
     assert resp.get_json() == {MESSAGE: cmqry.CHANGED}
     assert in_database() == {campaign[cmqry.ID]: {**campaign, **theirs}}
+
+
+def test_a_campaign_filled_in_from_the_form():
+    """campaigns/tests checks that what the form says is true."""
+    resp = TEST_CLIENT.get(ep.FORM_EP)
+    assert resp.status_code == OK
+    fields = resp.get_json()[ep.FORM_RESP]
+    filled = {}
+    for field in fields:
+        assert set(field) <= set(ep.form_field_model)
+        choices = [*field.get(ff.CHOICES, {}), field.get(ff.LOW_VAL),
+                   field[ff.QSTN]]
+        first = next(value for value in choices if value is not None)
+        filled[field[ff.FLD_NM]] = field.get(ff.DEFAULT, first)
+    resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=filled)
+    assert resp.status_code == CREATED
+    campaign_id = resp.get_json()[cmqry.ID]
+    assert in_database() == {campaign_id: {
+        **filled, cmqry.STATUS: lc.DRAFT, cmqry.ID: campaign_id}}
 
 
 def test_swagger_describes_a_campaign():

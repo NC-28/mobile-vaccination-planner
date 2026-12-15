@@ -1,18 +1,21 @@
 """
-The endpoints that list, create, get, edit and delete campaigns, and move
-them through their lifecycle.
+The endpoints that list, create, get, edit and delete campaigns, move them
+through their lifecycle, and describe the form for a new one.
 """
 from http import HTTPStatus
 
 from flask_restx import Namespace, Resource, abort, fields
 
+import campaigns.form as cmform
 import campaigns.query as cmqry
+import examples.form_filler as ff
 from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, REOPEN, STATE_TABLE,
                                  ConflictError)
 from server.shared import TOO_BIG, json_object
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
+FORM_EP = f'{CAMPAIGNS_EP}/form'
 NO_CAMPAIGN = 'No campaign has this id'
 ACTIONS = 'actions'
 # Optimizing isn't one of these: its results have to be saved with it.
@@ -53,6 +56,26 @@ campaign_model = ns.clone('Campaign', new_campaign_model, {
 CAMPAIGNS_RESP = 'Campaigns'
 campaigns_model = ns.model('Campaigns', {
     CAMPAIGNS_RESP: fields.List(fields.Nested(campaign_model)),
+})
+
+form_field_model = ns.model('FormField', {
+    ff.FLD_NM: fields.String(
+        required=True, description="The campaign field it fills in"),
+    ff.QSTN: fields.String(required=True, description="Its label"),
+    ff.INPUT_TYPE: fields.String(
+        enum=[ff.NUMERIC], description="Given if it takes a number"),
+    ff.TYPECAST: fields.String(
+        enum=[ff.INT], description="Given if the number has to be whole"),
+    ff.LOW_VAL: fields.Integer(description="The lowest number allowed"),
+    ff.CHOICES: fields.Raw(
+        description="The values it can have, each with its label",
+        example={cmqry.MAX_COVERAGE: 'Maximum coverage'}),
+    ff.DEFAULT: fields.Raw(description="The value to start with"),
+})
+
+FORM_RESP = 'Form'
+form_model = ns.model('CampaignForm', {
+    FORM_RESP: fields.List(fields.Nested(form_field_model)),
 })
 
 
@@ -110,6 +133,19 @@ class Campaigns(Resource):
         """
         campaign_id = try_change(cmqry.add_campaign, json_object())
         return as_shown(get_campaign(campaign_id)), HTTPStatus.CREATED
+
+
+@ns.route(FORM_EP)
+class CampaignForm(Resource):
+    """
+    Describes the form for a new campaign.
+    """
+    @ns.response(HTTPStatus.OK, 'The fields, in order', form_model)
+    def get(self):
+        """
+        Returns each field's label, and what it can be filled in with.
+        """
+        return {FORM_RESP: cmform.get_form()}
 
 
 @ns.route(CAMPAIGNS_EP + CAMPAIGN_ID)

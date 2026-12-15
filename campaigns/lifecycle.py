@@ -51,7 +51,7 @@ def next_status(status, action):
     Return the state an action moves a campaign to.
     Raises ConflictError if its current state doesn't allow the action.
     """
-    if action not in STATE_TABLE[status]:
+    if action not in STATE_TABLE.get(status, {}):
         raise ConflictError(f"Can't {action} a campaign that is {status}")
     return STATE_TABLE[status][action]
 
@@ -65,6 +65,6 @@ def status_after_edit(status):
     """
     if status == DRAFT:
         return DRAFT
-    if REOPEN not in STATE_TABLE[status]:
+    if REOPEN not in STATE_TABLE.get(status, {}):
         raise ConflictError(f"Can't edit a campaign that is {status}")
     return STATE_TABLE[status][REOPEN]

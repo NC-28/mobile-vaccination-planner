@@ -188,6 +188,14 @@ def _set_id(doc, no_id):
     return doc
 
 
+@require_db
+def read_distinct(collection, field, db=SE_DB) -> list:
+    """
+    Returns each different value that field has in a collection, once.
+    """
+    return client[db][collection].distinct(field)
+
+
 def read_within(collection, point, radius_km, db=SE_DB, no_id=True) -> list:
     """
     Returns the docs whose location is within radius_km of point (a GeoJSON

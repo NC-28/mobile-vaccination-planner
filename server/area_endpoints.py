@@ -16,6 +16,7 @@ import states.query as sqry
 import vaccination_sites.query as vsqry
 from access.baseline import area_access, nearest_provider, underserved_areas
 from access.coverage import candidate_coverage
+from access.validation import DEFAULT_RADIUS_KM
 from geo.distance import MAX_DISTANCE_KM
 from server.shared import COUNTY_ARG
 from server.site_endpoints import (CANDIDATES_EP, NO_SITE, SITE_ID, get_site,
@@ -39,7 +40,6 @@ UNDERSERVED_EP = f'{ACCESS}/underserved'
 NO_COUNTY = f'{COUNTY_ARG} is required'
 NO_AREAS = 'No areas are loaded for this county'
 RADIUS_ARG = 'radius'
-DEFAULT_RADIUS_KM = 5
 RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
 BAD_RADIUS = (f'{RADIUS_ARG} must be a number above 0, up to '
               f'{MAX_DISTANCE_KM:.0f}')

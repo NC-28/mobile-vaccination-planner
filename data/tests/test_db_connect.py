@@ -83,6 +83,15 @@ def test_create_many_then_drop(monkeypatch, no_client):
     assert dbc.read(TEST_COLLECTION, db=dbc.TEST_DB) == []
 
 
+def test_read_distinct(not_connected):
+    """Each value once, however many docs have it."""
+    other = {**TEST_DOC, 'name': 'Another site'}
+    for doc in (TEST_DOC, other, other):
+        dbc.create(TEST_COLLECTION, dict(doc), db=dbc.TEST_DB)
+    names = dbc.read_distinct(TEST_COLLECTION, 'name', db=dbc.TEST_DB)
+    assert sorted(names) == sorted([TEST_DOC['name'], other['name']])
+
+
 NOT_AN_ID = 'not an id'
 
 

@@ -169,6 +169,17 @@ def test_a_locked_campaign_cannot_be_edited(status, change):
     assert in_database() == {campaign[qry.ID]: campaign}
 
 
+@pytest.mark.parametrize('status', ['draft', None])
+def test_a_campaign_with_a_bad_status_is_left_alone(status):
+    """The API never stores one, but someone could by hand."""
+    campaign = store(status)
+    with pytest.raises(lc.ConflictError):
+        qry.update_campaign(campaign, RENAMED, db=dbc.TEST_DB)
+    with pytest.raises(lc.ConflictError):
+        qry.apply_action(campaign, lc.ARCHIVE, db=dbc.TEST_DB)
+    assert in_database() == {campaign[qry.ID]: campaign}
+
+
 @pytest.mark.parametrize('status', lc.STATE_TABLE)
 def test_actions_change_only_the_status(status):
     """test_lifecycle.py checks the table itself."""

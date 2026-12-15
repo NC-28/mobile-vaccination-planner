@@ -1,6 +1,8 @@
 """Input checks for the access and optimization module."""
 from geo.distance import MAX_DISTANCE_KM
 
+DEFAULT_RADIUS_KM = 5  # for a service radius nobody gave
+
 
 class OptimizationError(ValueError):
     """Raised when the input to the optimizer is wrong.
