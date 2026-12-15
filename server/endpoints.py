@@ -2,6 +2,7 @@
 This is the file containing all of the endpoints for our flask app.
 The endpoint called `endpoints` will return all available endpoints.
 """
+import math
 from http import HTTPStatus
 
 from flask import Flask, request
@@ -10,10 +11,12 @@ from flask_cors import CORS
 
 # import werkzeug.exceptions as wz
 
+import areas.query as aqry
 import candidate_sites.query as csqry
 import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
+from access.baseline import area_access, nearest_provider
 from geo.points import POINT
 
 app = Flask(__name__)
@@ -90,6 +93,21 @@ candidate_site_model = api.clone(
     'CandidateSite', new_candidate_site_model,
     {csqry.ID: fields.String(description="Site id")})
 
+# What the access package's reports hold
+area_access_model = api.model('AreaAccess', {
+    'area_id': fields.String,
+    'has_access': fields.Boolean(
+        description="Whether an active vaccination site is in range"),
+    'providers_in_range': fields.List(
+        fields.String, description="Vaccination site ids, nearest first"),
+    'radius_km': fields.Float,
+})
+
+nearest_provider_model = api.model('NearestProvider', {
+    'provider_id': fields.String(description="Vaccination site id"),
+    'distance_km': fields.Float,
+})
+
 
 def validate_campaign(data):
     for field in ("available_doses", "mobile_units", "max_sites"):
@@ -123,6 +141,17 @@ COUNTY_ARG = 'county'
 SITE_ID = '/<site_id>'
 NO_SITE = 'No site has this id'
 NOT_AN_OBJECT = 'The request body must be a JSON object'
+AREA_ID = 'area_id'
+AREA_ID_DOC = 'Census tract GEOID, e.g. 36007000100'
+AREA_EP = f'/areas/<{AREA_ID}>'
+ACCESS = '/access'
+NEAREST_PROVIDER = '/nearest-provider'
+NO_AREA = 'No area has this id'
+NO_PROVIDER = 'No vaccination site is active'
+RADIUS_ARG = 'radius'
+DEFAULT_RADIUS_KM = 5
+RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
+BAD_RADIUS = f'{RADIUS_ARG} must be a number above 0'
 MESSAGE = 'Message'
 
 
@@ -165,6 +194,26 @@ def delete_site(qry, site_id):
     if not qry.delete_site(site_id):
         api.abort(HTTPStatus.NOT_FOUND, NO_SITE)
     return '', HTTPStatus.NO_CONTENT
+
+
+# The access endpoints' shared steps.
+
+def radius_arg():
+    """The radius in the URL, in km, or a 400 response if it's invalid."""
+    try:
+        radius_km = float(request.args.get(RADIUS_ARG, DEFAULT_RADIUS_KM))
+    except ValueError:
+        radius_km = math.nan
+    if not (math.isfinite(radius_km) and radius_km > 0):
+        api.abort(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
+    return radius_km
+
+
+def get_area(area_id):
+    area = aqry.get_access_area(area_id)
+    if not area:
+        api.abort(HTTPStatus.NOT_FOUND, NO_AREA)
+    return area
 
 
 @api.route(HELLO_EP)
@@ -311,3 +360,43 @@ class CandidateSite(Resource):
         Deletes a candidate site.
         """
         return delete_site(csqry, site_id)
+
+
+@api.route(AREA_EP + ACCESS)
+@api.doc(params={AREA_ID: AREA_ID_DOC})
+class AreaAccess(Resource):
+    """
+    Whether an area has access to vaccination.
+    """
+    @api.doc(params={RADIUS_ARG: RADIUS_DOC})
+    @api.response(HTTPStatus.OK, 'The access report', area_access_model)
+    @api.response(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
+    @api.response(HTTPStatus.NOT_FOUND, NO_AREA)
+    def get(self, area_id):
+        """
+        Returns whether an area has access, and to which sites.
+        """
+        radius_km = radius_arg()
+        area = get_area(area_id)
+        providers = vsqry.get_providers_within(area[dbc.LOCATION], radius_km)
+        return area_access(area, providers, radius_km)
+
+
+@api.route(AREA_EP + NEAREST_PROVIDER)
+@api.doc(params={AREA_ID: AREA_ID_DOC})
+class NearestProvider(Resource):
+    """
+    The vaccination site nearest an area.
+    """
+    @api.response(HTTPStatus.OK, 'The nearest active site',
+                  nearest_provider_model)
+    @api.response(HTTPStatus.NOT_FOUND, f'{NO_AREA}, or {NO_PROVIDER}')
+    def get(self, area_id):
+        """
+        Returns the active vaccination site nearest an area, at any distance.
+        """
+        area = get_area(area_id)
+        provider = vsqry.get_nearest_provider(area[dbc.LOCATION])
+        if not provider:
+            api.abort(HTTPStatus.NOT_FOUND, NO_PROVIDER)
+        return nearest_provider(area, [provider])
