@@ -1,31 +1,21 @@
-# Distance-based route ordering for mobile vaccination units
-import math
-
-
-def distance(a, b):
-    # finds direct distance between two coordinates
-    return math.hypot(a[0] - b[0], a[1] - b[1])
+"""
+The order in which a mobile unit visits its sites.
+"""
+from geo.distance import distance_km
 
 
 def order_sites(start, sites):
-    # Visit nearest unvisited site next
-    # start: current coordinates of mobile unit, (x, y)
-    # sites: dict of site names, with value (x, y)
-    # Returns a list of site names in visiting order
+    """
+    Return the ids of sites in the order to visit them: always the nearest
+    one left, beginning from start. Of equally near ones, the first listed.
+    start is a GeoJSON point, and sites has the point of each site by its id.
+    """
     remaining = dict(sites)
     current = start
     route = []
-
     while remaining:
-        # finding the site with min distance from current location
-        nearest = None
-        nearest_dist = None
-        for name in remaining:
-            d = distance(current, remaining[name])
-            if nearest_dist is None or d < nearest_dist:
-                nearest = name
-                nearest_dist = d
+        nearest = min(remaining, key=lambda site_id: distance_km(
+            current, remaining[site_id]))
         route.append(nearest)
         current = remaining.pop(nearest)
-
     return route
