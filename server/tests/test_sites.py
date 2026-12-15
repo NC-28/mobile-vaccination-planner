@@ -45,9 +45,9 @@ def site_type(request):
 
 
 @pytest.fixture(scope='module')
-def raw_sites(site_type):
+def raw_sites(site_type, read_raw):
     """Every site in the raw files, all of them in the test database."""
-    sites, _ = site_type.read_sites()
+    sites = read_raw(site_type.read_sites)
     counties_load.load_counties(db=dbc.TEST_DB)
     areas_load.load_areas(db=dbc.TEST_DB)
     dbc.drop(site_type.collection, db=dbc.TEST_DB)

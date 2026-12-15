@@ -1,6 +1,17 @@
+import functools
+
 import pytest
 
 import data.db_connect as dbc
+
+
+@pytest.fixture(scope='session')
+def read_raw():
+    """
+    Gives the sites a loader reads from its raw files, read only once: the
+    candidate site files take several seconds. Copy a site to change it.
+    """
+    return functools.cache(lambda read_sites: read_sites()[0])
 
 
 @pytest.fixture

@@ -14,6 +14,8 @@ from bson import ObjectId
 
 import areas.load as areas_load
 import areas.query as areas_qry
+import candidate_sites.load as cs_load
+import candidate_sites.query as csqry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
@@ -27,6 +29,8 @@ TEST_CLIENT = ep.app.test_client()
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 NOT_A_GEOID = '00000000000'  # no state has FIPS 00
 NOT_A_COUNTY = '00000'
+NOT_AN_ID = 'not-an-id'
+DEMO_COUNTY = '36007'
 MAX_AREAS = 100  # bigger counties are slow to compare
 BAD_RADII = ['0', '-1', 'nan', 'inf', 'five', '']
 METER = 0.001  # in km, what distances are rounded to
@@ -41,6 +45,7 @@ def loaded_data():
     dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
     dbc.create_many(areas_qry.AREAS_COLLECTION, areas_load.read_areas()[::-1],
                     db=dbc.TEST_DB)
+    dbc.create_geo_index(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
     yield
     for collection in (counties_qry.COUNTIES_COLLECTION,
                        areas_qry.AREAS_COLLECTION, vsqry.SITES_COLLECTION):
@@ -69,6 +74,17 @@ def small_counties():
         counties[area[areas_qry.COUNTY_FIPS]].append(area)
     return {county: areas for county, areas in counties.items()
             if len(areas) <= MAX_AREAS}
+
+
+@pytest.fixture(scope='module')
+def demo_candidates(read_raw):
+    """The demo county's raw candidate sites, stored, with their ids."""
+    sites = [dict(site) for site in read_raw(cs_load.read_candidates)
+             if site[csqry.COUNTY_FIPS] == DEMO_COUNTY]
+    dbc.drop(csqry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
+    dbc.create_many(csqry.CANDIDATES_COLLECTION, sites, db=dbc.TEST_DB)
+    yield [{**site, csqry.ID: str(site[dbc.MONGO_ID])} for site in sites]
+    dbc.drop(csqry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
 
 
 @pytest.fixture
@@ -105,6 +121,10 @@ def sites_around(area, radius_km):
 
 def area_path(area_id, report):
     return ep.AREA_EP.replace(f'<{ep.AREA_ID}>', area_id) + report
+
+
+def coverage_path(site_id):
+    return f'{ep.CANDIDATES_EP}/{site_id}{ep.COVERAGE}'
 
 
 def get(path, radius=None, county=None):
@@ -256,11 +276,45 @@ def test_a_county_with_no_areas_loaded():
         assert resp.get_json() == {MESSAGE: ep.NO_AREAS}
 
 
+@pytest.mark.parametrize('radius', [1, None, 10])
+def test_candidate_coverage(small_counties, demo_candidates, radius):
+    """
+    Only underserved areas in the site's own county count, as in the
+    optimizer. At 10 km some sites have another county's in range too.
+    """
+    radius_km = radius or ep.DEFAULT_RADIUS_KM
+    people = {area[areas_qry.ID]: area[areas_qry.POPULATION]
+              for area in expected_underserved(small_counties[DEMO_COUNTY],
+                                               radius_km)}
+    outcomes = set()
+    for site in demo_candidates:
+        report = found(get(coverage_path(site[csqry.ID]), radius),
+                       ep.candidate_coverage_model)
+        in_range = {area[areas_qry.GEOID] for area in dbc.read_within(
+            areas_qry.AREAS_COLLECTION, site[dbc.LOCATION], radius_km,
+            db=dbc.TEST_DB)}
+        reached = sorted(in_range & set(people))
+        assert report['candidate_id'] == site[csqry.ID]
+        assert sorted(report['area_ids']) == reached
+        assert report['reachable_population'] == sum(
+            people[area_id] for area_id in reached)
+        outcomes.add(bool(reached))
+    assert outcomes == {True, False}
+
+
+@pytest.mark.parametrize('site_id', [NOT_AN_ID, str(ObjectId())])
+def test_coverage_of_an_unknown_candidate(site_id):
+    """A malformed id, and a well-formed one no site has."""
+    resp = get(coverage_path(site_id))
+    assert resp.status_code == NOT_FOUND
+    assert resp.get_json() == {MESSAGE: ep.NO_SITE}
+
+
 @pytest.mark.parametrize('radius', BAD_RADII)
-def test_a_bad_radius(an_area_per_county, radius):
+def test_a_bad_radius(an_area_per_county, demo_candidates, radius):
     area = an_area_per_county[0]
     for resp in (get(area_path(area[areas_qry.GEOID], ep.ACCESS), radius),
-                 get(ep.UNDERSERVED_EP, radius,
-                     area[areas_qry.COUNTY_FIPS])):
+                 get(ep.UNDERSERVED_EP, radius, area[areas_qry.COUNTY_FIPS]),
+                 get(coverage_path(demo_candidates[0][csqry.ID]), radius)):
         assert resp.status_code == BAD_REQUEST
         assert resp.get_json() == {MESSAGE: ep.BAD_RADIUS}

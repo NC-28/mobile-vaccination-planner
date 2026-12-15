@@ -17,6 +17,7 @@ import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
 from access.baseline import area_access, nearest_provider, underserved_areas
+from access.coverage import candidate_coverage
 from geo.points import POINT
 
 app = Flask(__name__)
@@ -119,6 +120,14 @@ underserved_model = api.model('UnderservedAreas', {
     AREAS_RESP: fields.List(fields.Nested(access_area_model)),
 })
 
+candidate_coverage_model = api.model('CandidateCoverage', {
+    'candidate_id': fields.String(description="Candidate site id"),
+    'area_ids': fields.List(
+        fields.String, description="Underserved areas in range"),
+    'reachable_population': fields.Integer(
+        description="People in those areas"),
+})
+
 
 def validate_campaign(data):
     for field in ("available_doses", "mobile_units", "max_sites"):
@@ -150,6 +159,7 @@ CANDIDATES_EP = '/candidate-sites'
 SITES_RESP = 'Sites'
 COUNTY_ARG = 'county'
 SITE_ID = '/<site_id>'
+COVERAGE = '/coverage'
 NO_SITE = 'No site has this id'
 NOT_AN_OBJECT = 'The request body must be a JSON object'
 AREA_ID = 'area_id'
@@ -386,6 +396,26 @@ class CandidateSite(Resource):
         Deletes a candidate site.
         """
         return delete_site(csqry, site_id)
+
+
+@api.route(CANDIDATES_EP + SITE_ID + COVERAGE)
+class CandidateCoverage(Resource):
+    """
+    The underserved people a candidate site would reach.
+    """
+    @api.doc(params={RADIUS_ARG: RADIUS_DOC})
+    @api.response(HTTPStatus.OK, 'The coverage report',
+                  candidate_coverage_model)
+    @api.response(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
+    @api.response(HTTPStatus.NOT_FOUND, NO_SITE)
+    def get(self, site_id):
+        """
+        Returns the underserved areas of its county that a site would reach.
+        """
+        radius_km = radius_arg()
+        site = get_site(csqry, site_id)
+        areas = underserved_in(site[csqry.COUNTY_FIPS], radius_km)
+        return candidate_coverage(site, areas, radius_km)
 
 
 @api.route(AREA_EP + ACCESS)
