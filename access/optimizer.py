@@ -18,7 +18,7 @@ def select_sites(matrix, pop_by_area, max_sites):
             (-marginal_gain(ids, covered, pop_by_area), cid)
             for cid, ids in remaining.items()
         ]
-        best_id = min(scored)[1]         
+        best_id = min(scored)[1]
         new_ids = remaining.pop(best_id) - covered
         gain = sum(pop_by_area[a] for a in new_ids)
         if gain <= 0:
