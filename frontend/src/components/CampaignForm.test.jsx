@@ -6,7 +6,7 @@ import CampaignForm, {
 } from './CampaignForm.jsx'
 
 // values that pass every rule
-const VALID = { available_doses: 1000, mobile_units: 3, max_sites: 5, radius: 2.5 }
+const VALID = { available_doses: 1000, mobile_units: 3, max_sites: 5, radius_km: 2.5 }
 const NEGATIVE_DOSES = -5
 const ZERO_RADIUS = 0
 
@@ -46,7 +46,7 @@ test('shows an error for a radius of 0', async () => {
   const user = userEvent.setup()
   const onSubmit = vi.fn()
   render(<CampaignForm onSubmit={onSubmit} />)
-  await fillAndSubmit(user, { ...VALID, radius: ZERO_RADIUS })
+  await fillAndSubmit(user, { ...VALID, radius_km: ZERO_RADIUS })
   expect(screen.getByText(RADIUS_ERROR)).toBeTruthy()
   expect(onSubmit).not.toHaveBeenCalled()
 })
@@ -55,9 +55,9 @@ test('fixing the radius clears the error and submits', async () => {
   const user = userEvent.setup()
   const onSubmit = vi.fn()
   render(<CampaignForm onSubmit={onSubmit} />)
-  await fillAndSubmit(user, { ...VALID, radius: ZERO_RADIUS })
-  await user.clear(screen.getByLabelText(LABELS.radius))
-  await fillAndSubmit(user, { radius: VALID.radius })
+  await fillAndSubmit(user, { ...VALID, radius_km: ZERO_RADIUS })
+  await user.clear(screen.getByLabelText(LABELS.radius_km))
+  await fillAndSubmit(user, { radius_km: VALID.radius_km })
   expect(screen.queryByText(RADIUS_ERROR)).toBeNull()
   expect(onSubmit).toHaveBeenCalledTimes(1)
 })

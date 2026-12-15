@@ -8,6 +8,7 @@ from flask_restx import Resource, Api, fields
 from flask_cors import CORS
 
 from server.area_endpoints import ns as areas_ns
+from server.campaign_endpoints import ns as campaigns_ns
 from server.shared import MAX_BODY_BYTES
 from server.site_endpoints import ns as sites_ns
 
@@ -19,19 +20,7 @@ app.config['RESTX_ERROR_404_HELP'] = False
 api = Api(app)
 api.add_namespace(sites_ns)
 api.add_namespace(areas_ns)
-
-campaign_model = api.model('Campaign', {
-    'available_doses': fields.Integer
-    (required=True, description="Available vaccine doses"),
-    'mobile_units': fields.Integer
-    (required=True, description="Number of mobile units"),
-    'max_sites': fields.Integer
-    (required=True, description="Maximum deployment sites"),
-    'radius': fields.Float
-    (required=True, description="Service radius"),
-    'objective': fields.String
-    (required=True, description="Optimization objective"),
-})
+api.add_namespace(campaigns_ns)
 
 mobile_unit_model = api.model('MobileUnit', {
     'name': fields.String(
@@ -43,15 +32,6 @@ mobile_unit_model = api.model('MobileUnit', {
     'operating_window': fields.String(
         required=True, description="Operating schedule"),
 })
-
-
-def validate_campaign(data):
-    for field in ("available_doses", "mobile_units", "max_sites"):
-        if data.get(field, 0) < 0:
-            return f'{field} cannot be negative'
-    if data.get("radius", 0) <= 0:
-        return "radius must be positive"
-    return None
 
 
 def validate_mobile_unit(data):

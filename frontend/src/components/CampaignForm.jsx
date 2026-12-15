@@ -1,15 +1,15 @@
 import { useState } from 'react'
 
-// field names match campaign_model in server/endpoints.py
+// field names match campaigns/query.py, which also needs a name and a county
 export const LABELS = {
   available_doses: 'Available doses',
   mobile_units: 'Mobile units',
   max_sites: 'Max sites',
-  radius: 'Radius (km)',
+  radius_km: 'Radius (km)',
   objective: 'Objective',
 }
 
-export const NUMBER_FIELDS = ['available_doses', 'mobile_units', 'max_sites', 'radius']
+export const NUMBER_FIELDS = ['available_doses', 'mobile_units', 'max_sites', 'radius_km']
 
 // only one optimizer for now
 export const DEFAULT_OBJECTIVE = 'max_coverage'
@@ -22,14 +22,14 @@ export const RADIUS_ERROR = 'Radius must be more than 0'
 // these can be 0 but not below
 const COUNT_FIELDS = ['available_doses', 'mobile_units', 'max_sites']
 
-// same rules as validate_campaign in server/endpoints.py, null means it's fine
+// catches simple mistakes early, campaigns/query.py has every rule, null means it's fine
 export function validateCampaign(campaign) {
   for (const name of COUNT_FIELDS) {
     if (campaign[name] < 0) {
       return `${LABELS[name]} ${NEGATIVE_ERROR}`
     }
   }
-  if (campaign.radius <= 0) {
+  if (campaign.radius_km <= 0) {
     return RADIUS_ERROR
   }
   return null
@@ -39,7 +39,7 @@ const EMPTY = {
   available_doses: '',
   mobile_units: '',
   max_sites: '',
-  radius: '',
+  radius_km: '',
   objective: DEFAULT_OBJECTIVE,
 }
 

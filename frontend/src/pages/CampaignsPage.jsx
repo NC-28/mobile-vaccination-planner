@@ -18,7 +18,7 @@ function CampaignsPage() {
             <li>{`${LABELS.available_doses}: ${campaign.available_doses}`}</li>
             <li>{`${LABELS.mobile_units}: ${campaign.mobile_units}`}</li>
             <li>{`${LABELS.max_sites}: ${campaign.max_sites}`}</li>
-            <li>{`${LABELS.radius}: ${campaign.radius}`}</li>
+            <li>{`${LABELS.radius_km}: ${campaign.radius_km}`}</li>
             <li>{`${LABELS.objective}: ${OBJECTIVES[campaign.objective]}`}</li>
           </ul>
         </div>

@@ -284,6 +284,7 @@ def test_a_body_that_is_too_big(site_type, stored_site, new_site):
             TEST_CLIENT.post(site_type.path, json={**new_site, **change}),
             TEST_CLIENT.put(site_path(site_type, stored_site), json=change)):
         assert resp.status_code == REQUEST_ENTITY_TOO_LARGE
+        assert resp.get_json() == {MESSAGE: shared.TOO_BIG}
     assert in_database(site_type) == before
 
 

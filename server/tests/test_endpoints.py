@@ -47,33 +47,9 @@ def test_states(mock_get_states):
     assert resp_json[STATE_RESP] == TEST_STATES
     mock_get_states.assert_called_once()
 
-# tests Campaign for required fields 
-def test_campaign_model_fields():
-    expected = {
-        'available_doses', 'mobile_units', 'max_sites',
-        'radius', 'objective'
-    }
-    assert set(ep.campaign_model.keys()) == expected
-
-def test_campaign_fields_required():
-    for field in ep.campaign_model.values():
-        assert field.required is True
-
-def test_campaign_field_types():
-    assert isinstance(ep.campaign_model['available_doses'], fields.Integer)
-    assert isinstance(ep.campaign_model['radius'], fields.Float)
-    assert isinstance(ep.campaign_model['objective'], fields.String)
-
 def test_mobile_unit_model_fields():
     expected = {'name', 'dose_capacity', 'active', 'operating_window'}
     assert set(ep.mobile_unit_model.keys()) == expected
-
-@pytest.mark.skip(reason='Endpoint for campaign creation not implemented')
-def test_create_campaign():
-    payload = {'available_doses': 100, 'mobile_units': 5, 'max_sites': 5,
-               'radius': 100.0, 'objective': 'coverage'}
-    response = TEST_CLIENT.post('/campaigns', json=payload)
-    assert response.status_code == 201
 
 def test_mobile_unit_fields_required():
     for field in ep.mobile_unit_model.values():
@@ -84,26 +60,6 @@ def test_mobile_unit_field_types():
     assert isinstance(ep.mobile_unit_model['dose_capacity'], fields.Integer)
     assert isinstance(ep.mobile_unit_model['active'], fields.Boolean)
     assert isinstance(ep.mobile_unit_model['operating_window'], fields.String)
-
-
-@pytest.mark.parametrize("field, value, expected", [
-    ("available_doses", -1, "available_doses cannot be negative"),
-    ("mobile_units", -1, "mobile_units cannot be negative"),
-    ("max_sites", -1, "max_sites cannot be negative"),
-    ("radius", 0, "radius must be positive"),
-    ("radius", -1, "radius must be positive"),
-    ("radius", 10, None),
-])
-def test_validate_campaign(field, value, expected):
-    data = {
-        "available_doses": 100,
-        "mobile_units": 5,
-        "max_sites": 5,
-        "radius": 10,
-        "objective": "coverage",
-    }
-    data[field] = value
-    assert ep.validate_campaign(data) == expected
 
 
 @pytest.mark.parametrize("field, value, expected", [
@@ -135,23 +91,6 @@ def test_endpoints_complete_and_sorted():
     assert ep.ENDPOINT_EP in routes
     assert STATES_EP in routes
     assert SITES_EP in routes
-
-
-@pytest.mark.parametrize("field", [
-    "available_doses",
-    "mobile_units",
-    "max_sites",
-])
-def test_validate_campaign_zero_values(field):
-    data = {
-        "available_doses": 100,
-        "mobile_units": 5,
-        "max_sites": 5,
-        "radius": 10,
-        "objective": "coverage",
-    }
-    data[field] = 0
-    assert ep.validate_campaign(data) is None
 
 
 @patch('states.query.get_states', return_value={})

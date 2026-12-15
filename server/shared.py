@@ -37,9 +37,14 @@ def is_readable(value, levels):
 
 
 def json_object():
-    """The request body, or a 400 response if it isn't a JSON object."""
+    """
+    The request body, or a 400 response if it isn't a JSON object, or a 413
+    if it's too big.
+    """
     try:
         body = request.get_json()
+    except wz.RequestEntityTooLarge:
+        abort(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
     except (wz.BadRequest, RecursionError):
         abort(HTTPStatus.BAD_REQUEST, NOT_JSON)
     if not is_readable(body, MAX_LEVELS):
