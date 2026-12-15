@@ -1,19 +1,23 @@
 from access.geo import distance_km
 
 
+def in_range(location, provider, radius_km):
+    """True if a provider is ACTIVE and within radius_km of a location."""
+    return (provider.get("active", True)
+            and distance_km(location, provider["location"]) <= radius_km)
+
+
 def providers_in_range(location, providers, radius_km):
     """Ids of ACTIVE providers within radius_km of a location."""
-    return [
-        p["id"] for p in providers
-        if p.get("active", True)
-        and distance_km(location, p["location"]) <= radius_km
-    ]
+    return [p["id"] for p in providers if in_range(location, p, radius_km)]
 
 
 def area_has_access(area, providers, radius_km):
-    """True if an active provider is within the radius of the area."""
-    nearby = providers_in_range(area["location"], providers, radius_km)
-    return len(nearby) > 0
+    """True if an active provider is within the radius of the area.
+
+    Stops at the first one: big counties have thousands.
+    """
+    return any(in_range(area["location"], p, radius_km) for p in providers)
 
 
 def underserved_areas(areas, providers, radius_km):
