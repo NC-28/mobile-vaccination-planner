@@ -1,7 +1,8 @@
 """
 Tests for the endpoints that optimize a campaign, try scenarios of it and
-show the results, on the real query code, areas and sites. deployments/tests
-checks that the results are right; these check what the API answers and saves.
+show the results and their routes, on the real query code, areas and sites.
+deployments/tests checks that the results and routes are right; these check
+what the API answers and saves.
 """
 from http.client import (
     BAD_REQUEST,
@@ -27,12 +28,17 @@ import counties.query as counties_qry
 import data.db_connect as dbc
 import deployments.optimize as optimize
 import deployments.query as dpqry
+import deployments.route as route
+import mobile_units.query as muqry
 import server.campaign_endpoints as campaign_ep
 import server.deployment_endpoints as ep
+import server.mobile_unit_endpoints as unit_ep
 import server.shared as shared
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
 from access.optimizer import CAMPAIGN_ID, SELECTED_SITES, SIM_KEYS
+from data.checks import DAYS, END, START
+from geo.points import make_point
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
@@ -50,6 +56,14 @@ NEW = {
     cmqry.OBJECTIVE: cmqry.MAX_COVERAGE,
 }
 FEWER_DOSES = {cmqry.AVAILABLE_DOSES: 500}
+NEW_UNIT = {
+    muqry.NAME: 'Van 1',
+    muqry.DOSE_CAPACITY: 500,
+    muqry.ACTIVE: True,
+    muqry.OPERATING_WINDOW: {DAYS: ['Mon', 'Tue'], START: '09:00',
+                             END: '17:00'},
+    muqry.BASE_LOCATION: make_point(42.0965, -75.9121),  # Binghamton
+}
 PLACES = (counties_qry.COUNTIES_COLLECTION, areas_qry.AREAS_COLLECTION,
           vsqry.SITES_COLLECTION, csqry.CANDIDATES_COLLECTION)
 PLANS = (cmqry.CAMPAIGNS_COLLECTION, dpqry.DEPLOYMENTS_COLLECTION)
@@ -69,11 +83,11 @@ def loaded_places():
 
 @pytest.fixture(autouse=True)
 def no_plans(endpoints_use_test_db):
-    """Start with no campaigns or deployments, and drop any stored."""
-    for collection in PLANS:
+    """Start with no campaigns, deployments or units, and drop any stored."""
+    for collection in (*PLANS, muqry.UNITS_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
     yield
-    for collection in PLANS:
+    for collection in (*PLANS, muqry.UNITS_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
 
 
@@ -114,6 +128,11 @@ def post_simulate(campaign_id, changes=FEWER_DOSES):
 
 def get_scenarios(campaign_id):
     return TEST_CLIENT.get(path(campaign_id, ep.SCENARIOS_EP))
+
+
+def get_route(deployment_id):
+    return TEST_CLIENT.get(ep.ROUTE_EP.replace(ep.DEPLOYMENT_ID,
+                                               f'/{deployment_id}'))
 
 
 def refused(resp, status, message):
@@ -254,6 +273,56 @@ def test_a_body_that_cannot_be_used(body, status, message):
     assert in_database() == [[campaign], []]
 
 
+def test_the_routes_of_results_and_of_a_scenario():
+    """With the fields Swagger gives them. Asking for one saves nothing."""
+    assert TEST_CLIENT.post(unit_ep.UNITS_EP,
+                            json=NEW_UNIT).status_code == CREATED
+    campaign_id = store()[cmqry.ID]
+    for deployment in (post_optimize(campaign_id).get_json(),
+                       post_simulate(campaign_id, {}).get_json()):
+        before = in_database()
+        resp = get_route(deployment[dpqry.ID])
+        assert resp.status_code == OK
+        planned = resp.get_json()
+        assert planned == route.plan_route(deployment, db=dbc.TEST_DB)
+        assert set(planned) == set(ep.route_model)
+        unit_route, = planned[route.ROUTES]
+        assert set(unit_route) == set(ep.unit_route_model)
+        assert set(unit_route[route.UNIT]) == set(unit_ep.unit_model)
+        assert unit_route[route.VISITS] and planned[route.UNASSIGNED]
+        for visit in unit_route[route.VISITS]:
+            assert set(visit) == set(ep.visit_model)
+        for site in planned[route.UNASSIGNED]:
+            assert set(site) == set(ep.unassigned_site_model)
+        assert in_database() == before
+
+
+def test_the_route_of_older_results():
+    """
+    It's the same after the campaign is edited, with fewer units, and
+    optimized again: it uses the settings those results came from.
+    """
+    for _ in range(2):
+        TEST_CLIENT.post(unit_ep.UNITS_EP, json=NEW_UNIT)
+    campaign_id = store()[cmqry.ID]
+    older = post_optimize(campaign_id).get_json()
+    planned = get_route(older[dpqry.ID]).get_json()
+    assert all(unit[route.VISITS] for unit in planned[route.ROUTES])
+    resp = TEST_CLIENT.put(path(campaign_id), json={cmqry.MOBILE_UNITS: 1})
+    assert resp.status_code == OK
+    newer = post_optimize(campaign_id).get_json()
+    assert len(get_route(newer[dpqry.ID]).get_json()[route.ROUTES]) == 1
+    assert len(planned[route.ROUTES]) == 2
+    assert get_route(older[dpqry.ID]).get_json() == planned
+
+
+@pytest.mark.parametrize('deployment_id', [NOT_AN_ID, str(ObjectId())])
+def test_an_id_with_no_deployment(deployment_id):
+    """A malformed id, and a well-formed one no deployment has."""
+    post_optimize(store()[cmqry.ID])
+    assert refused(get_route(deployment_id), NOT_FOUND, ep.NO_DEPLOYMENT)
+
+
 def test_a_campaign_from_start_to_finish():
     """
     Its results stay the same until it's deleted. They go with it, and so
@@ -280,6 +349,14 @@ def test_swagger_describes_the_results():
     assert optimizing['responses'][str(CREATED)]['schema'] == model
     reading = paths['/campaigns/{campaign_id}/deployment']['get']
     assert reading['responses'][str(OK)]['schema'] == model
+
+
+def test_swagger_describes_a_route():
+    paths = TEST_CLIENT.get(SWAGGER_EP).get_json()['paths']
+    answers = paths['/deployments/{deployment_id}/route']['get']['responses']
+    assert answers[str(OK)]['schema'] == {
+        '$ref': f'#/definitions/{ep.route_model.name}'}
+    assert str(NOT_FOUND) in answers
 
 
 def test_swagger_describes_a_scenario():

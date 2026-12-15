@@ -56,6 +56,18 @@ def get_site(site_id, db=dbc.SE_DB):
     return site
 
 
+def get_hours(site_ids, db=dbc.SE_DB):
+    """
+    Return the opening hours of the sites with these ids, by id. One that
+    has none, or that doesn't exist, isn't in it.
+    """
+    ids = [dbc.id_filter(site_id)[dbc.MONGO_ID] for site_id in site_ids]
+    sites = dbc.read(CANDIDATES_COLLECTION, db=db, no_id=False,
+                     filt={dbc.MONGO_ID: {'$in': ids}})
+    return {site[dbc.MONGO_ID]: site[AVAILABILITY] for site in sites
+            if site.get(AVAILABILITY)}
+
+
 def add_site(site, db=dbc.SE_DB):
     """
     Add a site, with every one of FIELDS and optionally AVAILABILITY, and

@@ -2,7 +2,12 @@
 
 How the sites the optimizer chose are split among the mobile units, and when
 each unit visits its sites. The code is in `routing/`. It takes plain data
-and never touches the database.
+and never touches the database. `deployments/route.py` gives it the stored units
+and sites, for `GET /deployments/<id>/route`.
+
+A route isn't saved. Each request works it out with the units and the sites'
+opening hours as they are then. The sites and their doses are the saved ones, so
+a site that was deleted since is still visited, as one without opening hours.
 
 ## Rules
 

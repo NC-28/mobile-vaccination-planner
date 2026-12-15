@@ -22,7 +22,7 @@ The project is still being built.
 | Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API |
 | Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
 | Choosing sites and splitting doses, with saved results and what-if scenarios | Working in the API |
-| Routing: assigning sites to mobile units, visit order | First version; not in the API yet |
+| Routing: which mobile unit visits each site, and when | Working in the API |
 | Mobile units: list, add, update and delete | Working in the API |
 | Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
@@ -117,6 +117,7 @@ It replaces the sites there too. Never commit `.env`.
 | `/campaigns/<id>/simulate` | POST | Try other limits without changing the campaign |
 | `/campaigns/<id>/scenarios` | GET | List what was tried, to compare |
 | `/campaigns/form` | GET | Describe the form for a new campaign |
+| `/deployments/<id>/route` | GET | Plan which mobile unit visits each chosen site, and when |
 | `/mobile-units` | GET, POST | List or add the vehicles that run clinics |
 | `/mobile-units/<id>` | GET, PUT, DELETE | Get, update or delete one |
 | `/states` | GET | List the states |
@@ -198,6 +199,23 @@ Coordinates are longitude first. The days are `Mon` to `Sun`, and the times are 
 a 24-hour clock. A candidate site can have hours in the same format, as its
 `availability`.
 
+### Routes
+
+Once there are mobile units, ask who visits the chosen sites, and when:
+
+```bash
+curl http://127.0.0.1:8000/deployments/<id>/route
+```
+
+The `id` is the one in a campaign's results or in a scenario, not the campaign's
+own. A unit visits one site a day, on the days it works, so each visit has a
+`week` (counted from 1), a `day`, a `start` and an `end`. Sites that no unit can
+take are under `unassigned`, with the reason. The share of people with access in
+the results counts those sites too.
+
+The route isn't saved: it always uses the units and opening hours as they are
+now. [docs/routing.md](docs/routing.md) explains how the sites are split.
+
 ## Tests
 
 ```bash
@@ -225,10 +243,10 @@ the files git already tracks and pushes to `master`.
 | --- | --- |
 | `server/` | The Flask API: `endpoints.py` creates the app, and each `*_endpoints.py` file has one group of endpoints |
 | `campaigns/` | Campaigns: their checks, storage, lifecycle and form |
-| `deployments/` | Running the optimizer on campaigns and scenarios, and the results it saves |
+| `deployments/` | Running the optimizer on campaigns and scenarios, the results it saves, and their routes |
 | `mobile_units/` | The vehicles that run clinics: their checks and storage |
 | `access/` | Access analysis, choosing sites and splitting doses |
-| `routing/` | Assigning sites to mobile units, and visit order |
+| `routing/` | Assigning sites to mobile units, and the order and days of the visits |
 | `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |
 | `geo/` | Coordinates and distances |
 | `data/` | `db_connect.py`, the only code that talks to MongoDB, and the checks the packages share |

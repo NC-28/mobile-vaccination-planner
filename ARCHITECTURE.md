@@ -73,7 +73,7 @@ Requests come into the endpoints in `server/`, which call the matching module. O
 | B. Campaign & CRUD API | Flask-RESTX resources for vaccination sites, candidate sites, campaigns, mobile units and deployments; validation, error responses, filtering, pagination, Swagger models | `server/`, `campaigns/`, `mobile_units/`, `security/` |
 | C. Access Analysis | Baseline access, underserved areas, which areas each candidate site reaches, before/after impact | `access/` |
 | D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `access/optimizer.py`, `deployments/` |
-| E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `deployments/optimize.py` |
+| E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `deployments/route.py`, `deployments/optimize.py` |
 | F. React Frontend & Maps | Campaign builder, CRUD screens, access map, results, before/after comparison, simulation controls | `frontend/` |
 | G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and Vercel setup | `access/cache`, `common.mk`, `makefile`, `.github/`, `wsgi.py`, `frontend/vercel.json` |
 
@@ -94,7 +94,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
 | `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
 | `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
-| `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, routes, is_scenario | No | Saved optimizer and routing results |
+| `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario | No | Saved optimizer results. Their routes aren't saved: see [Routing and simulation](#routing-and-simulation) |
 
 ## Core analysis and optimization flow
 
@@ -111,9 +111,11 @@ Greedy maximum coverage comes first because it's simple to explain and test, and
 
 The routing layer starts simple:
 
-- **Unit assignment.** Chosen sites are split among the active mobile units, balancing doses against each unit's capacity.
+- **Unit assignment.** Chosen sites are split among as many active mobile units as the campaign allows, balancing doses against each unit's capacity. Between equals, the nearest goes.
 - **Visit order.** Each unit visits its sites in nearest-next order, starting from its base.
-- **Schedule.** Visits are placed into each unit's operating window. A site is skipped if it's unavailable that day.
+- **Schedule.** Visits are placed into each unit's operating window, one site a day. A site is skipped if it's unavailable that day, and waits for the next day it isn't. Campaigns have no start date, so a visit is on a day of week 1, 2 and so on.
+
+A route isn't saved with the results. Each request works it out with the units and the sites' opening hours as they are then, so a unit that breaks down shows at once. [docs/routing.md](docs/routing.md) has the rules and their limits.
 
 A distance-based route like this is enough for the class project. A more advanced routing solver is optional, and it shouldn't hold up the optimizer.
 
@@ -178,7 +180,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions` |
 | POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, radius or sites, and save it as a scenario |
 | GET | `/campaigns/<id>/scenarios` | The campaign's scenarios, to compare them |
-| GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule |
+| GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule, for a campaign's results or a scenario |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |
 | GET | `/campaigns/form` | The campaign form description for the frontend |
 

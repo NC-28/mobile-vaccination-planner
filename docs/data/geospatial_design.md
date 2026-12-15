@@ -113,6 +113,7 @@ Each package's `query.py` also has these lookups:
 | Vaccination sites within reach of a county | `vaccination_sites.get_access_providers` | Data for access and optimization |
 | Vaccination sites within a radius of a point | `vaccination_sites.get_providers_within` | `GET /areas/<id>/access` |
 | The nearest active vaccination site to a point, at any distance | `vaccination_sites.get_nearest_provider` | `GET /areas/<id>/nearest-provider` |
+| The opening hours of some candidate sites | `candidate_sites.get_hours` | `GET /deployments/<id>/route` |
 | Candidate sites in a county | `candidate_sites.get_sites`, `candidate_sites.get_access_candidates` | `GET /candidate-sites`, data for access and optimization |
 
 `get_states()` returns states keyed by state code, so `GET /states` keeps its

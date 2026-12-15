@@ -130,6 +130,17 @@ def test_a_sites_hours_can_be_cleared(new_site):
                                                      qry.ID: site_id}
 
 
+def test_get_hours(new_site):
+    """Only of the sites asked for that exist and have hours."""
+    with_hours, others, cleared, without = [
+        qry.add_site({**new_site, **hours}, db=dbc.TEST_DB) for hours in (
+            {qry.AVAILABILITY: OPEN_HOURS}, {qry.AVAILABILITY: OPEN_HOURS},
+            {qry.AVAILABILITY: None}, {})]
+    asked_for = [with_hours, cleared, without, str(ObjectId()), NOT_AN_ID]
+    assert qry.get_hours(asked_for, db=dbc.TEST_DB) == {with_hours: OPEN_HOURS}
+    assert qry.get_hours([], db=dbc.TEST_DB) == {}
+
+
 def test_a_site_with_a_blank_address_can_be_updated(new_site):
     """Some sources give no address."""
     site = next(site for site in qry.get_sites(db=dbc.TEST_DB)

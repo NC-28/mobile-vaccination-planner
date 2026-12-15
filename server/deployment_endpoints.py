@@ -1,6 +1,6 @@
 """
 The endpoints that run the optimizer on a campaign, or on a what-if scenario
-of it, and show what it recommends.
+of it, show what it recommends, and which mobile unit goes where.
 """
 from http import HTTPStatus
 
@@ -11,11 +11,15 @@ import campaigns.query as cmqry
 import candidate_sites.query as csqry
 import data.db_connect as dbc
 import deployments.query as dpqry
+import deployments.route as route
 from campaigns.lifecycle import OPTIMIZE
+from data.checks import END, START, WEEK
 from deployments.optimize import optimize_campaign, simulate_campaign
+from routing.schedule import VISIT_DAY, VISIT_WEEK
 from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
                                        get_campaign, new_campaign_model,
                                        try_change)
+from server.mobile_unit_endpoints import unit_model
 from server.shared import TOO_BIG, json_object
 from server.site_endpoints import point_model
 
@@ -23,6 +27,9 @@ OPTIMIZE_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/{OPTIMIZE}'
 DEPLOYMENT_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/deployment'
 SIMULATE_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/simulate'
 SCENARIOS_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/scenarios'
+DEPLOYMENT_ID = '/<deployment_id>'
+ROUTE_EP = f'/deployments{DEPLOYMENT_ID}/route'
+NO_DEPLOYMENT = 'No results or scenario has this id'
 NO_RESULTS = ("This campaign has no results: it was never optimized, or it's "
               'a draft again')
 
@@ -84,6 +91,39 @@ deployment_model = ns.model('Deployment', {
 SCENARIOS_RESP = 'Scenarios'
 scenarios_model = ns.model('Scenarios', {
     SCENARIOS_RESP: fields.List(fields.Nested(deployment_model)),
+})
+
+visit_model = ns.clone('Visit', selected_site_model, {
+    VISIT_WEEK: fields.Integer(description="Counted from 1"),
+    VISIT_DAY: fields.String(enum=WEEK),
+    START: fields.String(description="When the visit starts", example='09:00'),
+    END: fields.String(description="When it ends", example='17:00'),
+    route.DISTANCE_KM: fields.Float(
+        description="From the last site, or from the unit's base"),
+})
+
+unassigned_site_model = ns.clone('UnassignedSite', selected_site_model, {
+    route.REASON: fields.String(description="Why no mobile unit visits it"),
+})
+
+unit_route_model = ns.model('UnitRoute', {
+    route.UNIT: fields.Nested(unit_model),
+    optimizer.DOSES: fields.Integer(description="Doses to take along"),
+    route.DISTANCE_KM: fields.Float(
+        description="In a straight line, without the trip home"),
+    route.VISITS: fields.List(
+        fields.Nested(visit_model), description="One a day, in order"),
+})
+
+route_model = ns.model('Route', {
+    route.DEPLOYMENT_ID: fields.String,
+    route.ROUTES: fields.List(
+        fields.Nested(unit_route_model),
+        description="For each mobile unit sent out: up to as many "
+                    "active ones as the settings say"),
+    route.UNASSIGNED: fields.List(
+        fields.Nested(unassigned_site_model),
+        description="The chosen sites that get no visit"),
 })
 
 
@@ -158,3 +198,22 @@ class CampaignScenarios(Resource):
         """
         campaign = get_campaign(campaign_id)
         return {SCENARIOS_RESP: dpqry.get_scenarios(campaign[cmqry.ID])}
+
+
+@ns.route(ROUTE_EP)
+@ns.response(HTTPStatus.NOT_FOUND, NO_DEPLOYMENT)
+class DeploymentRoute(Resource):
+    """
+    Who visits the chosen sites, and when.
+    """
+    @ns.response(HTTPStatus.OK, 'The route', route_model)
+    def get(self, deployment_id):
+        """
+        Returns the route of each mobile unit, for a campaign's results or a
+        scenario. It's worked out with the units and the sites' opening hours
+        as they are now.
+        """
+        deployment = dpqry.get_deployment(deployment_id)
+        if not deployment:
+            abort(HTTPStatus.NOT_FOUND, NO_DEPLOYMENT)
+        return route.plan_route(deployment)
