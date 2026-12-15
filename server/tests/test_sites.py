@@ -11,6 +11,10 @@ from http.client import BAD_REQUEST, CREATED, NO_CONTENT, NOT_FOUND, OK
 import pytest
 from bson import ObjectId
 
+import areas.load as areas_load
+import areas.query as areas_qry
+import candidate_sites.load as cs_load
+import candidate_sites.query as csqry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
@@ -25,6 +29,8 @@ SiteType = namedtuple('SiteType', 'path qry collection read_sites model')
 SITE_TYPES = [
     SiteType(ep.SITES_EP, vsqry, vsqry.SITES_COLLECTION, vs_load.read_sites,
              ep.new_vaccination_site_model),
+    SiteType(ep.CANDIDATES_EP, csqry, csqry.CANDIDATES_COLLECTION,
+             cs_load.read_candidates, ep.new_candidate_site_model),
 ]
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
@@ -43,12 +49,14 @@ def raw_sites(site_type):
     """Every site in the raw files, all of them in the test database."""
     sites, _ = site_type.read_sites()
     counties_load.load_counties(db=dbc.TEST_DB)
+    areas_load.load_areas(db=dbc.TEST_DB)
     dbc.drop(site_type.collection, db=dbc.TEST_DB)
     dbc.create_many(site_type.collection, [dict(site) for site in sites],
                     db=dbc.TEST_DB)
     yield sites
     dbc.drop(site_type.collection, db=dbc.TEST_DB)
     dbc.drop(counties_qry.COUNTIES_COLLECTION, db=dbc.TEST_DB)
+    dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
 
 
 @pytest.fixture(autouse=True)

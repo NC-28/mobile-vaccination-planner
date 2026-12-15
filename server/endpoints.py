@@ -10,6 +10,7 @@ from flask_cors import CORS
 
 # import werkzeug.exceptions as wz
 
+import candidate_sites.query as csqry
 import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
@@ -53,7 +54,7 @@ point_model = api.model('Point', {
 })
 
 # What a site takes. These only document the fields: query.py checks them.
-new_vaccination_site_model = api.model('NewVaccinationSite', {
+SITE_FIELDS = {  # the ones both site types have
     vsqry.NAME: fields.String(required=True, description="Site name"),
     vsqry.ADDRESS: fields.String(
         required=True, description="Street address, or blank if unknown"),
@@ -64,6 +65,10 @@ new_vaccination_site_model = api.model('NewVaccinationSite', {
     dbc.LOCATION: fields.Nested(point_model, required=True),
     vsqry.CAPACITY: fields.Integer(
         required=True, min=0, description="Vaccine doses"),
+}
+
+new_vaccination_site_model = api.model('NewVaccinationSite', {
+    **SITE_FIELDS,
     vsqry.ACTIVE: fields.Boolean(
         required=True, description="Whether the site is open"),
 })
@@ -71,6 +76,19 @@ new_vaccination_site_model = api.model('NewVaccinationSite', {
 vaccination_site_model = api.clone(
     'VaccinationSite', new_vaccination_site_model,
     {vsqry.ID: fields.String(description="Site id")})
+
+new_candidate_site_model = api.model('NewCandidateSite', {
+    **SITE_FIELDS,
+    csqry.SITE_TYPE: fields.String(required=True, enum=csqry.SITE_TYPES),
+    csqry.AVAILABILITY: fields.Raw(
+        description="Days and hours the site can host a clinic",
+        example={'days': ['Mon', 'Wed', 'Sat'],
+                 'start': '09:00', 'end': '17:00'}),
+})
+
+candidate_site_model = api.clone(
+    'CandidateSite', new_candidate_site_model,
+    {csqry.ID: fields.String(description="Site id")})
 
 
 def validate_campaign(data):
@@ -99,6 +117,7 @@ HELLO_RESP = 'hello'
 STATES_EP = '/states'
 STATE_RESP = 'States:'
 SITES_EP = '/vaccination-sites'
+CANDIDATES_EP = '/candidate-sites'
 SITES_RESP = 'Sites'
 COUNTY_ARG = 'county'
 SITE_ID = '/<site_id>'
@@ -239,3 +258,56 @@ class VaccinationSite(Resource):
         Deletes a vaccination site.
         """
         return delete_site(vsqry, site_id)
+
+
+@api.route(CANDIDATES_EP)
+class CandidateSites(Resource):
+    """
+    Lists the possible mobile clinic sites, and adds new ones.
+    """
+    @api.doc(params={COUNTY_ARG: 'County FIPS code, e.g. 36061'})
+    def get(self):
+        """
+        Returns every candidate site, or only those in one county.
+        """
+        sites = csqry.get_sites(request.args.get(COUNTY_ARG))
+        return {SITES_RESP: sites}
+
+    @api.expect(new_candidate_site_model)
+    @api.response(HTTPStatus.CREATED, 'The new site', candidate_site_model)
+    @api.response(HTTPStatus.BAD_REQUEST, 'Why the site is invalid')
+    def post(self):
+        """
+        Adds a candidate site and returns it with its id.
+        """
+        return add_site(csqry)
+
+
+@api.route(CANDIDATES_EP + SITE_ID)
+@api.response(HTTPStatus.NOT_FOUND, NO_SITE)
+class CandidateSite(Resource):
+    """
+    Gets, updates or deletes one candidate site.
+    """
+    @api.response(HTTPStatus.OK, 'The site', candidate_site_model)
+    def get(self, site_id):
+        """
+        Returns one candidate site.
+        """
+        return get_site(csqry, site_id)
+
+    @api.expect(new_candidate_site_model)
+    @api.response(HTTPStatus.OK, 'The updated site', candidate_site_model)
+    @api.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
+    def put(self, site_id):
+        """
+        Updates a candidate site. Send only the fields to change.
+        """
+        return update_site(csqry, site_id)
+
+    @api.response(HTTPStatus.NO_CONTENT, 'Deleted')
+    def delete(self, site_id):
+        """
+        Deletes a candidate site.
+        """
+        return delete_site(csqry, site_id)
