@@ -13,7 +13,8 @@ import data.db_connect as dbc
 import deployments.optimize as opt
 import deployments.query as qry
 import vaccination_sites.query as sites_qry
-from access.optimizer import CAMPAIGN_ID, optimize
+from access.optimizer import (CAMPAIGN_ID, SELECTED_SITES, SITE_ID,
+                              optimize)
 from campaigns.query import (AVAILABLE_DOSES, COUNTY_FIPS, DEPLOYMENT_ID,
                              MAX_SITES, MOBILE_UNITS, NAME, OBJECTIVE,
                              RADIUS_KM, STATUS)
@@ -79,22 +80,26 @@ def check(result, campaign):
     covered = {area[areas_qry.GEOID] for area in areas
                if any(site[sites_qry.ACTIVE]
                       for site in within(sites_qry.SITES_COLLECTION, area))}
-    reach, capacity = {}, {}
+    reach, stored = {}, {}
     for site in dbc.read(candidates_qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB,
                          no_id=False, filt=in_county):
         nearby = within(areas_qry.AREAS_COLLECTION, site)
         reach[site[dbc.MONGO_ID]] = set(people) & {
             area[areas_qry.GEOID] for area in nearby}
-        capacity[site[dbc.MONGO_ID]] = site[candidates_qry.CAPACITY]
+        stored[site[dbc.MONGO_ID]] = site
 
     before, doses_left = count(covered), campaign[AVAILABLE_DOSES]
-    picks = result['selected_sites']
+    picks = result[SELECTED_SITES]
     for pick in picks:
-        new = reach[pick['site_id']] - covered
+        site = stored[pick[SITE_ID]]
+        for field in (candidates_qry.NAME, candidates_qry.ADDRESS,
+                      dbc.LOCATION):
+            assert pick[field] == site[field]
+        new = reach[pick[SITE_ID]] - covered
         assert pick['new_area_ids'] == sorted(new)
         assert pick['gain'] == count(new) == most_left()
-        assert pick['doses'] == min(count(new), capacity[pick['site_id']],
-                                    doses_left)
+        assert pick['doses'] == min(
+            count(new), site[candidates_qry.CAPACITY], doses_left)
         covered |= new
         doses_left -= pick['doses']
     limit = campaign[MAX_SITES] if campaign[MOBILE_UNITS] else 0
@@ -125,7 +130,7 @@ def test_the_results_are_saved(status):
     """With the settings they came from, and the campaign names them."""
     other, campaign = store(status), store(status)
     results = opt.optimize_campaign(campaign, db=dbc.TEST_DB)
-    assert results['selected_sites']
+    assert results[SELECTED_SITES]
     assert results[CAMPAIGN_ID] == campaign[campaigns_qry.ID]
     assert results[qry.IS_SCENARIO] is False
     assert results[qry.SETTINGS] == {

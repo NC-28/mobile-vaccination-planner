@@ -4,7 +4,7 @@ All locations are GeoJSON points: {"type": "Point", "coordinates": [lon, lat]}
 
 area:      {id, population, location}
 provider:  {id, active, location}
-candidate: {id, capacity, location}
+candidate: {id, capacity, location}, and any other fields
 campaign:  {id, radius_km, max_sites, available_doses, mobile_units,
             unavailable_site_ids?}
 
@@ -17,9 +17,13 @@ optimize(...) returns:
 }
 
 Notes: Mongo's _id is converted to a string "id" before calling these
-functions. The mobile units share the picked sites, so max_sites alone limits
-how many are picked; but with no units, none are. A candidate with a capacity
-of 0 is never picked.
+functions. The mobile units share the picked sites, so max_sites limits how
+many are picked and mobile_units doesn't; but with no units, none are. A
+candidate with a capacity of 0 is never picked.
+
+A saved deployment has what optimize returned, with the name, address and
+location of each selected site, plus {id, settings, is_scenario}. Its settings
+are the ones the optimizer was run with.
 
 simulate(campaign, areas, providers, candidates, changes) returns the same
 shape as optimize(...). `changes` can hold available_doses, mobile_units,

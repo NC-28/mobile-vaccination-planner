@@ -8,8 +8,12 @@ import candidate_sites.query as candidates_qry
 import data.db_connect as dbc
 import deployments.query as qry
 import vaccination_sites.query as sites_qry
-from access.optimizer import optimize
+from access.optimizer import SELECTED_SITES, SITE_ID, optimize
 from campaigns.lifecycle import OPTIMIZE, ConflictError, next_status
+
+# What results keep about each chosen site, so that they still say where to
+# go once it's deleted, or reloaded with a new id.
+SITE_FIELDS = (candidates_qry.NAME, candidates_qry.ADDRESS, dbc.LOCATION)
 
 
 def optimize_campaign(campaign, db=dbc.SE_DB):
@@ -36,10 +40,15 @@ def _run(campaign, db):
     # before the radius is used to look for sites
     campaigns_qry.check_settings(settings, db=db)
     county_fips = settings[campaigns_qry.COUNTY_FIPS]
+    candidates = candidates_qry.get_access_candidates(county_fips, db=db)
     result = optimize(
         campaign,
         areas_qry.get_access_areas(county_fips, db=db),
         sites_qry.get_access_providers(
             county_fips, settings[campaigns_qry.RADIUS_KM], db=db),
-        candidates_qry.get_access_candidates(county_fips, db=db))
+        candidates)
+    sites = {site[candidates_qry.ID]: site for site in candidates}
+    for pick in result[SELECTED_SITES]:
+        site = sites[pick[SITE_ID]]
+        pick.update({field: site[field] for field in SITE_FIELDS})
     return qry.add_deployment(result, settings, is_scenario=False, db=db)

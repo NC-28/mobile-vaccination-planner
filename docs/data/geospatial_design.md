@@ -138,7 +138,8 @@ MongoDB:
   area's radius itself. Inactive sites are included; the access code skips
   them.
 - candidates (`get_access_candidates`): every candidate site in the county, as
-  `{id, capacity, location}`
+  `{id, capacity, location}`, with the `name` and `address` that saved results
+  keep
 
 Analysis runs one county at a time. The access code compares every area with
 every provider, so a whole-state run would be slow.

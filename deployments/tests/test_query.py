@@ -9,16 +9,16 @@ from bson import ObjectId
 
 import data.db_connect as dbc
 import deployments.query as qry
-from access.optimizer import CAMPAIGN_ID
+from access.optimizer import CAMPAIGN_ID, SELECTED_SITES, SITE_ID
 
 NOT_AN_ID = 'not an id'
 CAMPAIGN, OTHER_CAMPAIGN = str(ObjectId()), str(ObjectId())
 # Shaped like what the optimizer returns, and some of what it's given
 OPTIMIZED = {
     CAMPAIGN_ID: CAMPAIGN,
-    'selected_sites': [{'site_id': str(ObjectId()),
-                        'new_area_ids': ['36007000100', '36007000200'],
-                        'gain': 900, 'doses': 250}],
+    SELECTED_SITES: [{SITE_ID: str(ObjectId()),
+                      'new_area_ids': ['36007000100', '36007000200'],
+                      'gain': 900, 'doses': 250}],
     'metrics': {'post_coverage_pct': 82.63, 'doses_unused': 0},
 }
 SETTINGS = {'radius_km': 5, 'available_doses': 250}

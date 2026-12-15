@@ -22,13 +22,15 @@ OPEN_HOURS = {'days': ['Mon', 'Wed'], 'start': '09:00', 'end': '17:00'}
 def test_candidates_follow_the_contract(loaded_candidates):
     """
     docs/access_contract.md: {id, capacity, location}, for every site in
-    the county and no other.
+    the county and no other. They have a name and address too.
     """
     expected = defaultdict(list)
     for site in dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB,
                          no_id=False):
         expected[site[qry.COUNTY_FIPS]].append(
             {qry.ID: site[dbc.MONGO_ID],
+             qry.NAME: site[qry.NAME],
+             qry.ADDRESS: site[qry.ADDRESS],
              qry.CAPACITY: site[qry.CAPACITY],
              dbc.LOCATION: site[dbc.LOCATION]})
     by_id = itemgetter(qry.ID)

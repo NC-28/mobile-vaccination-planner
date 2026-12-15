@@ -110,11 +110,14 @@ def _check(site, db):
 def get_access_candidates(county_fips, db=dbc.SE_DB):
     """
     Return the county's candidate sites as docs/access_contract.md
-    candidates, {id, capacity, location}.
+    candidates, {id, capacity, location}, each with the name and address
+    that saved results keep.
     """
     sites = dbc.read(CANDIDATES_COLLECTION, db=db, no_id=False,
                      filt={COUNTY_FIPS: county_fips})
     return [{ID: site[dbc.MONGO_ID],
+             NAME: site[NAME],
+             ADDRESS: site[ADDRESS],
              CAPACITY: site[CAPACITY],
              dbc.LOCATION: site[dbc.LOCATION]}
             for site in sites]
