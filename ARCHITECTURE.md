@@ -92,7 +92,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `areas` | name, county, population, target_population, location (center of population) | Yes | Population units; start with census tracts |
 | `vaccination_sites` | name, address, location, capacity, active | Yes | Existing permanent vaccination providers |
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
-| `campaigns` | county, available_doses, mobile_units, max_sites, radius, objective, status | No | Planning constraints and lifecycle state |
+| `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status | No | Planning constraints and lifecycle state |
 | `mobile_units` | name, dose_capacity, active, operating window | No | The vehicles and teams that run clinics |
 | `deployments` | campaign_id, selected_sites, allocations, metrics, routes, is_scenario | No | Saved optimizer and routing results |
 
@@ -136,7 +136,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Deployed and Archived campaigns can't be edited. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Renaming one keeps its status. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as it was read, so a change someone else makes in between isn't overwritten. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 

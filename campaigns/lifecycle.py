@@ -40,8 +40,9 @@ STATE_TABLE = {
 
 class ConflictError(Exception):
     """
-    Raised when the state a campaign is in doesn't allow a change. It isn't
-    a ValueError, so the API can't mistake it for invalid input.
+    Raised when a campaign can't be changed right now: its state doesn't
+    allow it, or someone else has changed it first. It isn't a ValueError,
+    so the API can't mistake it for invalid input.
     """
 
 
