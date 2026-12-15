@@ -72,7 +72,7 @@ Requests come into the endpoints in `server/`, which call the matching module. O
 | A. Geospatial Data | Population areas, existing vaccination sites, candidate sites, coordinate handling, 2dsphere indexes, nearest and radius queries, data import | `data/`, `geo/`, `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` |
 | B. Campaign & CRUD API | Flask-RESTX resources for vaccination sites, candidate sites, campaigns, mobile units and deployments; validation, error responses, filtering, pagination, Swagger models | `server/`, `campaigns/`, `mobile_units/`, `security/` |
 | C. Access Analysis | Baseline access, underserved areas, which areas each candidate site reaches, before/after impact | `access/` |
-| D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `optimizer/`, `deployments/` |
+| D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `access/optimizer.py`, `deployments/` |
 | E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `simulation/` |
 | F. React Frontend & Maps | Campaign builder, CRUD screens, access map, results, before/after comparison, simulation controls | `frontend/` |
 | G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and Vercel setup | `access/cache`, `common.mk`, `makefile`, `.github/`, `wsgi.py`, `frontend/vercel.json` |
@@ -92,9 +92,9 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `areas` | name, county, population, target_population, location (center of population) | Yes | Population units; start with census tracts |
 | `vaccination_sites` | name, address, location, capacity, active | Yes | Existing permanent vaccination providers |
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
-| `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status | No | Planning constraints and lifecycle state |
+| `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
 | `mobile_units` | name, dose_capacity, active, operating window | No | The vehicles and teams that run clinics |
-| `deployments` | campaign_id, selected_sites, allocations, metrics, routes, is_scenario | No | Saved optimizer and routing results |
+| `deployments` | campaign_id, selected_sites with the doses for each, metrics, the settings they came from, routes, is_scenario | No | Saved optimizer and routing results |
 
 ## Core analysis and optimization flow
 
@@ -136,7 +136,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Renaming one keeps its status. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. The API can't tell yet whether the person was looking at an older version of the campaign. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses stay in the database until it's deleted, which deletes its scenarios too. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. The API can't tell yet whether the person was looking at an older version of the campaign. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 

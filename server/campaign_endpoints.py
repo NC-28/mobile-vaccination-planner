@@ -48,6 +48,8 @@ campaign_model = ns.clone('Campaign', new_campaign_model, {
     cmqry.ID: fields.String(description="Campaign id"),
     cmqry.STATUS: fields.String(
         enum=list(STATE_TABLE), description="Set by the server"),
+    cmqry.DEPLOYMENT_ID: fields.String(
+        description="Id of its current results, or null for a draft"),
     ACTIONS: fields.List(
         fields.String(enum=PUBLIC_ACTIONS),
         description="Which of these the campaign allows now"),

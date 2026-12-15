@@ -33,6 +33,7 @@ TEST_CLIENT = app.test_client()
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
 NOT_AN_ID = 'not-an-id'
+RESULTS = str(ObjectId())  # the id of a deployment
 NEW = {
     cmqry.NAME: 'Broome flu clinics',
     cmqry.COUNTY_FIPS: '36007',
@@ -44,6 +45,7 @@ NEW = {
 }
 MORE_DOSES = {cmqry.AVAILABLE_DOSES: 2000}
 INVALID = {cmqry.AVAILABLE_DOSES: -1}
+AS_DRAFT = {cmqry.STATUS: lc.DRAFT, cmqry.DEPLOYMENT_ID: None}  # no results
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -76,7 +78,8 @@ def in_database():
 
 def store(status=lc.DRAFT):
     """Store a campaign without using the API."""
-    doc = {**NEW, cmqry.STATUS: status}
+    doc = {**NEW, cmqry.STATUS: status,
+           cmqry.DEPLOYMENT_ID: None if status == lc.DRAFT else RESULTS}
     campaign_id = dbc.create(cmqry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
     return {**doc, cmqry.ID: str(campaign_id)}
@@ -132,17 +135,17 @@ def test_create_a_campaign():
     resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=NEW)
     assert resp.status_code == CREATED
     campaign_id = resp.get_json()[cmqry.ID]
-    created = {**NEW, cmqry.STATUS: lc.DRAFT, cmqry.ID: campaign_id}
+    created = {**NEW, **AS_DRAFT, cmqry.ID: campaign_id}
     assert resp.get_json() == as_shown(created)
     assert in_database() == {campaign_id: created}
 
 
 def test_edit_a_campaign():
-    """Only the fields sent change, and the status goes back to Draft."""
+    """Only the fields sent change, and it's a draft with no results again."""
     other, campaign = store(lc.OPTIMIZED), store(lc.OPTIMIZED)
     resp = TEST_CLIENT.put(path(campaign), json=MORE_DOSES)
     assert resp.status_code == OK
-    edited = {**campaign, **MORE_DOSES, cmqry.STATUS: lc.DRAFT}
+    edited = {**campaign, **MORE_DOSES, **AS_DRAFT}
     assert resp.get_json() == as_shown(edited)
     assert in_database() == {other[cmqry.ID]: other,
                              campaign[cmqry.ID]: edited}
@@ -162,6 +165,8 @@ def test_every_action_in_every_state(status, action):
         assert action in listed
         assert resp.status_code == OK
         campaign[cmqry.STATUS] = lc.STATE_TABLE[status][action]
+        if campaign[cmqry.STATUS] == lc.DRAFT:
+            campaign.update(AS_DRAFT)
         assert resp.get_json() == as_shown(campaign)
     else:
         assert action not in listed
@@ -207,8 +212,8 @@ def test_an_id_with_no_campaign(campaign_id):
 
 
 @pytest.mark.parametrize('change', [
-    INVALID, {cmqry.STATUS: lc.APPROVED}, {cmqry.ID: NOT_AN_ID},
-    {ep.ACTIONS: []}], ids=str)
+    INVALID, {cmqry.STATUS: lc.APPROVED}, {cmqry.DEPLOYMENT_ID: RESULTS},
+    {cmqry.ID: NOT_AN_ID}, {ep.ACTIONS: []}], ids=str)
 def test_an_invalid_campaign(change):
     """Also one that sets what only the server does."""
     campaign = store()
@@ -287,7 +292,7 @@ def test_a_campaign_filled_in_from_the_form():
     assert resp.status_code == CREATED
     campaign_id = resp.get_json()[cmqry.ID]
     assert in_database() == {campaign_id: {
-        **filled, cmqry.STATUS: lc.DRAFT, cmqry.ID: campaign_id}}
+        **filled, **AS_DRAFT, cmqry.ID: campaign_id}}
 
 
 def test_swagger_describes_a_campaign():
@@ -300,6 +305,6 @@ def test_swagger_describes_a_campaign():
     assert set(given['required']) == set(cmqry.FIELDS)
     shown = models[ep.campaign_model.name]
     assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS,
-                                        ep.ACTIONS}
+                                        cmqry.DEPLOYMENT_ID, ep.ACTIONS}
     action = spec['paths']['/campaigns/{campaign_id}/{action}']['parameters']
     assert list(ep.PUBLIC_ACTIONS) in [param.get('enum') for param in action]

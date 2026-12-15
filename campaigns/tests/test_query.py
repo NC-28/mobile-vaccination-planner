@@ -14,9 +14,11 @@ import campaigns.query as qry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
-from access.optimizer import optimize
+import deployments.query as deployments_qry
+from access.optimizer import CAMPAIGN_ID, optimize
 
 NOT_AN_ID = 'not an id'
+RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
 DEMO_COUNTY = '36007'
 NEW = {
     qry.NAME: 'Broome flu clinics',
@@ -28,6 +30,7 @@ NEW = {
     qry.OBJECTIVE: qry.MAX_COVERAGE,
 }
 RENAMED = {qry.NAME: 'Broome autumn clinics'}
+AS_DRAFT = {qry.STATUS: lc.DRAFT, qry.DEPLOYMENT_ID: None}  # no results
 
 # A valid change to every setting but the objective, which has one value
 NEW_SETTINGS = {
@@ -55,6 +58,7 @@ BAD_CHANGES = [
     *({qry.RADIUS_KM: value} for value in NOT_RADII),
     # only the server sets these, and the last is no longer a field
     {qry.STATUS: lc.APPROVED},
+    {qry.DEPLOYMENT_ID: RESULTS},
     {qry.ID: NOT_AN_ID},
     {'radius': 5},
 ]
@@ -74,7 +78,8 @@ def in_database():
 
 def store(status=lc.DRAFT):
     """Store a campaign directly, and return it as it would be read."""
-    doc = {**NEW, qry.STATUS: status}
+    doc = {**NEW, qry.STATUS: status,
+           qry.DEPLOYMENT_ID: None if status == lc.DRAFT else RESULTS}
     campaign_id = dbc.create(qry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
     return {**doc, qry.ID: str(campaign_id)}
@@ -82,7 +87,7 @@ def store(status=lc.DRAFT):
 
 def test_a_new_campaign_is_a_draft():
     campaign_id = qry.add_campaign(NEW, db=dbc.TEST_DB)
-    added = {**NEW, qry.STATUS: lc.DRAFT, qry.ID: campaign_id}
+    added = {**NEW, **AS_DRAFT, qry.ID: campaign_id}
     assert in_database() == {campaign_id: added}
     assert qry.get_campaign(campaign_id, db=dbc.TEST_DB) == added
 
@@ -112,7 +117,7 @@ def test_counts_can_be_zero():
     campaign = {**NEW, **{field: 0 for field in COUNTS}}
     campaign_id = qry.add_campaign(campaign, db=dbc.TEST_DB)
     assert in_database()[campaign_id] == {
-        **campaign, qry.STATUS: lc.DRAFT, qry.ID: campaign_id}
+        **campaign, **AS_DRAFT, qry.ID: campaign_id}
 
 
 @pytest.mark.parametrize('field', qry.FIELDS)
@@ -140,18 +145,18 @@ def test_every_setting_is_tested_below():
 @pytest.mark.parametrize('status', EDITABLE)
 @pytest.mark.parametrize('field', NEW_SETTINGS)
 def test_changing_a_setting_makes_a_draft(status, field):
-    """The old results no longer apply. Other campaigns stay as they are."""
+    """The old results no longer apply. Other campaigns keep theirs."""
     other, campaign = store(status), store(status)
     change = {field: NEW_SETTINGS[field]}
     updated = qry.update_campaign(campaign, change, db=dbc.TEST_DB)
-    assert updated == {**campaign, **change, qry.STATUS: lc.DRAFT}
+    assert updated == {**campaign, **change, **AS_DRAFT}
     assert in_database() == {other[qry.ID]: other, campaign[qry.ID]: updated}
 
 
 @pytest.mark.parametrize('status', EDITABLE)
 @pytest.mark.parametrize('change', [RENAMED, NEW, {}],
                          ids=['renamed', 'the same values', 'nothing'])
-def test_other_edits_keep_the_status(status, change):
+def test_other_edits_keep_the_status_and_results(status, change):
     """The results still apply."""
     campaign = store(status)
     updated = qry.update_campaign(campaign, change, db=dbc.TEST_DB)
@@ -182,19 +187,46 @@ def test_a_campaign_with_a_bad_status_is_left_alone(status):
 
 @pytest.mark.parametrize('status', lc.STATE_TABLE)
 def test_actions_change_only_the_status(status):
-    """test_lifecycle.py checks the table itself."""
+    """
+    And a campaign that's a draft again has no results. test_lifecycle.py
+    checks the table itself, and test_save_results() optimizing.
+    """
     actions = {action for row in lc.STATE_TABLE.values() for action in row}
-    for action in actions:
+    for action in actions - {lc.OPTIMIZE}:
         campaign = store(status)
         if action in lc.STATE_TABLE[status]:
             updated = qry.apply_action(campaign, action, db=dbc.TEST_DB)
-            assert updated == {**campaign,
-                               qry.STATUS: lc.STATE_TABLE[status][action]}
+            after = lc.STATE_TABLE[status][action]
+            assert updated == {**campaign, qry.STATUS: after,
+                               **(AS_DRAFT if after == lc.DRAFT else {})}
             assert in_database()[campaign[qry.ID]] == updated
         else:
             with pytest.raises(lc.ConflictError):
                 qry.apply_action(campaign, action, db=dbc.TEST_DB)
             assert in_database()[campaign[qry.ID]] == campaign
+
+
+def test_a_campaign_is_not_optimized_without_its_results():
+    campaign = store()
+    with pytest.raises(ValueError):
+        qry.apply_action(campaign, lc.OPTIMIZE, db=dbc.TEST_DB)
+    assert in_database() == {campaign[qry.ID]: campaign}
+
+
+@pytest.mark.parametrize('status', lc.STATE_TABLE)
+def test_save_results(status):
+    """In place of any earlier ones, if the status allows optimizing."""
+    other, campaign = store(status), store(status)
+    expected = campaign
+    if lc.OPTIMIZE in lc.STATE_TABLE[status]:
+        expected = {**campaign, qry.STATUS: lc.OPTIMIZED,
+                    qry.DEPLOYMENT_ID: NEW_RESULTS}
+        assert qry.save_results(campaign, NEW_RESULTS,
+                                db=dbc.TEST_DB) == expected
+    else:
+        with pytest.raises(lc.ConflictError):
+            qry.save_results(campaign, NEW_RESULTS, db=dbc.TEST_DB)
+    assert in_database() == {other[qry.ID]: other, campaign[qry.ID]: expected}
 
 
 def someone_renames(campaign):
@@ -206,7 +238,7 @@ def someone_changes_the_doses(campaign):
 
 
 def someone_optimizes(campaign):
-    qry.apply_action(campaign, lc.OPTIMIZE, db=dbc.TEST_DB)
+    qry.save_results(campaign, NEW_RESULTS, db=dbc.TEST_DB)
 
 
 def someone_deletes(campaign):
@@ -217,7 +249,7 @@ def someone_deletes(campaign):
     someone_renames, someone_changes_the_doses, someone_optimizes,
     someone_deletes])
 def test_someone_else_changed_it_first(first):
-    """Their change is kept, whether the late one is an edit or an action."""
+    """Their change is kept, whatever the late one is."""
     campaign = store()
     first(campaign)
     kept = in_database()
@@ -225,16 +257,85 @@ def test_someone_else_changed_it_first(first):
         qry.update_campaign(campaign, {qry.MAX_SITES: 9}, db=dbc.TEST_DB)
     with pytest.raises(lc.ConflictError):
         qry.apply_action(campaign, lc.ARCHIVE, db=dbc.TEST_DB)
+    with pytest.raises(lc.ConflictError):
+        qry.save_results(campaign, RESULTS, db=dbc.TEST_DB)
     assert in_database() == kept
 
 
-def test_delete_a_campaign():
-    """Whatever its status."""
+def test_someone_else_optimized_it_again():
+    """Only the results differ, but they aren't the ones being approved."""
+    campaign = store(lc.OPTIMIZED)
+    someone_optimizes(campaign)
+    kept = in_database()
+    with pytest.raises(lc.ConflictError):
+        qry.apply_action(campaign, lc.APPROVE, db=dbc.TEST_DB)
+    assert in_database() == kept
+
+
+@pytest.mark.parametrize('save', [
+    lambda campaign: qry.update_campaign(campaign, RENAMED, db=dbc.TEST_DB),
+    lambda campaign: qry.apply_action(campaign, lc.ARCHIVE, db=dbc.TEST_DB),
+    lambda campaign: qry.save_results(campaign, RESULTS, db=dbc.TEST_DB),
+], ids=['edit', 'action', 'results'])
+def test_a_campaign_stored_before_there_were_results(save):
+    """It has no deployment_id, and can still be changed."""
+    doc = {**NEW, qry.STATUS: lc.DRAFT}
+    campaign_id = str(dbc.create(qry.CAMPAIGNS_COLLECTION, doc,
+                                 db=dbc.TEST_DB).inserted_id)
+    saved = save(qry.get_campaign(campaign_id, db=dbc.TEST_DB))
+    assert in_database() == {campaign_id: saved}
+
+
+def add_deployments(campaign):
+    """Store results and a scenario for a campaign."""
+    for is_scenario in (False, True):
+        dbc.create(deployments_qry.DEPLOYMENTS_COLLECTION,
+                   {CAMPAIGN_ID: campaign[qry.ID],
+                    deployments_qry.IS_SCENARIO: is_scenario}, db=dbc.TEST_DB)
+
+
+def with_deployments():
+    """The campaign each stored deployment is for."""
+    return [deployment[CAMPAIGN_ID] for deployment in dbc.read(
+        deployments_qry.DEPLOYMENTS_COLLECTION, db=dbc.TEST_DB)]
+
+
+@pytest.mark.parametrize('typed', [str.lower, str.upper])
+def test_delete_a_campaign(typed):
+    """
+    Whatever its status, with its own deployments and no others. An id
+    typed in capitals is the same one.
+    """
     stored = [store(status) for status in lc.STATE_TABLE]
+    for campaign in stored:
+        add_deployments(campaign)
     while stored:
         campaign = stored.pop()
-        assert qry.delete_campaign(campaign[qry.ID], db=dbc.TEST_DB) is True
+        assert qry.delete_campaign(typed(campaign[qry.ID]),
+                                   db=dbc.TEST_DB) is True
         assert in_database() == {other[qry.ID]: other for other in stored}
+        assert with_deployments() == [
+            other[qry.ID] for other in stored for _ in range(2)]
+
+
+def test_deleting_a_campaign_stops_halfway(monkeypatch):
+    """
+    Then the campaign is gone, not left without its results, and deleting
+    it again deletes them too.
+    """
+    campaign = store(lc.OPTIMIZED)
+    add_deployments(campaign)
+
+    def stop(*args, **kwargs):
+        raise InterruptedError
+    with monkeypatch.context() as halfway:
+        halfway.setattr(deployments_qry, 'delete_deployments', stop)
+        with pytest.raises(InterruptedError):
+            qry.delete_campaign(campaign[qry.ID], db=dbc.TEST_DB)
+    assert in_database() == {}
+    assert with_deployments()
+    assert qry.delete_campaign(campaign[qry.ID], db=dbc.TEST_DB) is False
+    assert with_deployments() == []
 
 
 @pytest.mark.parametrize('campaign_id', [NOT_AN_ID, str(ObjectId())])

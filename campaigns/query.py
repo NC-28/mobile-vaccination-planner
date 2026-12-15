@@ -5,11 +5,15 @@ A campaign's status changes only through its lifecycle (see lifecycle.py).
 Edits and actions take the campaign as it was read, and are saved only if
 the stored one is still the same, so a change someone else makes in between
 isn't overwritten.
+
+What the optimizer recommends for a campaign is in the deployments
+collection. The campaign has the id of the current one.
 """
 import areas.query as areas_qry
 import data.db_connect as dbc
+import deployments.query as deployments_qry
 from access.validation import check_valid_campaign
-from campaigns.lifecycle import (DRAFT, ConflictError, next_status,
+from campaigns.lifecycle import (DRAFT, OPTIMIZE, ConflictError, next_status,
                                  status_after_edit)
 from data.checks import check_fields
 
@@ -23,6 +27,7 @@ MAX_SITES = 'max_sites'
 RADIUS_KM = 'radius_km'
 OBJECTIVE = 'objective'
 STATUS = 'status'
+DEPLOYMENT_ID = 'deployment_id'  # its current results, None for a draft
 # The fields a campaign's results depend on
 SETTINGS = (COUNTY_FIPS, AVAILABLE_DOSES, MOBILE_UNITS, MAX_SITES, RADIUS_KM,
             OBJECTIVE)
@@ -38,6 +43,7 @@ BLANK = "can't be blank"
 NOT_AN_OBJECTIVE = f'must be one of {OBJECTIVES}'
 NO_AREAS = 'is not a county with areas loaded'
 CHANGED = 'Someone changed or deleted this campaign after it was read'
+NO_RESULTS = "A campaign can't be optimized without its results"
 
 
 def get_campaigns(db=dbc.SE_DB):
@@ -63,7 +69,7 @@ def add_campaign(campaign, db=dbc.SE_DB):
     Raises ValueError, with the reason, if the campaign is invalid.
     """
     _check(campaign, db)
-    doc = {**campaign, STATUS: DRAFT}
+    doc = {**campaign, STATUS: DRAFT, DEPLOYMENT_ID: None}
     return str(dbc.create(CAMPAIGNS_COLLECTION, doc, db=db).inserted_id)
 
 
@@ -86,23 +92,43 @@ def apply_action(campaign, action, db=dbc.SE_DB):
     """
     Take a lifecycle action on a campaign, given as it was read, and return
     it as it is now. Raises ConflictError if its status doesn't allow the
-    action or it has changed since.
+    action or it has changed since. Optimizing needs save_results() instead.
     """
+    if action == OPTIMIZE:
+        raise ValueError(NO_RESULTS)
     status = next_status(campaign[STATUS], action)
     return _save(campaign, {STATUS: status}, db)
 
 
+def save_results(campaign, deployment_id, db=dbc.SE_DB):
+    """
+    Mark a campaign, given as it was read before the optimizer ran, as
+    optimized, with its results in this deployment. Return it as it is now.
+    Raises ConflictError as apply_action() does.
+    """
+    status = next_status(campaign[STATUS], OPTIMIZE)
+    return _save(campaign, {STATUS: status, DEPLOYMENT_ID: deployment_id}, db)
+
+
 def delete_campaign(campaign_id, db=dbc.SE_DB):
     """
-    Delete a campaign, whatever its status. Returns False if there's no
-    such campaign.
+    Delete a campaign, whatever its status, and then its results and
+    scenarios. Returns False if there's no such campaign.
     """
-    return bool(dbc.delete(CAMPAIGNS_COLLECTION, dbc.id_filter(campaign_id),
-                           db=db))
+    deleted = dbc.delete(CAMPAIGNS_COLLECTION, dbc.id_filter(campaign_id),
+                         db=db)
+    # even if it's already gone, since an earlier try may have stopped here
+    deployments_qry.delete_deployments(campaign_id, db=db)
+    return bool(deleted)
 
 
 def _save(campaign, changes, db):
-    """Save changes to a campaign if it's still exactly as it was read."""
+    """
+    Save changes to a campaign, its status among them, if it's still exactly
+    as it was read. A draft's old results no longer apply, so it has none.
+    """
+    if changes[STATUS] == DRAFT:
+        changes = {**changes, DEPLOYMENT_ID: None}
     as_read = {field: value for field, value in campaign.items()
                if field != ID}
     result = dbc.update(CAMPAIGNS_COLLECTION,

@@ -4,6 +4,7 @@ import areas.load as areas_load
 import areas.query as areas_qry
 import campaigns.query as qry
 import data.db_connect as dbc
+import deployments.query as deployments_qry
 
 
 @pytest.fixture(scope='module')
@@ -16,7 +17,11 @@ def loaded_areas():
 
 @pytest.fixture
 def no_campaigns(loaded_areas):
-    """Start with no campaigns, and drop any the test stores."""
-    dbc.drop(qry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB)
+    """Start with no campaigns or deployments, and drop any stored."""
+    collections = (qry.CAMPAIGNS_COLLECTION,
+                   deployments_qry.DEPLOYMENTS_COLLECTION)
+    for collection in collections:
+        dbc.drop(collection, db=dbc.TEST_DB)
     yield
-    dbc.drop(qry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB)
+    for collection in collections:
+        dbc.drop(collection, db=dbc.TEST_DB)
