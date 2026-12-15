@@ -83,6 +83,8 @@ Field meanings:
 - `active`: whether an existing site is open. Defaults to `true`.
 - `availability`: the days and hours a candidate site can host a clinic, for
   example `{"days": ["Mon", "Wed", "Sat"], "start": "09:00", "end": "17:00"}`.
+  The days are `Mon` to `Sun`, and the times `00:00` to `23:59`. Setting it to
+  `null` clears it. A mobile unit's `operating_window` has the same format.
 
 `capacity`, `active` and `availability` aren't in any public dataset. The
 vaccination site loader sets `active` to `true` and `capacity` to the default.
@@ -193,6 +195,8 @@ the change. The rules:
   other fields.
 - `capacity` is a whole number of at least 0, `active` is true or false, and
   `site_type` is one of the five types.
+- `availability`, if a candidate site has it, names at least one day and none
+  twice, and its start is before its end.
 - `county_fips` is a county in the site's `state_fips`.
 - A vaccination site is within 100 km of its county's center of population; a
   candidate site is within 100 km of an area in its county. This catches

@@ -69,14 +69,16 @@ def nested(levels):
     return value
 
 
-# Values that can't be stored, or that would break every later read
-UNUSABLE = {'too big a number': BIGGEST_INT + 1, 'NaN': math.nan,
-            'infinity': math.inf, 'null byte in a name': {'a\0b': 1},
-            'NaN inside a list': [{'a': math.nan}],
-            'nested too deep': nested(shared.MAX_LEVELS),
-            # MongoDB's driver reads this back as an object, not as JSON
-            'database reference': {'$ref': 'a', '$id': 'b'},
-            'reference inside a list': [{'a': {'$ref': 'a', '$id': 'b'}}]}
+# Values that can't be stored
+NOT_STORABLE = {'too big a number': BIGGEST_INT + 1,
+                'null byte in a name': {'a\0b': 1}}
+# Values that would break every later read
+NOT_READABLE = {'NaN': math.nan, 'infinity': math.inf,
+                'NaN inside a list': [{'a': math.nan}],
+                'nested too deep': nested(shared.MAX_LEVELS),
+                # MongoDB's driver reads this back as an object, not as JSON
+                'database reference': {'$ref': 'a', '$id': 'b'},
+                'reference inside a list': [{'a': {'$ref': 'a', '$id': 'b'}}]}
 
 
 @pytest.fixture(scope='module', params=SITE_TYPES, ids=lambda t: t.path)
@@ -260,9 +262,13 @@ def test_a_body_that_is_not_a_json_object(site_type, stored_site, body,
     assert in_database(site_type) == before
 
 
-@pytest.mark.parametrize('value', UNUSABLE.values(), ids=UNUSABLE)
-def test_a_value_that_cannot_be_used(site_type, stored_site, new_site, value):
-    """As a number, inside the location, and in the one free-form field."""
+@pytest.mark.parametrize('name', [*NOT_STORABLE, *NOT_READABLE])
+def test_a_value_that_cannot_be_used(site_type, stored_site, new_site, name):
+    """
+    As a number, inside the location, and as the hours. One that couldn't be
+    read back is refused for that, before any check of the field it's in.
+    """
+    value = {**NOT_STORABLE, **NOT_READABLE}[name]
     changes = [{site_type.qry.CAPACITY: value},
                {dbc.LOCATION: {**new_site[dbc.LOCATION], 'extra': value}},
                *({field: value} for field in site_type.optional)]
@@ -273,6 +279,8 @@ def test_a_value_that_cannot_be_used(site_type, stored_site, new_site, value):
                 TEST_CLIENT.put(site_path(site_type, stored_site),
                                 json=change)):
             assert resp.status_code == BAD_REQUEST
+            if name in NOT_READABLE:
+                assert resp.get_json() == {MESSAGE: shared.NOT_JSON}
     assert in_database(site_type) == before
 
 

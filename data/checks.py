@@ -1,10 +1,22 @@
 """
 Checks on a document's fields that the collections' writes share.
 """
+import re
+
+# Working hours: the days, and the time each of them starts and ends
+DAYS = 'days'
+START = 'start'
+END = 'end'
+WEEK = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+TIME = '([01][0-9]|2[0-3]):[0-5][0-9]'  # two digits, so they sort as text
+
 # Why a document is rejected
 MISSING = 'Missing fields'
 UNKNOWN = 'Unknown fields'
 NOT_TEXT = 'must be text'
+NOT_HOURS = (f'must be like {{"{DAYS}": ["Mon", "Tue"], "{START}": "09:00", '
+             f'"{END}": "17:00"}}, with at least one day, none of them twice, '
+             'and the start before the end')
 
 
 def check_fields(doc, fields, text_fields, optional=()):
@@ -23,3 +35,22 @@ def check_fields(doc, fields, text_fields, optional=()):
     for field in text_fields:
         if not isinstance(doc[field], str):
             raise ValueError(f'{field} {NOT_TEXT}: {doc[field]!r}')
+
+
+def check_hours(field, hours):
+    """
+    Raise ValueError, with the reason, unless hours, which a document has in
+    this field, are {days, start, end}: a list of some of WEEK, each once,
+    and two times of day as HH:MM, the start before the end.
+    """
+    if not (isinstance(hours, dict) and set(hours) == {DAYS, START, END}
+            and isinstance(hours[DAYS], list) and hours[DAYS]
+            and all(day in WEEK for day in hours[DAYS])
+            and len(set(hours[DAYS])) == len(hours[DAYS])
+            and _is_time(hours[START]) and _is_time(hours[END])
+            and hours[START] < hours[END]):
+        raise ValueError(f'{field} {NOT_HOURS}: {hours!r}')
+
+
+def _is_time(value):
+    return isinstance(value, str) and re.fullmatch(TIME, value)

@@ -96,7 +96,8 @@ def bad_changes(new_site):
             # a MongoDB query that matches the site's own county
             {qry.COUNTY_FIPS: {'$eq': new_site[qry.COUNTY_FIPS]}},
             {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
-            {dbc.LOCATION: far}]
+            {dbc.LOCATION: far},
+            {qry.AVAILABILITY: 'weekdays'}]
 
 
 def test_add_site_then_get_it(new_site):
@@ -116,6 +117,16 @@ def test_update_site_changes_only_those_fields(new_site):
     assert qry.update_site(site_id, changes, db=dbc.TEST_DB)
     assert cache.size() == 0
     assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site, **changes,
+                                                     qry.ID: site_id}
+
+
+def test_a_sites_hours_can_be_cleared(new_site):
+    """By setting them to None, since an update can't remove a field."""
+    site_id = qry.add_site({**new_site, qry.AVAILABILITY: OPEN_HOURS},
+                           db=dbc.TEST_DB)
+    cleared = {qry.AVAILABILITY: None}
+    assert qry.update_site(site_id, cleared, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site, **cleared,
                                                      qry.ID: site_id}
 
 

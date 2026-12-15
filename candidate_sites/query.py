@@ -9,6 +9,7 @@ import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
 import vaccination_sites.query as sites_qry
+from data.checks import check_hours
 from geo.distance import distance_km
 
 CANDIDATES_COLLECTION = 'candidate_sites'
@@ -93,14 +94,17 @@ def delete_site(site_id, db=dbc.SE_DB):
 
 def _check(site, db):
     """
-    The vaccination site checks, then a known site type, and an area of
-    the county within reach: long counties like Suffolk have real sites
-    farther than that from the county's center.
+    The vaccination site checks, then a known site type, valid hours if it
+    has any (None clears them), and an area of the county within reach:
+    long counties like Suffolk have real sites farther than that from the
+    county's center.
     """
     sites_qry.check_site(site, FIELDS, OPTIONAL_FIELDS, db=db)
     if site[SITE_TYPE] not in SITE_TYPES:
         raise ValueError(f'{SITE_TYPE} {NOT_A_SITE_TYPE}: '
                          f'{site[SITE_TYPE]!r}')
+    if site.get(AVAILABILITY) is not None:
+        check_hours(AVAILABILITY, site[AVAILABILITY])
     if not any(distance_km(site[dbc.LOCATION], area[dbc.LOCATION])
                <= counties_qry.MAX_KM_FROM_COUNTY
                for area in areas_qry.get_areas(site[COUNTY_FIPS], db=db)):
