@@ -9,8 +9,6 @@ from http.client import (
 
 from unittest.mock import patch
 
-from flask_restx import fields
-
 import server.endpoints as ep
 from server.area_endpoints import STATES_EP, STATE_RESP
 from server.site_endpoints import SITES_EP
@@ -44,20 +42,6 @@ def test_states(mock_get_states):
     resp_json = resp.get_json()
     assert resp_json[STATE_RESP] == TEST_STATES
     mock_get_states.assert_called_once()
-
-def test_mobile_unit_model_fields():
-    expected = {'name', 'dose_capacity', 'active', 'operating_window'}
-    assert set(ep.mobile_unit_model.keys()) == expected
-
-def test_mobile_unit_fields_required():
-    for field in ep.mobile_unit_model.values():
-        assert field.required is True
-
-def test_mobile_unit_field_types():
-    assert isinstance(ep.mobile_unit_model['name'], fields.String)
-    assert isinstance(ep.mobile_unit_model['dose_capacity'], fields.Integer)
-    assert isinstance(ep.mobile_unit_model['active'], fields.Boolean)
-    assert isinstance(ep.mobile_unit_model['operating_window'], fields.String)
 
 
 def test_endpoints_complete_and_sorted():

@@ -23,7 +23,7 @@ The project is still being built.
 | Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
 | Choosing sites and splitting doses, with saved results and what-if scenarios | Working in the API |
 | Routing: assigning sites to mobile units, visit order | First version; not in the API yet |
-| Mobile units | Not built yet |
+| Mobile units: list, add, update and delete | Working in the API |
 | Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
 
@@ -69,8 +69,8 @@ The API runs at http://127.0.0.1:8000, and that page has interactive
 documentation for every endpoint.
 
 `make load_data` replaces the states, counties, areas and sites already in the
-database, including any sites you added. It leaves campaigns and their results
-alone.
+database, including any sites you added. It leaves campaigns, their results and
+mobile units alone.
 
 ### Frontend
 
@@ -117,6 +117,8 @@ It replaces the sites there too. Never commit `.env`.
 | `/campaigns/<id>/simulate` | POST | Try other limits without changing the campaign |
 | `/campaigns/<id>/scenarios` | GET | List what was tried, to compare |
 | `/campaigns/form` | GET | Describe the form for a new campaign |
+| `/mobile-units` | GET, POST | List or add the vehicles that run clinics |
+| `/mobile-units/<id>` | GET, PUT, DELETE | Get, update or delete one |
 | `/states` | GET | List the states |
 | `/states/<code>/counties` | GET | List a state's counties |
 | `/endpoints` | GET | List every endpoint |
@@ -177,6 +179,25 @@ its results. Send any of `available_doses`, `mobile_units`, `max_sites`,
 `radius_km` and `unavailable_site_ids`, a list of candidate sites to leave out.
 `/campaigns/<id>/scenarios` lists every scenario with the settings it used.
 
+### Mobile units
+
+A mobile unit has the most doses it can give in a campaign, the days and hours it
+works, and the base it starts from. Set `active` to `false` while it can't be
+sent out.
+
+```bash
+curl -X POST http://127.0.0.1:8000/mobile-units \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Van 1", "dose_capacity": 500, "active": true,
+       "operating_window": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                            "start": "09:00", "end": "17:00"},
+       "base_location": {"type": "Point", "coordinates": [-75.9121, 42.0965]}}'
+```
+
+Coordinates are longitude first. The days are `Mon` to `Sun`, and the times are on
+a 24-hour clock. A candidate site can have hours in the same format, as its
+`availability`.
+
 ## Tests
 
 ```bash
@@ -205,6 +226,7 @@ the files git already tracks and pushes to `master`.
 | `server/` | The Flask API: `endpoints.py` creates the app, and each `*_endpoints.py` file has one group of endpoints |
 | `campaigns/` | Campaigns: their checks, storage, lifecycle and form |
 | `deployments/` | Running the optimizer on campaigns and scenarios, and the results it saves |
+| `mobile_units/` | The vehicles that run clinics: their checks and storage |
 | `access/` | Access analysis, choosing sites and splitting doses |
 | `routing/` | Assigning sites to mobile units, and visit order |
 | `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |

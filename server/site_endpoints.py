@@ -10,6 +10,7 @@ from flask_restx import Namespace, Resource, abort, fields
 import candidate_sites.query as csqry
 import data.db_connect as dbc
 import vaccination_sites.query as vsqry
+from data.checks import DAYS, END, START, WEEK
 from geo.points import POINT
 from server.shared import COUNTY_ARG, TOO_BIG, json_object
 
@@ -27,6 +28,16 @@ point_model = ns.model('Point', {
     'coordinates': fields.List(
         fields.Float, required=True, min_items=2, max_items=2,
         description="[longitude, latitude]"),
+})
+
+hours_model = ns.model('Hours', {
+    DAYS: fields.List(
+        fields.String(enum=WEEK), required=True, min_items=1,
+        example=['Mon', 'Wed', 'Sat']),
+    START: fields.String(
+        required=True, description="On each day, as HH:MM", example='09:00'),
+    END: fields.String(
+        required=True, description="After the start", example='17:00'),
 })
 
 # What a site takes. These only document the fields: query.py checks them.
@@ -56,10 +67,9 @@ vaccination_site_model = ns.clone(
 new_candidate_site_model = ns.model('NewCandidateSite', {
     **SITE_FIELDS,
     csqry.SITE_TYPE: fields.String(required=True, enum=csqry.SITE_TYPES),
-    csqry.AVAILABILITY: fields.Raw(
-        description="Days and hours the site can host a clinic",
-        example={'days': ['Mon', 'Wed', 'Sat'],
-                 'start': '09:00', 'end': '17:00'}),
+    csqry.AVAILABILITY: fields.Nested(
+        hours_model,
+        description="When the site can host a clinic. Null clears it"),
 })
 
 candidate_site_model = ns.clone(

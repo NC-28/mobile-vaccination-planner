@@ -4,12 +4,13 @@ files, with a RESTX namespace in each.
 The endpoint called `endpoints` will return all available endpoints.
 """
 from flask import Flask
-from flask_restx import Resource, Api, fields
+from flask_restx import Resource, Api
 from flask_cors import CORS
 
 from server.area_endpoints import ns as areas_ns
 from server.campaign_endpoints import ns as campaigns_ns
 from server.deployment_endpoints import ns as deployments_ns
+from server.mobile_unit_endpoints import ns as mobile_units_ns
 from server.shared import MAX_BODY_BYTES
 from server.site_endpoints import ns as sites_ns
 
@@ -23,17 +24,7 @@ api.add_namespace(sites_ns)
 api.add_namespace(areas_ns)
 api.add_namespace(campaigns_ns)
 api.add_namespace(deployments_ns)
-
-mobile_unit_model = api.model('MobileUnit', {
-    'name': fields.String(
-        required=True, description="Mobile unit name"),
-    "dose_capacity": fields.Integer(
-        required=True, description="Maximum vaccine doses"),
-    'active': fields.Boolean(
-        required=True, description="Whether unit is active"),
-    'operating_window': fields.String(
-        required=True, description="Operating schedule"),
-})
+api.add_namespace(mobile_units_ns)
 
 ENDPOINT_EP = '/endpoints'
 ENDPOINT_RESP = 'Available endpoints'

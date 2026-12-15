@@ -313,3 +313,5 @@ def test_swagger_describes_the_fields_a_site_takes(site_type):
     optional = set(getattr(site_type.qry, 'OPTIONAL_FIELDS', ()))
     assert set(model['required']) == required
     assert set(model['properties']) == required | optional
+    for field in optional:  # only a candidate site's hours
+        assert ep.hours_model.name in str(model['properties'][field])
