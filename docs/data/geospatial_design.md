@@ -18,7 +18,13 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
     10 km of a New York area, so areas near the state line can count them
   - every New York public library, public school, college, town hall and
     named community centre as a candidate site
-- Demo county: chosen later, using the loaded data to find real access gaps.
+- Demo county: Broome (FIPS `"36007"`), the city of Binghamton and its
+  rural surroundings. It was picked by running the access code and the
+  optimizer on every New York county at the default radius. In New York City,
+  Nassau and Rockland every resident already has a pharmacy within 5 km, so
+  the optimizer has nothing to add. Broome is mid-sized, has a real gap
+  outside the city, has many candidate sites that reach it, and gains clearly
+  more coverage with each extra site.
 - The areas loader loads every Census tract file in `areas/raw_data/`, so
   adding a state means adding its file.
 - Campaigns with a service radius above 10 km would need a wider border strip.

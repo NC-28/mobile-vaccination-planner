@@ -3,8 +3,8 @@ import { getSites } from '../api/client.js'
 import AddSiteForm from '../components/AddSiteForm.jsx'
 import SitesTable from '../components/SitesTable.jsx'
 
-// new york county (manhattan) until there's a county picker
-export const DEFAULT_COUNTY = '36061'
+// broome county, the demo county, until there's a county picker
+export const DEFAULT_COUNTY = '36007'
 export const LOADING_MSG = 'Loading sites…'
 export const ERROR_MSG = 'Could not load sites'
 
