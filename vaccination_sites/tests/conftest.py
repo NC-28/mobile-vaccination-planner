@@ -9,10 +9,19 @@ import vaccination_sites.load as load
 import vaccination_sites.query as qry
 
 
+@pytest.fixture(scope='session')
+def raw_sites():
+    """The sites in the raw file, read only once as that takes seconds."""
+    return load.read_sites()[0]
+
+
 @pytest.fixture
-def loaded_sites():
+def loaded_sites(raw_sites):
     """Load the sites into the test database, and drop them afterwards."""
-    load.load_sites(db=dbc.TEST_DB)
+    dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
+    dbc.create_many(qry.SITES_COLLECTION, [dict(site) for site in raw_sites],
+                    db=dbc.TEST_DB)
+    dbc.create_geo_index(qry.SITES_COLLECTION, db=dbc.TEST_DB)
     yield
     dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
 
