@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getResults } from '../api/client.js'
+import { getResults, simulate } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
+import RunsTable from '../components/RunsTable.jsx'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading results…'
@@ -9,11 +11,19 @@ export const ERROR_MSG = 'Could not load the results'
 export const FORM_ERROR = 'Could not load the settings form'
 export const NO_RESULTS_MSG =
   "This campaign has no results: it hasn't been optimized since it was created, changed or reopened."
+export const RESULTS_NAME = 'Campaign results'
+export const SCENARIO_NAME = 'Scenario'
 
-// what the optimizer picked for one campaign
-function ResultsPage({ form }) {
-  const { id } = useParams()
+// the settings a simulation can change, SIM_KEYS in access/optimizer.py. the
+// sites to leave out are the other one
+const CAN_CHANGE = ['available_doses', 'mobile_units', 'max_sites', 'radius_km']
+
+// what the optimizer picked for one campaign, and what-if scenarios of it
+function CampaignResults({ id, form }) {
   const loaded = useLoad(getResults, id)
+  const [added, setAdded] = useState([])
+  const [shownId, setShownId] = useState(null)
+  const [waiting, setWaiting] = useState(false)
 
   if (form.error) {
     return <LoadError what={FORM_ERROR} loaded={form} />
@@ -25,20 +35,67 @@ function ResultsPage({ form }) {
     return <p>{LOADING_MSG}</p>
   }
 
-  const { campaign, results } = loaded.data
+  const { campaign, results, scenarios, sites } = loaded.data
+  const fields = form.data.filter((field) => CAN_CHANGE.includes(field.fld_nm))
   const counties = form.data.find((field) => field.fld_nm === 'county_fips').choices
+  // ones from before the campaign moved to another county can't be compared
+  const runs = [...scenarios, ...added]
+    .filter(({ settings }) => settings.county_fips === campaign.county_fips)
+    .map((scenario, i) => ({ ...scenario, name: `${SCENARIO_NAME} ${i + 1}` }))
+  if (results) {
+    runs.unshift({ ...results, name: RESULTS_NAME })
+  }
+  const shown = runs.find((run) => run.id === shownId) ?? (results ? runs[0] : null)
+
+  // each one is saved for good, so this only runs when the button is pressed
+  async function runScenario(changes) {
+    setWaiting(true)
+    try {
+      const scenario = await simulate(campaign, changes)
+      setAdded((current) => [...current, scenario])
+      setShownId(scenario.id)
+    } finally {
+      setWaiting(false)
+    }
+  }
+
   return (
     <section>
       <h2>{campaign.name}</h2>
       <p>{`${counties[campaign.county_fips] ?? campaign.county_fips} · ${campaign.status}`}</p>
-      {results ? <RunDetails run={results} /> : (
+      {!results && (
         <p>
           {`${NO_RESULTS_MSG} `}
           <Link to="/campaigns">Go to the campaigns</Link>
         </p>
       )}
+      {runs.length > (results ? 1 : 0) && (
+        // the form goes away with its run, so stay on it until the answer comes
+        <RunsTable
+          runs={runs}
+          fields={fields}
+          shown={shown}
+          disabled={waiting}
+          onShow={setShownId}
+        />
+      )}
+      {shown && <h3>{shown.name}</h3>}
+      <RunDetails
+        key={shown?.id}
+        run={shown}
+        settings={shown?.settings ?? { ...campaign, unavailable_site_ids: [] }}
+        fields={fields}
+        sites={sites}
+        onSimulate={runScenario}
+      />
     </section>
   )
+}
+
+// starts fresh for each campaign
+function ResultsPage({ form }) {
+  const { id } = useParams()
+  return <CampaignResults key={id} id={id} form={form} />
 }
 
 export default ResultsPage

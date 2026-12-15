@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { formatCount, formatPercent } from '../format.js'
-import SelectedSitesTable from './SelectedSitesTable.jsx'
+import FieldsForm from './FieldsForm.jsx'
+import SelectedSitesTable, { LEAVE_OUT_HEADER } from './SelectedSitesTable.jsx'
 
 // labels for the bars and the stat boxes, exported so tests use the same words
 export const COVERAGE_LABELS = { before: 'Coverage before', after: 'Coverage after' }
@@ -9,6 +11,13 @@ export const STAT_LABELS = {
   allocated: 'Doses allocated',
   unused: 'Doses unused',
 }
+export const SIMULATE_TITLE = 'Try other settings'
+export const SIMULATE_HINT =
+  `This saves a scenario and doesn't change the campaign. To see what happens without a site, tick its "${LEAVE_OUT_HEADER}" box.`
+export const SIMULATE_BUTTON = 'Run scenario'
+export const ALREADY_OUT_TITLE = 'Left out already, untick to use again:'
+export const GONE_MSG =
+  "A site this run left out was deleted or reloaded since, so it can't be left out again by itself."
 
 // one bar of the coverage, both are out of 100% so they can be compared
 function CoverageBar({ label, percent }) {
@@ -45,13 +54,53 @@ function RunResults({ metrics }) {
   )
 }
 
-// what the optimizer picked in one run
-function RunDetails({ run }) {
+// what the optimizer picked in one run, if there is one, and a form to run it
+// again with other settings, starting from this run's. sites are the county's
+// candidate sites. give it the run's id as key, so each run starts fresh
+function RunDetails({ run, settings, fields, sites, onSimulate }) {
+  const exists = (id) => sites.some((site) => site.id === id)
+  // the backend refuses to leave out a site that's gone
+  const alreadyOut = settings.unavailable_site_ids.filter(exists)
+  const [leftOut, setLeftOut] = useState(alreadyOut)
+
+  function toggle(id) {
+    setLeftOut(leftOut.includes(id) ? leftOut.filter((other) => other !== id) : [...leftOut, id])
+  }
+
   return (
     <>
-      <RunResults metrics={run.metrics} />
-      <h3>Selected sites</h3>
-      <SelectedSitesTable sites={run.selected_sites} />
+      {run && (
+        <>
+          <RunResults metrics={run.metrics} />
+          <h3>Selected sites</h3>
+          <SelectedSitesTable
+            sites={run.selected_sites}
+            leftOut={leftOut}
+            exists={exists}
+            onToggle={toggle}
+          />
+        </>
+      )}
+      <h3>{SIMULATE_TITLE}</h3>
+      <p>{SIMULATE_HINT}</p>
+      {alreadyOut.length > 0 && (
+        <fieldset className="left-out">
+          <legend>{ALREADY_OUT_TITLE}</legend>
+          {alreadyOut.map((id) => (
+            <label key={id}>
+              <input type="checkbox" checked={leftOut.includes(id)} onChange={() => toggle(id)} />
+              {sites.find((site) => site.id === id).name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {alreadyOut.length < settings.unavailable_site_ids.length && <p>{GONE_MSG}</p>}
+      <FieldsForm
+        fields={fields}
+        values={settings}
+        submitLabel={SIMULATE_BUTTON}
+        onSubmit={(values) => onSimulate({ ...values, unavailable_site_ids: leftOut })}
+      />
     </>
   )
 }

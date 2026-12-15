@@ -7,6 +7,7 @@ export const API_HOST = new URL(API_URL).host
 export const HELLO_PATH = '/hello'
 export const STATES_PATH = '/states'
 export const SITES_PATH = '/vaccination-sites'
+export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
 export const COUNTY_ARG = 'county'
@@ -17,6 +18,8 @@ export const SITES_KEY = 'Sites'
 // keys from server/campaign_endpoints.py, CAMPAIGNS_RESP and FORM_RESP
 export const CAMPAIGNS_KEY = 'Campaigns'
 export const FORM_KEY = 'Form'
+// SCENARIOS_RESP in server/deployment_endpoints.py
+export const SCENARIOS_KEY = 'Scenarios'
 
 const NO_CONTENT = 204
 
@@ -67,6 +70,12 @@ export async function getSites(county) {
   return data[SITES_KEY]
 }
 
+// places in one county that could host a clinic
+export async function getCandidateSites(county) {
+  const data = await getJson(`${CANDIDATES_PATH}?${COUNTY_ARG}=${county}`)
+  return data[SITES_KEY]
+}
+
 // the fields of the campaign form, with every county a campaign can be in
 export async function getForm() {
   const data = await getJson(FORM_PATH)
@@ -97,10 +106,20 @@ export function deleteCampaign({ id, version }) {
   return send('DELETE', `${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`)
 }
 
-// what the results page shows: a campaign and its results, null if it has none
+// what the results page shows: a campaign, its results (null if it has none),
+// its scenarios, and its county's candidate sites
 export async function getResults(id) {
   const path = `${CAMPAIGNS_PATH}/${encodeURIComponent(id)}`
   const campaign = await getJson(path)
-  const results = campaign.deployment_id ? await getJson(`${path}/deployment`) : null
-  return { campaign, results }
+  const [results, scenarios, sites] = await Promise.all([
+    campaign.deployment_id ? getJson(`${path}/deployment`) : null,
+    getJson(`${path}/scenarios`),
+    getCandidateSites(campaign.county_fips),
+  ])
+  return { campaign, results, scenarios: scenarios[SCENARIOS_KEY], sites }
+}
+
+// run the optimizer with other settings, which saves a scenario and returns it
+export function simulate({ id }, changes) {
+  return send('POST', `${CAMPAIGNS_PATH}/${id}/simulate`, changes)
 }

@@ -67,6 +67,11 @@ main {
   margin: 2px;
 }
 
+/* the run that's on screen */
+.data-table .shown {
+  background: #eef4ff;
+}
+
 /* a label, a bar and a number, in line with the bar below */
 .coverage {
   display: grid;
@@ -80,6 +85,46 @@ main {
   width: 100%;
   height: 16px;
   accent-color: #1f6feb;
+}
+
+.left-out {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.left-out label {
+  display: block;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid #d9dee3;
+}
+
+.county-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.add-site-form,
+.fields-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.add-site-form label,
+.fields-form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
 }
 
 .result-stats {
