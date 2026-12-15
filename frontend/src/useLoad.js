@@ -8,7 +8,8 @@ function answerFor(arg, answer) {
 }
 
 // loads what a page shows: calls load(arg) when the page opens, when arg
-// changes, and on reload(). load has to be the same function every time
+// changes, and on reload(). load has to be the same function every time.
+// loading is true until the latest answer is in, even if there's older data
 function useLoad(load, arg) {
   const [answer, setAnswer] = useState(null)
   const [round, setRound] = useState(0)
@@ -17,10 +18,10 @@ function useLoad(load, arg) {
     // an answer that comes after a newer request is ignored
     let latest = true
     load(arg).then(
-      (data) => latest && setAnswer({ arg, data, error: null }),
+      (data) => latest && setAnswer({ arg, round, data, error: null }),
       // if a reload fails, keep what was there
       (error) => latest && setAnswer((last) => ({
-        arg, data: answerFor(arg, last).data, error: error.message,
+        arg, round, data: answerFor(arg, last).data, error: error.message,
       })),
     )
     return () => { latest = false }
@@ -28,8 +29,8 @@ function useLoad(load, arg) {
 
   const reload = useCallback(() => setRound((n) => n + 1), [])
   // until the answer for a new arg comes, there's none
-  const { data, error } = answerFor(arg, answer)
-  return { data, error, reload }
+  const { data, error, round: answered } = answerFor(arg, answer)
+  return { data, error, loading: answered !== round, reload }
 }
 
 export default useLoad

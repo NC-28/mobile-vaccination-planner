@@ -57,13 +57,17 @@ main {
   color: #cf222e;
 }
 
-.sites-table {
+.data-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.sites-table th,
-.sites-table td {
+.data-table .buttons button {
+  margin: 2px;
+}
+
+.data-table th,
+.data-table td {
   text-align: left;
   padding: 8px 12px;
   border-bottom: 1px solid #d9dee3;
@@ -77,7 +81,7 @@ main {
 }
 
 .add-site-form,
-.campaign-form {
+.fields-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -86,7 +90,7 @@ main {
 }
 
 .add-site-form label,
-.campaign-form label {
+.fields-form label {
   display: flex;
   flex-direction: column;
   font-size: 14px;
@@ -121,7 +125,7 @@ main {
   color: #cf222e;
 }
 
-/* put the form error on its own line under the fields */
-.campaign-form .error {
-  flex-basis: 100%;
+fieldset.fields-form {
+  border: 0;
+  padding: 0;
 }

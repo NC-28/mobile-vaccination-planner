@@ -1,24 +1,307 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
-import { LABELS, SUBMIT_BUTTON } from '../components/CampaignForm.jsx'
-import CampaignsPage, { READY_TITLE } from './CampaignsPage.jsx'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, VERSION_ARG } from '../api/client.js'
+import { CANCEL_BUTTON } from '../components/FieldsForm.jsx'
+import { RETRY_BUTTON } from '../components/LoadError.jsx'
+import campaignsAnswer from '../testdata/campaigns.json'
+import { answer, fakeApi } from '../testdata/fakeApi.js'
+import formAnswer from '../testdata/form.json'
+import CampaignsPage, {
+  CAMPAIGNS_ERROR, CLEARS_RESULTS_MSG, CREATE_BUTTON, DELETE_BUTTON, DELETE_QUESTION, EDIT_BUTTON,
+  FORM_ERROR, LOADING_MSG, NO_CAMPAIGNS_MSG, QUESTIONS, SAVE_BUTTON, actionLabel,
+} from './CampaignsPage.jsx'
 
-const DOSES = 1000
-const RADIUS = 2.5
+const FIELDS = formAnswer[FORM_KEY]
+const FORM = { data: FIELDS, error: null, loading: false }
+const COUNTY = '36107'
+// one campaign in every status
+const CAMPAIGNS = campaignsAnswer[CAMPAIGNS_KEY]
+const withStatus = (status) => CAMPAIGNS.find((campaign) => campaign.status === status)
+const DRAFT = withStatus('Draft')
+const OPTIMIZED = withStatus('Optimized')
+const EVERY_ACTION = CAMPAIGNS.flatMap(
+  (campaign) => campaign.actions.map((action) => [action, campaign.status]))
+const LIST = `GET ${CAMPAIGNS_PATH}`
+const CHANGED = 'Someone changed or deleted this campaign after it was read'
+const CONFLICT = 409
 
-test('shows no summary before a campaign is created', () => {
-  render(<CampaignsPage />)
-  expect(screen.queryByText(READY_TITLE)).toBeNull()
+const put = ({ id, version }) => `PUT ${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`
+const post = ({ id, version }, action) => (
+  `POST ${CAMPAIGNS_PATH}/${id}/${action}?${VERSION_ARG}=${version}`)
+const remove = ({ id, version }) => `DELETE ${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`
+const refuse = () => answer(CONFLICT, { message: CHANGED })
+
+let fetchMock
+
+// what was sent, without the reads: ['PUT /path', body]
+function sent() {
+  return fetchMock.mock.calls
+    .map(([url, { method, body }]) => [
+      `${method} ${url.replace(API_URL, '')}`, body && JSON.parse(body)])
+    .filter(([request]) => request !== LIST)
+}
+
+function listed() {
+  return fetchMock.mock.calls.filter(([, { method }]) => method === 'GET').length
+}
+
+// show the page, with these campaigns and answers to changes
+async function open(answers = {}, campaigns = CAMPAIGNS) {
+  fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: campaigns }, ...answers })
+  render(<CampaignsPage form={FORM} county={COUNTY} />)
+  await (campaigns.length ? screen.findByText(campaigns[0].name) : screen.findByText(NO_CAMPAIGNS_MSG))
+  return userEvent.setup()
+}
+
+function rowOf(campaign) {
+  return screen.getByRole('row', { name: new RegExp(campaign.name) })
+}
+
+function button(campaign, name) {
+  return within(rowOf(campaign)).getByRole('button', { name })
+}
+
+// the box in the form that shows
+function box(name) {
+  const { question } = FIELDS.find((field) => field.fld_nm === name)
+  return screen.getAllByLabelText(question).find((found) => !found.closest('[hidden]'))
+}
+
+async function retype(user, name, value) {
+  await user.clear(box(name))
+  await user.type(box(name), String(value))
+}
+
+beforeEach(() => {
+  vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
-test('shows a summary after creating a campaign', async () => {
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+test('lists each campaign with its county, limits and status', async () => {
+  await open()
+  const counties = FIELDS.find((field) => field.fld_nm === 'county_fips').choices
+  for (const campaign of CAMPAIGNS) {
+    const cells = within(rowOf(campaign)).getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cells.slice(0, -1)).toEqual([
+      campaign.name, counties[campaign.county_fips], String(campaign.available_doses),
+      String(campaign.mobile_units), String(campaign.max_sites), String(campaign.radius_km),
+      campaign.status])
+  }
+})
+
+test('says so when there are no campaigns', async () => {
+  await open({}, [])
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test.each(CAMPAIGNS.map(({ status }) => status))('has the right buttons for %s', async (status) => {
+  await open()
+  const campaign = withStatus(status)
+  const names = within(rowOf(campaign)).getAllByRole('button').map(({ textContent }) => textContent)
+  const editable = !['Deployed', 'Archived'].includes(status)
+  expect(names).toEqual([
+    ...campaign.actions.map(actionLabel), ...(editable ? [EDIT_BUTTON] : []), DELETE_BUTTON])
+})
+
+test.each(EVERY_ACTION)('%s a campaign that is %s', async (action, status) => {
+  const campaign = withStatus(status)
+  const user = await open({ [post(campaign, action)]: {} })
+  await user.click(button(campaign, actionLabel(action)))
+  expect(sent()).toEqual([[post(campaign, action), undefined]])
+  expect(listed()).toBe(2)
+  // only asks first if it can't be undone
+  expect(window.confirm.mock.calls).toEqual(QUESTIONS[action] ? [[QUESTIONS[action]]] : [])
+})
+
+test('asks before everything that ends a campaign', () => {
+  // none of these can be reopened
+  expect(Object.keys(QUESTIONS).sort()).toEqual(['archive', 'deploy'])
+})
+
+test('deletes a campaign', async () => {
+  const user = await open({ [remove(DRAFT)]: () => new Response(null, { status: 204 }) })
+  await user.click(button(DRAFT, DELETE_BUTTON))
+  expect(window.confirm).toHaveBeenCalledWith(DELETE_QUESTION)
+  expect(sent()).toEqual([[remove(DRAFT), undefined]])
+  expect(listed()).toBe(2)
+})
+
+test.each([DELETE_BUTTON, actionLabel('archive')])('sends nothing if the answer is no: %s', async (name) => {
+  window.confirm.mockReturnValue(false)
+  const user = await open()
+  await user.click(button(DRAFT, name))
+  expect(window.confirm).toHaveBeenCalledTimes(1)
+  expect(sent()).toEqual([])
+  expect(button(DRAFT, name).disabled).toBe(false)
+})
+
+test('shows why an action was refused, and the campaigns as they are now', async () => {
+  const theirs = { ...OPTIMIZED, name: 'Renamed by someone else' }
+  const user = await open({ [post(OPTIMIZED, 'approve')]: refuse })
+  fetchMock.mockClear()
+  const later = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [theirs] }, [post(OPTIMIZED, 'approve')]: refuse })
+  await user.click(button(OPTIMIZED, actionLabel('approve')))
+  expect(await screen.findByText(CHANGED)).toBeTruthy()
+  expect(await screen.findByText(theirs.name)).toBeTruthy()
+  expect(later).toHaveBeenCalledTimes(2)
+  // the next thing that works clears the message
+  fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [theirs] }, [post(theirs, 'approve')]: {} })
+  await user.click(button(theirs, actionLabel('approve')))
+  expect(screen.queryByText(CHANGED)).toBeNull()
+})
+
+test('one thing at a time, until the list is read again', async () => {
+  let finishAction
+  let finishList
+  const user = await open({
+    [post(DRAFT, 'optimize')]: () => new Promise((resolve) => { finishAction = resolve }),
+  })
+  await user.click(button(DRAFT, actionLabel('optimize')))
+  const allDisabled = () => CAMPAIGNS.every(
+    (campaign) => within(rowOf(campaign)).getAllByRole('button').every(({ disabled }) => disabled))
+  expect(allDisabled()).toBe(true)
+  fakeApi({ [LIST]: () => new Promise((resolve) => { finishList = resolve }) })
+  await act(async () => finishAction(answer(201, {})))
+  // the buttons still show the old status
+  expect(allDisabled()).toBe(true)
+  await act(async () => finishList(answer(200, { [CAMPAIGNS_KEY]: CAMPAIGNS })))
+  expect(button(DRAFT, actionLabel('optimize')).disabled).toBe(false)
+})
+
+test('no other button works while a new campaign is being sent', async () => {
+  let finish
+  const user = await open({
+    [`POST ${CAMPAIGNS_PATH}`]: () => new Promise((resolve) => { finish = resolve }),
+  })
+  for (const name of ['name', 'available_doses', 'mobile_units', 'max_sites']) {
+    await retype(user, name, 1)
+  }
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  expect(button(DRAFT, EDIT_BUTTON).disabled).toBe(true)
+  // so if it's refused, the reason shows
+  await act(async () => finish(refuse()))
+  expect(screen.getByText(CHANGED)).toBeTruthy()
+  expect(button(DRAFT, EDIT_BUTTON).disabled).toBe(false)
+})
+
+test('no button works on a list that could not be read again', async () => {
+  const user = await open()
+  fakeApi({ [LIST]: refuse, [post(DRAFT, 'optimize')]: {} })
+  await user.click(button(DRAFT, actionLabel('optimize')))
+  expect(await screen.findByText(`${CAMPAIGNS_ERROR}: ${CHANGED}`)).toBeTruthy()
+  expect(button(DRAFT, actionLabel('optimize')).disabled).toBe(true)
+  fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: CAMPAIGNS } })
+  await user.click(screen.getByRole('button', { name: RETRY_BUTTON }))
+  expect(button(DRAFT, actionLabel('optimize')).disabled).toBe(false)
+})
+
+test('creates a campaign in the picked county', async () => {
+  const user = await open({ [`POST ${CAMPAIGNS_PATH}`]: () => answer(201, {}) }, [])
+  expect(box('county_fips').value).toBe(COUNTY)
+  const campaign = {
+    name: 'Flu clinics', county_fips: COUNTY, available_doses: 1000, mobile_units: 3,
+    max_sites: 5, radius_km: 2.5, objective: 'max_coverage',
+  }
+  for (const name of ['name', 'available_doses', 'mobile_units', 'max_sites', 'radius_km']) {
+    await retype(user, name, campaign[name])
+  }
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  expect(sent()).toEqual([[`POST ${CAMPAIGNS_PATH}`, campaign]])
+  expect(listed()).toBe(2)
+})
+
+test('an edit sends only what changed, with the version that was shown', async () => {
+  const user = await open({ [put(OPTIMIZED)]: {} })
+  await user.click(button(OPTIMIZED, EDIT_BUTTON))
+  for (const { fld_nm: name } of FIELDS) {
+    expect(box(name).value).toBe(String(OPTIMIZED[name]))
+  }
+  await retype(user, 'available_doses', 500)
+  await user.click(screen.getByRole('button', { name: SAVE_BUTTON }))
+  expect(sent()).toEqual([[put(OPTIMIZED), { available_doses: 500 }]])
+  // back to the form for a new one
+  expect(await screen.findByRole('button', { name: CREATE_BUTTON })).toBeTruthy()
+  expect(box('name').value).toBe('')
+})
+
+test.each([SAVE_BUTTON, CANCEL_BUTTON])('an edit that changes nothing sends nothing: %s', async (name) => {
+  const user = await open()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  // the other campaigns wait until the edit is done
+  expect(button(OPTIMIZED, EDIT_BUTTON).disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name }))
+  expect(sent()).toEqual([])
+  expect(await screen.findByRole('button', { name: CREATE_BUTTON })).toBeTruthy()
+})
+
+test('an edit does not lose what was typed for a new campaign', async () => {
+  const user = await open()
+  await retype(user, 'name', 'Half done')
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  expect(box('name').value).toBe(DRAFT.name)
+  expect(screen.queryByRole('button', { name: CREATE_BUTTON })).toBeNull()
+  await user.click(screen.getByRole('button', { name: CANCEL_BUTTON }))
+  expect(box('name').value).toBe('Half done')
+})
+
+test('warns that an edit clears the results, if there are any', async () => {
+  const user = await open()
+  await user.click(button(OPTIMIZED, EDIT_BUTTON))
+  expect(screen.getByText(CLEARS_RESULTS_MSG)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: CANCEL_BUTTON }))
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  expect(screen.queryByText(CLEARS_RESULTS_MSG)).toBeNull()
+})
+
+test('an edit refused because of a colleague keeps what was typed, and stays refused', async () => {
+  const theirs = { ...DRAFT, max_sites: DRAFT.max_sites + 1, version: 'newer' }
+  const user = await open()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  await retype(user, 'available_doses', 500)
+  fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [theirs] }, [put(DRAFT)]: refuse, [put(theirs)]: {} })
+  const save = () => user.click(screen.getByRole('button', { name: SAVE_BUTTON }))
+  await save()
+  expect(await screen.findByText(CHANGED)).toBeTruthy()
+  expect(box('available_doses').value).toBe('500')
+  // their change shows in the list
+  expect(within(rowOf(theirs)).getByText(String(theirs.max_sites))).toBeTruthy()
+  await save()
+  expect(sent().map(([request]) => request)).toEqual([put(DRAFT), put(DRAFT)])
+  // opened again, it's an edit of their version
+  await user.click(screen.getByRole('button', { name: CANCEL_BUTTON }))
+  await user.click(button(theirs, EDIT_BUTTON))
+  expect(box('max_sites').value).toBe(String(theirs.max_sites))
+  await retype(user, 'available_doses', 500)
+  await save()
+  expect(sent().at(-1)).toEqual([put(theirs), { available_doses: 500 }])
+})
+
+test('shows that it is loading until both the form and the campaigns are there', async () => {
+  fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: CAMPAIGNS } })
+  const page = render(
+    <CampaignsPage form={{ data: null, error: null, loading: true }} county={COUNTY} />)
+  // the campaigns come first
+  await act(async () => {})
+  expect(screen.getByText(LOADING_MSG)).toBeTruthy()
+  page.rerender(<CampaignsPage form={FORM} county={COUNTY} />)
+  expect(await screen.findByText(DRAFT.name)).toBeTruthy()
+  expect(screen.queryByText(LOADING_MSG)).toBeNull()
+})
+
+test('shows why the form or the campaigns could not be loaded, and can try again', async () => {
+  const reload = vi.fn()
+  fetchMock = fakeApi({ [LIST]: refuse })
   const user = userEvent.setup()
-  render(<CampaignsPage />)
-  await user.type(screen.getByLabelText(LABELS.available_doses), String(DOSES))
-  await user.type(screen.getByLabelText(LABELS.radius_km), String(RADIUS))
-  await user.click(screen.getByRole('button', { name: SUBMIT_BUTTON }))
-  expect(screen.getByText(READY_TITLE)).toBeTruthy()
-  expect(screen.getByText(`${LABELS.available_doses}: ${DOSES}`)).toBeTruthy()
-  expect(screen.getByText(`${LABELS.radius_km}: ${RADIUS}`)).toBeTruthy()
+  render(<CampaignsPage form={{ data: null, error: CHANGED, reload }} county={COUNTY} />)
+  expect(await screen.findByText(`${CAMPAIGNS_ERROR}: ${CHANGED}`)).toBeTruthy()
+  expect(screen.getByText(`${FORM_ERROR}: ${CHANGED}`)).toBeTruthy()
+  const [retryForm, retryList] = screen.getAllByRole('button', { name: RETRY_BUTTON })
+  await user.click(retryForm)
+  expect(reload).toHaveBeenCalledTimes(1)
+  await user.click(retryList)
+  expect(listed()).toBe(2)
 })

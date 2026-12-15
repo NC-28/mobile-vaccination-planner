@@ -9,7 +9,7 @@ function SelectedSitesTable({ sites }) {
   }
 
   return (
-    <table className="sites-table">
+    <table className="data-table">
       <thead>
         <tr>
           <th>Site</th>

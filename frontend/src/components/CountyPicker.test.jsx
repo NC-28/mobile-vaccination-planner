@@ -3,9 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { FORM_KEY } from '../api/client.js'
 import formAnswer from '../testdata/form.json'
-import CountyPicker, {
-  COUNTIES_ERROR, COUNTY_LABEL, LOADING_OPTION, RETRY_BUTTON,
-} from './CountyPicker.jsx'
+import CountyPicker, { COUNTIES_ERROR, COUNTY_LABEL, LOADING_OPTION } from './CountyPicker.jsx'
+import { RETRY_BUTTON } from './LoadError.jsx'
 
 const BROOME = '36007'
 const LOADED = { data: formAnswer[FORM_KEY], error: null }

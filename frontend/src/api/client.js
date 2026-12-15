@@ -7,12 +7,15 @@ export const API_HOST = new URL(API_URL).host
 export const HELLO_PATH = '/hello'
 export const STATES_PATH = '/states'
 export const SITES_PATH = '/vaccination-sites'
+export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
 export const COUNTY_ARG = 'county'
+export const VERSION_ARG = 'version'
 
 // key the sites list comes under, SITES_RESP in server/site_endpoints.py
 export const SITES_KEY = 'Sites'
-// key the campaign form comes under, FORM_RESP in server/campaign_endpoints.py
+// keys from server/campaign_endpoints.py, CAMPAIGNS_RESP and FORM_RESP
+export const CAMPAIGNS_KEY = 'Campaigns'
 export const FORM_KEY = 'Form'
 
 const NO_CONTENT = 204
@@ -68,4 +71,28 @@ export async function getSites(county) {
 export async function getForm() {
   const data = await getJson(FORM_PATH)
   return data[FORM_KEY]
+}
+
+export async function getCampaigns() {
+  const data = await getJson(CAMPAIGNS_PATH)
+  return data[CAMPAIGNS_KEY]
+}
+
+export function addCampaign(campaign) {
+  return send('POST', CAMPAIGNS_PATH, campaign)
+}
+
+// the version says which one the person saw, so the backend can refuse a
+// change to a campaign that someone else has changed since
+export function updateCampaign({ id, version }, changes) {
+  return send('PUT', `${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`, changes)
+}
+
+// action is one of the campaign's actions, like optimize
+export function runAction({ id, version }, action) {
+  return send('POST', `${CAMPAIGNS_PATH}/${id}/${action}?${VERSION_ARG}=${version}`)
+}
+
+export function deleteCampaign({ id, version }) {
+  return send('DELETE', `${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`)
 }

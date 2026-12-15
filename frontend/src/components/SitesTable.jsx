@@ -4,7 +4,7 @@ export const INACTIVE = 'Inactive'
 // table of sites, shows whatever list it's given
 function SitesTable({ sites }) {
   return (
-    <table className="sites-table">
+    <table className="data-table">
       <thead>
         <tr>
           <th>Name</th>
