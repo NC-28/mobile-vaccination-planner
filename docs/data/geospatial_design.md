@@ -156,7 +156,7 @@ needs a restart.
   name, source URL and download date. Loaders do any matching and filtering.
 - `make load_data` drops these collections, loads every raw file, then builds
   the 2dsphere indexes. Running it resets the database to the demo data.
-- To load the cloud database used by the PythonAnywhere deployment, set
+- To load the cloud database used by the Vercel deployment, set
   `MONGO_URI` and run `make load_data CLOUD_MONGO=1`. `CLOUD_MONGO` must be
   on the command line, because `common.mk` overrides it from the environment.
 

@@ -1,6 +1,6 @@
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
-// just the server name, like summant.pythonanywhere.com
+// just the server name, like vaccination-planner-api.vercel.app
 export const API_HOST = new URL(API_URL).host
 
 // paths and query arg match server/endpoints.py

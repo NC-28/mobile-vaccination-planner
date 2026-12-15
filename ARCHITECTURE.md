@@ -17,8 +17,8 @@ The app measures geographic access to vaccination. It doesn't try to predict who
 | API | Flask + Flask-RESTX | REST resources, validation, Swagger docs |
 | Database | MongoDB | Project data, 2dsphere geospatial indexes and queries |
 | Build | make | Dev, lint, test and production commands |
-| CI/CD | GitHub Actions | Automated lint, tests and deployment |
-| Cloud | PythonAnywhere | Hosts the Flask backend |
+| CI/CD | GitHub Actions and Vercel | Automated lint and tests; Vercel deploys every push to `master` |
+| Cloud | Vercel | Hosts the Flask backend and the React frontend |
 | Frontend | React | Campaign UI, CRUD screens, maps, results |
 | Team workflow | GitHub Kanban + Slack | Task ownership, issues, communication |
 
@@ -75,7 +75,7 @@ Requests come into `server/endpoints.py`, which calls the matching module. Only 
 | D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `optimizer/`, `deployments/` |
 | E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `simulation/` |
 | F. React Frontend & Maps | Campaign builder, CRUD screens, access map, results, before/after comparison, simulation controls | `frontend/` |
-| G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and PythonAnywhere setup | `access/cache`, `common.mk`, `makefile`, `.github/`, deploy scripts |
+| G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and Vercel setup | `access/cache`, `common.mk`, `makefile`, `.github/`, `wsgi.py`, `frontend/vercel.json` |
 
 Every backend package follows the layout of `states/`: a `query.py` with the logic, a `tests/` folder, and a makefile that includes `common.mk`. Packages that start from source data also have a `load.py` and a `raw_data/` folder.
 
@@ -140,7 +140,7 @@ Editing a campaign's settings after it's been optimized sends it back to Draft, 
 
 ## Caching
 
-Nearest-site lookups, baseline coverage and the candidate coverage matrix are cached in memory. The cache is cleared whenever areas, vaccination sites or candidate sites change. This works with PythonAnywhere's single worker process.
+Nearest-site lookups, baseline coverage and the candidate coverage matrix are cached in memory. The cache is cleared whenever areas, vaccination sites or candidate sites change. Vercel can run several copies of the API at once, each with its own cache, and clearing one doesn't clear the others. So a cache key has to include everything its result depends on, as the coverage matrix's key does with its sites, areas and radius.
 
 ## API
 
@@ -200,7 +200,7 @@ The MVP doesn't depend on any live outside service. All data is downloaded once,
 - Each package's database code is tested against a separate test database.
 - Every endpoint has a test in `server/tests/` that uses the Flask test client.
 - `make all_tests` runs every package's lint and tests, and the GitHub Actions workflow runs it on each push.
-- The backend deploys to PythonAnywhere with the existing scripts. The database connection string comes from environment variables, not the code.
+- Vercel hosts the backend and the frontend as two projects, and deploys both on every push to `master`. The database connection string comes from environment variables, not the code.
 
 ## Team
 
@@ -244,7 +244,7 @@ Each person needs at least 20 meaningful commits. Split each subsystem into smal
 ### Phase 5: Quality and deployment
 - Finish test coverage, Swagger docs, caching and flake8 cleanup.
 - Finish the make targets and check GitHub Actions.
-- Deploy to PythonAnywhere and prepare the final demo dataset.
+- Deploy to Vercel and prepare the final demo dataset.
 
 ## Milestones
 
@@ -254,7 +254,7 @@ Each person needs at least 20 meaningful commits. Split each subsystem into smal
 | M2: Access model works | Population areas are classified by how close they are to existing vaccination sites | Geo tests + map view |
 | M3: Optimizer works | A campaign returns chosen sites and dose allocation without counting anyone twice | Algorithm tests + before/after metrics |
 | M4: End-to-end product | React can create a campaign, run optimization and show the recommendations | Demo on the local stack |
-| M5: Ready to submit | Cache, tests, lint, CI/CD and PythonAnywhere deployment all pass | GitHub Actions + hosted API + docs |
+| M5: Ready to submit | Cache, tests, lint, CI/CD and Vercel deployment all pass | GitHub Actions + hosted API + docs |
 
 ## Scope and risks
 
