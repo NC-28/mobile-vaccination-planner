@@ -2,7 +2,7 @@
 This is the file containing all of the endpoints for our flask app.
 The endpoint called `endpoints` will return all available endpoints.
 """
-# from http import HTTPStatus
+from http import HTTPStatus
 
 from flask import Flask, request
 from flask_restx import Resource, Api, fields  # Namespace
@@ -10,11 +10,15 @@ from flask_cors import CORS
 
 # import werkzeug.exceptions as wz
 
+import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
+from geo.points import POINT
 
 app = Flask(__name__)
 CORS(app)
+# otherwise flask-restx adds route suggestions to our 404 messages
+app.config['RESTX_ERROR_404_HELP'] = False
 api = Api(app)
 
 campaign_model = api.model('Campaign', {
@@ -40,6 +44,33 @@ mobile_unit_model = api.model('MobileUnit', {
     'operating_window': fields.String(
         required=True, description="Operating schedule"),
 })
+
+point_model = api.model('Point', {
+    'type': fields.String(required=True, enum=[POINT]),
+    'coordinates': fields.List(
+        fields.Float, required=True, min_items=2, max_items=2,
+        description="[longitude, latitude]"),
+})
+
+# What a site takes. These only document the fields: query.py checks them.
+new_vaccination_site_model = api.model('NewVaccinationSite', {
+    vsqry.NAME: fields.String(required=True, description="Site name"),
+    vsqry.ADDRESS: fields.String(
+        required=True, description="Street address, or blank if unknown"),
+    vsqry.STATE_FIPS: fields.String(
+        required=True, description="State FIPS code", example='36'),
+    vsqry.COUNTY_FIPS: fields.String(
+        required=True, description="County FIPS code", example='36007'),
+    dbc.LOCATION: fields.Nested(point_model, required=True),
+    vsqry.CAPACITY: fields.Integer(
+        required=True, min=0, description="Vaccine doses"),
+    vsqry.ACTIVE: fields.Boolean(
+        required=True, description="Whether the site is open"),
+})
+
+vaccination_site_model = api.clone(
+    'VaccinationSite', new_vaccination_site_model,
+    {vsqry.ID: fields.String(description="Site id")})
 
 
 def validate_campaign(data):
@@ -70,7 +101,51 @@ STATE_RESP = 'States:'
 SITES_EP = '/vaccination-sites'
 SITES_RESP = 'Sites'
 COUNTY_ARG = 'county'
+SITE_ID = '/<site_id>'
+NO_SITE = 'No site has this id'
+NOT_AN_OBJECT = 'The request body must be a JSON object'
 MESSAGE = 'Message'
+
+
+# The site endpoints' shared steps. qry is the site type's query module.
+
+def json_object():
+    """The request body, or a 400 response if it isn't a JSON object."""
+    body = request.get_json()
+    if not isinstance(body, dict):
+        api.abort(HTTPStatus.BAD_REQUEST, NOT_AN_OBJECT)
+    return body
+
+
+def get_site(qry, site_id):
+    site = qry.get_site(site_id)
+    if not site:
+        api.abort(HTTPStatus.NOT_FOUND, NO_SITE)
+    return site
+
+
+def add_site(qry):
+    site = json_object()
+    try:
+        site_id = qry.add_site(site)
+    except ValueError as err:
+        api.abort(HTTPStatus.BAD_REQUEST, str(err))
+    return get_site(qry, site_id), HTTPStatus.CREATED
+
+
+def update_site(qry, site_id):
+    changes = json_object()
+    try:
+        qry.update_site(site_id, changes)
+    except ValueError as err:
+        api.abort(HTTPStatus.BAD_REQUEST, str(err))
+    return get_site(qry, site_id)  # 404 if there was no site to update
+
+
+def delete_site(qry, site_id):
+    if not qry.delete_site(site_id):
+        api.abort(HTTPStatus.NOT_FOUND, NO_SITE)
+    return '', HTTPStatus.NO_CONTENT
 
 
 @api.route(HELLO_EP)
@@ -116,7 +191,7 @@ class States(Resource):
 @api.route(SITES_EP)
 class VaccinationSites(Resource):
     """
-    Lists the existing vaccination sites.
+    Lists the existing vaccination sites, and adds new ones.
     """
     @api.doc(params={COUNTY_ARG: 'County FIPS code, e.g. 36061'})
     def get(self):
@@ -125,3 +200,42 @@ class VaccinationSites(Resource):
         """
         sites = vsqry.get_sites(request.args.get(COUNTY_ARG))
         return {SITES_RESP: sites}
+
+    @api.expect(new_vaccination_site_model)
+    @api.response(HTTPStatus.CREATED, 'The new site', vaccination_site_model)
+    @api.response(HTTPStatus.BAD_REQUEST, 'Why the site is invalid')
+    def post(self):
+        """
+        Adds a vaccination site and returns it with its id.
+        """
+        return add_site(vsqry)
+
+
+@api.route(SITES_EP + SITE_ID)
+@api.response(HTTPStatus.NOT_FOUND, NO_SITE)
+class VaccinationSite(Resource):
+    """
+    Gets, updates or deletes one vaccination site.
+    """
+    @api.response(HTTPStatus.OK, 'The site', vaccination_site_model)
+    def get(self, site_id):
+        """
+        Returns one vaccination site.
+        """
+        return get_site(vsqry, site_id)
+
+    @api.expect(new_vaccination_site_model)
+    @api.response(HTTPStatus.OK, 'The updated site', vaccination_site_model)
+    @api.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
+    def put(self, site_id):
+        """
+        Updates a vaccination site. Send only the fields to change.
+        """
+        return update_site(vsqry, site_id)
+
+    @api.response(HTTPStatus.NO_CONTENT, 'Deleted')
+    def delete(self, site_id):
+        """
+        Deletes a vaccination site.
+        """
+        return delete_site(vsqry, site_id)

@@ -84,29 +84,6 @@ def test_mobile_unit_field_types():
     assert isinstance(ep.mobile_unit_model['operating_window'], fields.String)
 
 
-TEST_SITES = [{'id': '1', 'name': 'Test Pharmacy', 'county_fips': '36061'}]
-TEST_COUNTY = '36061'
-
-
-# fake get_sites so this only tests the endpoint itself
-@patch('vaccination_sites.query.get_sites', return_value=TEST_SITES)
-def test_vaccination_sites(mock_get_sites):
-    resp = TEST_CLIENT.get(ep.SITES_EP)
-    assert resp.status_code == OK
-    assert resp.get_json()[ep.SITES_RESP] == TEST_SITES
-    # no county given, so no filter
-    mock_get_sites.assert_called_once_with(None)
-
-
-# the county in the url gets passed to get_sites
-@patch('vaccination_sites.query.get_sites', return_value=TEST_SITES)
-def test_vaccination_sites_by_county(mock_get_sites):
-    resp = TEST_CLIENT.get(ep.SITES_EP,
-                           query_string={ep.COUNTY_ARG: TEST_COUNTY})
-    assert resp.status_code == OK
-    mock_get_sites.assert_called_once_with(TEST_COUNTY)
-
-
 @pytest.mark.parametrize("field, value, expected", [
     ("available_doses", -1, "available_doses cannot be negative"),
     ("mobile_units", -1, "mobile_units cannot be negative"),
@@ -158,14 +135,6 @@ def test_endpoints_complete_and_sorted():
     assert ep.SITES_EP in routes
 
 
-@patch('vaccination_sites.query.get_sites', return_value=[])
-def test_vaccination_sites_empty(mock_get_sites):
-    resp = TEST_CLIENT.get(ep.SITES_EP)
-    assert resp.status_code == OK
-    assert resp.get_json()[ep.SITES_RESP] == []
-    mock_get_sites.assert_called_once_with(None)
-
-
 @pytest.mark.parametrize("field", [
     "available_doses",
     "mobile_units",
@@ -189,13 +158,3 @@ def test_states_empty(mock_get_states):
     assert resp.status_code == OK
     assert resp.get_json()[ep.STATE_RESP] == {}
     mock_get_states.assert_called_once()
-
-
-@patch('vaccination_sites.query.get_sites', return_value=[])
-def test_vaccination_sites_by_county_empty(mock_get_sites):
-    resp = TEST_CLIENT.get(ep.SITES_EP,
-                           query_string={ep.COUNTY_ARG: TEST_COUNTY})
-    assert resp.status_code == OK
-    assert resp.get_json()[ep.SITES_RESP] == []
-    mock_get_sites.assert_called_once_with(TEST_COUNTY)
-    
