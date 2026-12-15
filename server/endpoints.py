@@ -16,7 +16,7 @@ import candidate_sites.query as csqry
 import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
-from access.baseline import area_access, nearest_provider
+from access.baseline import area_access, nearest_provider, underserved_areas
 from geo.points import POINT
 
 app = Flask(__name__)
@@ -108,6 +108,17 @@ nearest_provider_model = api.model('NearestProvider', {
     'distance_km': fields.Float,
 })
 
+access_area_model = api.model('AccessArea', {
+    aqry.ID: fields.String(description="Census tract GEOID"),
+    aqry.POPULATION: fields.Integer(description="People to reach"),
+    dbc.LOCATION: fields.Nested(point_model),
+})
+
+AREAS_RESP = 'Areas'
+underserved_model = api.model('UnderservedAreas', {
+    AREAS_RESP: fields.List(fields.Nested(access_area_model)),
+})
+
 
 def validate_campaign(data):
     for field in ("available_doses", "mobile_units", "max_sites"):
@@ -148,6 +159,9 @@ ACCESS = '/access'
 NEAREST_PROVIDER = '/nearest-provider'
 NO_AREA = 'No area has this id'
 NO_PROVIDER = 'No vaccination site is active'
+UNDERSERVED_EP = f'{ACCESS}/underserved'
+NO_COUNTY = f'{COUNTY_ARG} is required'
+NO_AREAS = 'No areas are loaded for this county'
 RADIUS_ARG = 'radius'
 DEFAULT_RADIUS_KM = 5
 RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
@@ -214,6 +228,18 @@ def get_area(area_id):
     if not area:
         api.abort(HTTPStatus.NOT_FOUND, NO_AREA)
     return area
+
+
+def underserved_in(county_fips, radius_km):
+    """
+    The county's areas with no active vaccination site in range, or a 404
+    response if it has no areas: an empty list would mean all have access.
+    """
+    areas = aqry.get_access_areas(county_fips)
+    if not areas:
+        api.abort(HTTPStatus.NOT_FOUND, NO_AREAS)
+    providers = vsqry.get_access_providers(county_fips, radius_km)
+    return underserved_areas(areas, providers, radius_km)
 
 
 @api.route(HELLO_EP)
@@ -400,3 +426,27 @@ class NearestProvider(Resource):
         if not provider:
             api.abort(HTTPStatus.NOT_FOUND, NO_PROVIDER)
         return nearest_provider(area, [provider])
+
+
+@api.route(UNDERSERVED_EP)
+class UnderservedAreas(Resource):
+    """
+    The areas of a county that have no access to vaccination.
+    """
+    @api.doc(params={
+        COUNTY_ARG: {'description': 'County FIPS code, e.g. 36007',
+                     'required': True},
+        RADIUS_ARG: RADIUS_DOC})
+    @api.response(HTTPStatus.OK, 'The underserved areas', underserved_model)
+    @api.response(HTTPStatus.BAD_REQUEST, f'{NO_COUNTY}, or {BAD_RADIUS}')
+    @api.response(HTTPStatus.NOT_FOUND, NO_AREAS)
+    def get(self):
+        """
+        Returns a county's underserved areas, biggest population first.
+        """
+        county_fips = request.args.get(COUNTY_ARG)
+        if not county_fips:
+            api.abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
+        areas = underserved_in(county_fips, radius_arg())
+        return {AREAS_RESP: sorted(
+            areas, key=lambda area: (-area[aqry.POPULATION], area[aqry.ID]))}

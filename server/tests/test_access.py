@@ -5,7 +5,9 @@ Each expected answer is worked out a different way from the endpoint's:
 plain distances to every site where it asks MongoDB, and MongoDB where it
 compares distances itself.
 """
+from collections import defaultdict
 from http.client import BAD_REQUEST, NOT_FOUND, OK
+from operator import itemgetter
 
 import pytest
 from bson import ObjectId
@@ -24,6 +26,8 @@ TEST_CLIENT = ep.app.test_client()
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 NOT_A_GEOID = '00000000000'  # no state has FIPS 00
+NOT_A_COUNTY = '00000'
+MAX_AREAS = 100  # bigger counties are slow to compare
 BAD_RADII = ['0', '-1', 'nan', 'inf', 'five', '']
 METER = 0.001  # in km, what distances are rounded to
 
@@ -32,8 +36,11 @@ METER = 0.001  # in km, what distances are rounded to
 def loaded_data():
     """The real data in the test database, dropped afterwards."""
     counties_load.load_counties(db=dbc.TEST_DB)
-    areas_load.load_areas(db=dbc.TEST_DB)
     vs_load.load_sites(db=dbc.TEST_DB)
+    # areas go in backwards, so no test can pass just by the stored order
+    dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
+    dbc.create_many(areas_qry.AREAS_COLLECTION, areas_load.read_areas()[::-1],
+                    db=dbc.TEST_DB)
     yield
     for collection in (counties_qry.COUNTIES_COLLECTION,
                        areas_qry.AREAS_COLLECTION, vsqry.SITES_COLLECTION):
@@ -52,6 +59,16 @@ def an_area_per_county():
     for area in areas_load.read_areas():
         areas.setdefault(area[areas_qry.COUNTY_FIPS], area)
     return list(areas.values())
+
+
+@pytest.fixture(scope='module')
+def small_counties():
+    """The raw areas of every county with up to MAX_AREAS, by county."""
+    counties = defaultdict(list)
+    for area in areas_load.read_areas():
+        counties[area[areas_qry.COUNTY_FIPS]].append(area)
+    return {county: areas for county, areas in counties.items()
+            if len(areas) <= MAX_AREAS}
 
 
 @pytest.fixture
@@ -79,13 +96,21 @@ def site_distances(point):
                                  no_id=False) if site[vsqry.ACTIVE]}
 
 
+def sites_around(area, radius_km):
+    """The ids of the active sites MongoDB finds in range of an area."""
+    return [site[dbc.MONGO_ID] for site in dbc.read_within(
+        vsqry.SITES_COLLECTION, area[dbc.LOCATION], radius_km,
+        db=dbc.TEST_DB, no_id=False) if site[vsqry.ACTIVE]]
+
+
 def area_path(area_id, report):
     return ep.AREA_EP.replace(f'<{ep.AREA_ID}>', area_id) + report
 
 
-def get(path, radius=None):
-    query = {} if radius is None else {ep.RADIUS_ARG: radius}
-    return TEST_CLIENT.get(path, query_string=query)
+def get(path, radius=None, county=None):
+    query = {ep.RADIUS_ARG: radius, ep.COUNTY_ARG: county}
+    return TEST_CLIENT.get(path, query_string={
+        arg: value for arg, value in query.items() if value is not None})
 
 
 def found(resp, model):
@@ -166,9 +191,76 @@ def test_an_unknown_area(report):
     assert resp.get_json() == {MESSAGE: ep.NO_AREA}
 
 
+def underserved(county, radius=None):
+    """A county's underserved areas, checked to be in the right order."""
+    resp = get(ep.UNDERSERVED_EP, radius, county)
+    areas = found(resp, ep.underserved_model)[ep.AREAS_RESP]
+    order = [(-area[areas_qry.POPULATION], area[areas_qry.ID])
+             for area in areas]
+    assert order == sorted(order)
+    return areas
+
+
+def expected_underserved(areas, radius_km):
+    """The raw areas MongoDB finds no active site around, in id order."""
+    return [{areas_qry.ID: area[areas_qry.GEOID],
+             areas_qry.POPULATION: area[areas_qry.TARGET_POPULATION],
+             dbc.LOCATION: area[dbc.LOCATION]}
+            for area in sorted(areas, key=itemgetter(areas_qry.GEOID))
+            if not sites_around(area, radius_km)]
+
+
+@pytest.mark.parametrize('radius', [1, None, 10])
+def test_underserved_areas(small_counties, radius):
+    count = 0
+    for county, areas in small_counties.items():
+        listed = underserved(county, radius)
+        assert (sorted(listed, key=itemgetter(areas_qry.ID))
+                == expected_underserved(areas,
+                                        radius or ep.DEFAULT_RADIUS_KM))
+        assert all(set(area) == set(ep.access_area_model) for area in listed)
+        count += len(listed)
+    assert 0 < count < sum(map(len, small_counties.values()))
+
+
+def test_an_area_is_underserved_once_its_sites_close(small_counties,
+                                                     deactivate):
+    county, areas = next(iter(small_counties.items()))
+    before = {area[areas_qry.ID] for area in underserved(county)}
+    served = next(area for area in areas
+                  if area[areas_qry.GEOID] not in before)
+    deactivate(sites_around(served, ep.DEFAULT_RADIUS_KM))
+    after = underserved(county)
+    assert served[areas_qry.GEOID] in {area[areas_qry.ID] for area in after}
+    assert (sorted(after, key=itemgetter(areas_qry.ID))
+            == expected_underserved(areas, ep.DEFAULT_RADIUS_KM))
+
+
+@pytest.mark.parametrize('county', [None, ''])
+def test_underserved_needs_a_county(county):
+    resp = get(ep.UNDERSERVED_EP, county=county)
+    assert resp.status_code == BAD_REQUEST
+    assert resp.get_json() == {MESSAGE: ep.NO_COUNTY}
+
+
+def test_a_county_with_no_areas_loaded():
+    """A real county in another state, and a code no county has."""
+    with_areas = {area[areas_qry.COUNTY_FIPS]
+                  for area in areas_load.read_areas()}
+    elsewhere = next(county[counties_qry.FIPS]
+                     for county in counties_load.read_counties()
+                     if county[counties_qry.FIPS] not in with_areas)
+    for county in (elsewhere, NOT_A_COUNTY):
+        resp = get(ep.UNDERSERVED_EP, county=county)
+        assert resp.status_code == NOT_FOUND
+        assert resp.get_json() == {MESSAGE: ep.NO_AREAS}
+
+
 @pytest.mark.parametrize('radius', BAD_RADII)
 def test_a_bad_radius(an_area_per_county, radius):
-    area_id = an_area_per_county[0][areas_qry.GEOID]
-    resp = get(area_path(area_id, ep.ACCESS), radius)
-    assert resp.status_code == BAD_REQUEST
-    assert resp.get_json() == {MESSAGE: ep.BAD_RADIUS}
+    area = an_area_per_county[0]
+    for resp in (get(area_path(area[areas_qry.GEOID], ep.ACCESS), radius),
+                 get(ep.UNDERSERVED_EP, radius,
+                     area[areas_qry.COUNTY_FIPS])):
+        assert resp.status_code == BAD_REQUEST
+        assert resp.get_json() == {MESSAGE: ep.BAD_RADIUS}
