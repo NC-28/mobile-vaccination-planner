@@ -73,7 +73,7 @@ Requests come into the endpoints in `server/`, which call the matching module. O
 | B. Campaign & CRUD API | Flask-RESTX resources for vaccination sites, candidate sites, campaigns, mobile units and deployments; validation, error responses, filtering, pagination, Swagger models | `server/`, `campaigns/`, `mobile_units/`, `security/` |
 | C. Access Analysis | Baseline access, underserved areas, which areas each candidate site reaches, before/after impact | `access/` |
 | D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `access/optimizer.py`, `deployments/` |
-| E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `simulation/` |
+| E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `deployments/optimize.py` |
 | F. React Frontend & Maps | Campaign builder, CRUD screens, access map, results, before/after comparison, simulation controls | `frontend/` |
 | G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and Vercel setup | `access/cache`, `common.mk`, `makefile`, `.github/`, `wsgi.py`, `frontend/vercel.json` |
 
@@ -140,7 +140,7 @@ Editing the settings of an Optimized or Approved campaign sends it back to Draft
 
 ## Caching
 
-Nearest-site lookups, baseline coverage and the candidate coverage matrix are cached in memory. The cache is cleared whenever areas, vaccination sites or candidate sites change. Vercel can run several copies of the API at once, each with its own cache, and clearing one doesn't clear the others. So a cache key has to include everything its result depends on, as the coverage matrix's key does with its sites, areas and radius.
+Nearest-site lookups, baseline coverage and the candidate coverage matrix are cached in memory. The cache is cleared whenever areas, vaccination sites or candidate sites change, and when it's full. Vercel can run several copies of the API at once, each with its own cache, and clearing one doesn't clear the others. So a cache key has to include everything its result depends on, as the coverage matrix's key does with its sites, areas and radius.
 
 ## API
 
@@ -176,7 +176,8 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
 | POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions` |
-| POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units or sites |
+| POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, radius or sites, and save it as a scenario |
+| GET | `/campaigns/<id>/scenarios` | The campaign's scenarios, to compare them |
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |
 | GET | `/campaigns/form` | The campaign form description for the frontend |

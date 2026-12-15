@@ -1,6 +1,7 @@
 """
-Tests for optimizing stored campaigns, on the real areas and sites. The
-right answer is worked out separately, from MongoDB's own distances.
+Tests for optimizing stored campaigns, and scenarios of them, on the real
+areas and sites. The right answer is worked out separately, from MongoDB's
+own distances.
 """
 import pytest
 from bson import ObjectId
@@ -14,7 +15,7 @@ import deployments.optimize as opt
 import deployments.query as qry
 import vaccination_sites.query as sites_qry
 from access.optimizer import (CAMPAIGN_ID, SELECTED_SITES, SITE_ID,
-                              optimize)
+                              UNAVAILABLE_SITE_IDS, simulate)
 from campaigns.query import (AVAILABLE_DOSES, COUNTY_FIPS, DEPLOYMENT_ID,
                              MAX_SITES, MOBILE_UNITS, NAME, OBJECTIVE,
                              RADIUS_KM, STATUS)
@@ -30,6 +31,8 @@ NEW = {
     RADIUS_KM: 5,
     OBJECTIVE: campaigns_qry.MAX_COVERAGE,
 }
+SETTINGS = {**{field: NEW[field] for field in campaigns_qry.SETTINGS},
+            UNAVAILABLE_SITE_IDS: []}
 
 pytestmark = pytest.mark.usefixtures('no_campaigns')
 
@@ -61,6 +64,7 @@ def check(result, campaign):
     """
     Work the results out again, and check that each chosen site reached the
     most people still without access, and that it didn't stop too soon.
+    For a scenario, the campaign has its changes.
     """
     def within(collection, doc):
         return dbc.read_within(collection, doc[dbc.LOCATION],
@@ -87,6 +91,8 @@ def check(result, campaign):
         reach[site[dbc.MONGO_ID]] = set(people) & {
             area[areas_qry.GEOID] for area in nearby}
         stored[site[dbc.MONGO_ID]] = site
+    for site_id in campaign.get(UNAVAILABLE_SITE_IDS, []):
+        del reach[site_id]
 
     before, doses_left = count(covered), campaign[AVAILABLE_DOSES]
     picks = result[SELECTED_SITES]
@@ -133,8 +139,7 @@ def test_the_results_are_saved(status):
     assert results[SELECTED_SITES]
     assert results[CAMPAIGN_ID] == campaign[campaigns_qry.ID]
     assert results[qry.IS_SCENARIO] is False
-    assert results[qry.SETTINGS] == {
-        field: NEW[field] for field in campaigns_qry.SETTINGS}
+    assert results[qry.SETTINGS] == SETTINGS
     optimized = {**campaign, STATUS: lc.OPTIMIZED,
                  DEPLOYMENT_ID: results[qry.ID]}
     assert in_database() == [by_id(other, optimized), by_id(results)]
@@ -193,11 +198,11 @@ def test_the_campaign_changes_while_the_optimizer_runs(monkeypatch, theirs):
     kept = []
 
     def run_meanwhile(*args):
-        monkeypatch.setattr(opt, 'optimize', optimize)
+        monkeypatch.setattr(opt, 'simulate', simulate)
         theirs(campaign)
         kept.extend(in_database())
-        return optimize(*args)
-    monkeypatch.setattr(opt, 'optimize', run_meanwhile)
+        return simulate(*args)
+    monkeypatch.setattr(opt, 'simulate', run_meanwhile)
     with pytest.raises(lc.ConflictError):
         opt.optimize_campaign(campaign, db=dbc.TEST_DB)
     assert in_database() == kept
@@ -209,7 +214,7 @@ def test_the_campaign_changes_while_the_optimizer_runs(monkeypatch, theirs):
 def test_a_status_that_does_not_allow_it(monkeypatch, status):
     """It's refused without running the optimizer."""
     campaign = store(status)
-    monkeypatch.setattr(opt, 'optimize', None)
+    monkeypatch.setattr(opt, 'simulate', None)
     with pytest.raises(lc.ConflictError):
         opt.optimize_campaign(campaign, db=dbc.TEST_DB)
     assert in_database() == [by_id(campaign), {}]
@@ -228,3 +233,81 @@ def test_a_setting_it_cannot_use(setting):
     with pytest.raises(ValueError):
         opt.optimize_campaign(campaign, db=dbc.TEST_DB)
     assert in_database() == [by_id(campaign), {}]
+
+
+@pytest.mark.parametrize('changes', [
+    {}, {RADIUS_KM: 5}, {RADIUS_KM: 10}, {AVAILABLE_DOSES: 400},
+    {MAX_SITES: 2}, {MOBILE_UNITS: 1}, {MOBILE_UNITS: 0},
+    {RADIUS_KM: 2.5, AVAILABLE_DOSES: 600, MAX_SITES: 4}], ids=str)
+def test_a_scenario_is_right(changes):
+    """
+    As if the campaign had those settings. A bigger radius than its own 1 km
+    has more vaccination sites in range.
+    """
+    campaign = store(**{RADIUS_KM: 1})
+    scenario = opt.simulate_campaign(campaign, changes, db=dbc.TEST_DB)
+    check(scenario, {**campaign, **changes})
+
+
+def test_sites_that_cannot_be_used():
+    """Others are chosen instead. Each is saved once, even if sent twice."""
+    campaign = store()
+    results = opt.optimize_campaign(campaign, db=dbc.TEST_DB)
+    best = [pick[SITE_ID] for pick in results[SELECTED_SITES]][:3]
+    scenario = opt.simulate_campaign(
+        campaign, {UNAVAILABLE_SITE_IDS: best + best}, db=dbc.TEST_DB)
+    check(scenario, {**campaign, UNAVAILABLE_SITE_IDS: best})
+    assert scenario[SELECTED_SITES]
+    assert scenario[qry.SETTINGS] == {**SETTINGS, UNAVAILABLE_SITE_IDS: best}
+
+
+@pytest.mark.parametrize('status', lc.STATE_TABLE)
+def test_a_scenario_is_all_that_is_saved(status):
+    """The campaign and its results stay as they are, in any status."""
+    campaign = store(status)
+    others = in_database()
+    scenario = opt.simulate_campaign(campaign, {AVAILABLE_DOSES: 500},
+                                     db=dbc.TEST_DB)
+    assert scenario[CAMPAIGN_ID] == campaign[campaigns_qry.ID]
+    assert scenario[qry.IS_SCENARIO] is True
+    assert scenario[qry.SETTINGS] == {**SETTINGS, AVAILABLE_DOSES: 500}
+    assert in_database() == [others[0], {**others[1], **by_id(scenario)}]
+
+
+@pytest.mark.parametrize('changes', [
+    {'max_site': 1}, {COUNTY_FIPS: OTHER_COUNTY}, {NAME: 'Another name'},
+    {STATUS: lc.DRAFT}, {RADIUS_KM: 0}, {RADIUS_KM: '5'}, {MAX_SITES: -1},
+    {MOBILE_UNITS: 1.5}, {AVAILABLE_DOSES: None}, {AVAILABLE_DOSES: 2 ** 63},
+    *({UNAVAILABLE_SITE_IDS: site_ids} for site_ids in (
+        None, 5, 'text', {}, [None], [5], [[]], [{}], ['not an id']))],
+    ids=str)
+def test_a_change_it_cannot_make(changes):
+    """None of them is ignored."""
+    campaign = store()
+    with pytest.raises(ValueError):
+        opt.simulate_campaign(campaign, changes, db=dbc.TEST_DB)
+    assert in_database() == [by_id(campaign), {}]
+
+
+def test_a_site_in_another_county():
+    """It couldn't be chosen anyway, so it must be a mistake."""
+    campaign = store()
+    site = candidates_qry.get_sites(OTHER_COUNTY, db=dbc.TEST_DB)[0]
+    with pytest.raises(ValueError):
+        opt.simulate_campaign(
+            campaign, {UNAVAILABLE_SITE_IDS: [site[candidates_qry.ID]]},
+            db=dbc.TEST_DB)
+    assert in_database() == [by_id(campaign), {}]
+
+
+def test_the_campaign_is_deleted_while_a_scenario_runs(monkeypatch):
+    """The scenario goes with it."""
+    campaign = store()
+
+    def run_meanwhile(*args):
+        someone_deletes(campaign)
+        return simulate(*args)
+    monkeypatch.setattr(opt, 'simulate', run_meanwhile)
+    with pytest.raises(lc.ConflictError):
+        opt.simulate_campaign(campaign, {}, db=dbc.TEST_DB)
+    assert in_database() == [{}, {}]

@@ -23,11 +23,13 @@ candidate with a capacity of 0 is never picked.
 
 A saved deployment has what optimize returned, with the name, address and
 location of each selected site, plus {id, settings, is_scenario}. Its settings
-are the ones the optimizer was run with.
+are the ones the optimizer was run with, unavailable_site_ids included.
 
 simulate(campaign, areas, providers, candidates, changes) returns the same
 shape as optimize(...). `changes` can hold available_doses, mobile_units,
-max_sites, radius_km and unavailable_site_ids. Any other key is ignored.
+max_sites, radius_km and unavailable_site_ids. Any other key is ignored. If
+radius_km changes, read the providers for the new radius first: the ones read
+for a smaller radius can leave out some that are now in range.
 
 Errors: optimize raises OptimizationError (a ValueError, so the API should
 answer 400) when radius_km is not a number above 0 and up to 20037 (halfway

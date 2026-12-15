@@ -21,7 +21,7 @@ The project is still being built.
 | Sites: list, add, update and delete | Working in the API |
 | Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API |
 | Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
-| Choosing sites and splitting doses, with saved results | Working in the API |
+| Choosing sites and splitting doses, with saved results and what-if scenarios | Working in the API |
 | Routing: assigning sites to mobile units, visit order | First version; not in the API yet |
 | Mobile units | Not built yet |
 | Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
@@ -114,6 +114,8 @@ It replaces the sites there too. Never commit `.env`.
 | `/campaigns/<id>/<action>` | POST | `approve`, `deploy`, `reopen` or `archive` one |
 | `/campaigns/<id>/optimize` | POST | Choose its sites and the doses for each |
 | `/campaigns/<id>/deployment` | GET | Get those results again |
+| `/campaigns/<id>/simulate` | POST | Try other limits without changing the campaign |
+| `/campaigns/<id>/scenarios` | GET | List what was tried, to compare |
 | `/campaigns/form` | GET | Describe the form for a new campaign |
 | `/states` | GET | List the states |
 | `/states/<code>/counties` | GET | List a state's counties |
@@ -160,7 +162,20 @@ address and location, in case the site is deleted later.
 A campaign starts as a Draft, then goes through Optimized, Approved, Deployed
 and Archived, and lists the `actions` it allows now. Changing its settings makes
 it a Draft again, with no results. Once it's Deployed or Archived it can't be
-edited. Deleting it deletes its results.
+edited. Deleting it deletes its results and scenarios.
+
+To see what would happen with fewer doses, say, simulate it:
+
+```bash
+curl -X POST http://127.0.0.1:8000/campaigns/<id>/simulate \
+  -H 'Content-Type: application/json' \
+  -d '{"available_doses": 500}'
+```
+
+This works whatever the campaign's status, and changes neither the campaign nor
+its results. Send any of `available_doses`, `mobile_units`, `max_sites`,
+`radius_km` and `unavailable_site_ids`, a list of candidate sites to leave out.
+`/campaigns/<id>/scenarios` lists every scenario with the settings it used.
 
 ## Tests
 
@@ -189,7 +204,7 @@ the files git already tracks and pushes to `master`.
 | --- | --- |
 | `server/` | The Flask API: `endpoints.py` creates the app, and each `*_endpoints.py` file has one group of endpoints |
 | `campaigns/` | Campaigns: their checks, storage, lifecycle and form |
-| `deployments/` | Running the optimizer on campaigns, and the results it saves |
+| `deployments/` | Running the optimizer on campaigns and scenarios, and the results it saves |
 | `access/` | Access analysis, choosing sites and splitting doses |
 | `routing/` | Assigning sites to mobile units, and visit order |
 | `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |

@@ -1,7 +1,7 @@
 """
-Tests for the endpoints that optimize a campaign and show its results, on
-the real query code, areas and sites. deployments/tests checks that the
-results are right; these check what the API answers and saves.
+Tests for the endpoints that optimize a campaign, try scenarios of it and
+show the results, on the real query code, areas and sites. deployments/tests
+checks that the results are right; these check what the API answers and saves.
 """
 from http.client import (
     BAD_REQUEST,
@@ -10,6 +10,7 @@ from http.client import (
     NO_CONTENT,
     NOT_FOUND,
     OK,
+    REQUEST_ENTITY_TOO_LARGE,
 )
 
 import pytest
@@ -28,9 +29,10 @@ import deployments.optimize as optimize
 import deployments.query as dpqry
 import server.campaign_endpoints as campaign_ep
 import server.deployment_endpoints as ep
+import server.shared as shared
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
-from access.optimizer import CAMPAIGN_ID, SELECTED_SITES
+from access.optimizer import CAMPAIGN_ID, SELECTED_SITES, SIM_KEYS
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
@@ -106,6 +108,14 @@ def get_results(campaign_id):
     return TEST_CLIENT.get(path(campaign_id, ep.DEPLOYMENT_EP))
 
 
+def post_simulate(campaign_id, changes=FEWER_DOSES):
+    return TEST_CLIENT.post(path(campaign_id, ep.SIMULATE_EP), json=changes)
+
+
+def get_scenarios(campaign_id):
+    return TEST_CLIENT.get(path(campaign_id, ep.SCENARIOS_EP))
+
+
 def refused(resp, status, message):
     return resp.status_code == status and resp.get_json() == {MESSAGE: message}
 
@@ -165,7 +175,7 @@ def test_a_draft_has_no_results():
 def test_an_id_with_no_campaign(campaign_id):
     """A malformed id, and a well-formed one no campaign has."""
     campaign = store()
-    for send in (post_optimize, get_results):
+    for send in (post_optimize, get_results, post_simulate, get_scenarios):
         assert refused(send(campaign_id), NOT_FOUND, ep.NO_CAMPAIGN)
     assert in_database() == [[campaign], []]
 
@@ -173,14 +183,14 @@ def test_an_id_with_no_campaign(campaign_id):
 def test_someone_edits_it_while_the_optimizer_runs(monkeypatch):
     """Their edit is kept, and the results aren't."""
     campaign = store()
-    run = optimize.optimize
+    run = optimize.simulate
 
     def run_meanwhile(*args):
         dbc.update(cmqry.CAMPAIGNS_COLLECTION,
                    dbc.id_filter(campaign[cmqry.ID]), FEWER_DOSES,
                    db=dbc.TEST_DB)
         return run(*args)
-    monkeypatch.setattr(optimize, 'optimize', run_meanwhile)
+    monkeypatch.setattr(optimize, 'simulate', run_meanwhile)
     resp = post_optimize(campaign[cmqry.ID])
     assert refused(resp, CONFLICT, cmqry.CHANGED)
     assert in_database() == [[{**campaign, **FEWER_DOSES}], []]
@@ -196,8 +206,59 @@ def test_a_stored_setting_that_cannot_be_used():
     assert in_database() == [[campaign], []]
 
 
+def test_scenarios():
+    """They are listed oldest first, and editing the campaign keeps them."""
+    campaign_id, other_id = store()[cmqry.ID], store()[cmqry.ID]
+    results = post_optimize(campaign_id).get_json()
+    resp = get_scenarios(campaign_id)
+    assert resp.status_code == OK
+    assert resp.get_json() == {ep.SCENARIOS_RESP: []}
+    scenarios = []
+    for changes in (FEWER_DOSES, {cmqry.RADIUS_KM: 2.5}, {}):
+        resp = post_simulate(campaign_id, changes)
+        assert resp.status_code == CREATED
+        scenarios.append(resp.get_json())
+        assert set(scenarios[-1]) == set(ep.deployment_model)
+        assert set(scenarios[-1][dpqry.SETTINGS]) == set(ep.settings_model)
+    post_simulate(other_id)
+    assert get_results(campaign_id).get_json() == results
+    TEST_CLIENT.put(path(campaign_id), json={cmqry.MAX_SITES: 1})
+    assert get_scenarios(campaign_id).get_json() == {
+        ep.SCENARIOS_RESP: scenarios}
+
+
+@pytest.mark.parametrize('changes', [
+    {'max_site': 1}, {cmqry.RADIUS_KM: 0},
+    {cmqry.AVAILABLE_DOSES: 2 ** 63}, {ep.optimizer.UNAVAILABLE_SITE_IDS: 5}],
+    ids=str)
+def test_a_change_that_cannot_be_made(changes):
+    campaign = store()
+    with pytest.raises(ValueError) as reason:
+        optimize.simulate_campaign(campaign, changes, db=dbc.TEST_DB)
+    resp = post_simulate(campaign[cmqry.ID], changes)
+    assert refused(resp, BAD_REQUEST, str(reason.value))
+    assert in_database() == [[campaign], []]
+
+
+@pytest.mark.parametrize('body, status, message', [
+    ('[]', BAD_REQUEST, shared.NOT_AN_OBJECT),
+    ('{"radius_km": NaN}', BAD_REQUEST, shared.NOT_JSON),
+    ('x' * (shared.MAX_BODY_BYTES + 1), REQUEST_ENTITY_TOO_LARGE,
+     shared.TOO_BIG),
+], ids=['a list', 'NaN', 'too big'])
+def test_a_body_that_cannot_be_used(body, status, message):
+    campaign = store()
+    resp = TEST_CLIENT.post(path(campaign[cmqry.ID], ep.SIMULATE_EP),
+                            data=body, content_type='application/json')
+    assert refused(resp, status, message)
+    assert in_database() == [[campaign], []]
+
+
 def test_a_campaign_from_start_to_finish():
-    """Its results stay the same until it's deleted, and go with it."""
+    """
+    Its results stay the same until it's deleted. They go with it, and so
+    does its scenario.
+    """
     created = TEST_CLIENT.post(campaign_ep.CAMPAIGNS_EP, json=NEW)
     campaign_id = created.get_json()[cmqry.ID]
     results = post_optimize(campaign_id).get_json()
@@ -206,6 +267,7 @@ def test_a_campaign_from_start_to_finish():
         assert resp.status_code == OK
         assert resp.get_json()[cmqry.DEPLOYMENT_ID] == results[dpqry.ID]
         assert get_results(campaign_id).get_json() == results
+    assert post_simulate(campaign_id).status_code == CREATED
     assert TEST_CLIENT.delete(path(campaign_id)).status_code == NO_CONTENT
     assert refused(get_results(campaign_id), NOT_FOUND, ep.NO_CAMPAIGN)
     assert in_database() == [[], []]
@@ -218,3 +280,16 @@ def test_swagger_describes_the_results():
     assert optimizing['responses'][str(CREATED)]['schema'] == model
     reading = paths['/campaigns/{campaign_id}/deployment']['get']
     assert reading['responses'][str(OK)]['schema'] == model
+
+
+def test_swagger_describes_a_scenario():
+    """Every setting it can change, and none is needed."""
+    spec = TEST_CLIENT.get(SWAGGER_EP).get_json()
+    changes = spec['definitions'][ep.changes_model.name]
+    assert set(changes['properties']) == set(SIM_KEYS)
+    assert 'required' not in changes
+    simulating = spec['paths']['/campaigns/{campaign_id}/simulate']['post']
+    assert [param['schema'] for param in simulating['parameters']
+            if param['in'] == 'body'] == [
+                {'$ref': f'#/definitions/{ep.changes_model.name}'}]
+    assert str(CREATED) in simulating['responses']
