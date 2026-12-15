@@ -11,7 +11,8 @@ import csv
 import os
 
 import data.db_connect as dbc
-from counties.query import COUNTIES_COLLECTION, FIPS, NAME, STATE_FIPS
+from counties.query import (COUNTIES_COLLECTION, FIPS, NAME, POPULATION,
+                            STATE_FIPS)
 from geo.points import make_point
 
 CENSUS_COUNTIES = os.path.join(os.path.dirname(__file__), 'raw_data',
@@ -41,7 +42,7 @@ def _to_doc(row):
         FIPS: fips,
         NAME: row['COUNAME'],
         STATE_FIPS: row['STATEFP'],
-        'population': int(row['POPULATION']),
+        POPULATION: int(row['POPULATION']),
         dbc.LOCATION: make_point(row['LATITUDE'], row['LONGITUDE']),
     }
 

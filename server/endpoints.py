@@ -13,6 +13,7 @@ from flask_cors import CORS
 
 import areas.query as aqry
 import candidate_sites.query as csqry
+import counties.query as cqry
 import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
@@ -94,6 +95,20 @@ candidate_site_model = api.clone(
     'CandidateSite', new_candidate_site_model,
     {csqry.ID: fields.String(description="Site id")})
 
+county_model = api.model('County', {
+    cqry.FIPS: fields.String(description="County FIPS code"),
+    cqry.NAME: fields.String,
+    cqry.STATE_FIPS: fields.String(description="State FIPS code"),
+    cqry.POPULATION: fields.Integer(description="Residents, 2020 Census"),
+    dbc.LOCATION: fields.Nested(
+        point_model, description="Center of population"),
+})
+
+COUNTIES_RESP = 'Counties'
+counties_model = api.model('Counties', {
+    COUNTIES_RESP: fields.List(fields.Nested(county_model)),
+})
+
 # What the access package's reports hold
 area_access_model = api.model('AreaAccess', {
     'area_id': fields.String,
@@ -154,6 +169,10 @@ HELLO_EP = '/hello'
 HELLO_RESP = 'hello'
 STATES_EP = '/states'
 STATE_RESP = 'States:'
+STATE_CODE = 'code'
+STATE_CODE_DOC = 'Two-letter state code, e.g. NY'
+COUNTIES_EP = f'{STATES_EP}/<{STATE_CODE}>/counties'
+NO_STATE = 'No state has this code'
 SITES_EP = '/vaccination-sites'
 CANDIDATES_EP = '/candidate-sites'
 SITES_RESP = 'Sites'
@@ -290,6 +309,24 @@ class States(Resource):
         """
         states = sqry.get_states()
         return {STATE_RESP: states}
+
+
+@api.route(COUNTIES_EP)
+@api.doc(params={STATE_CODE: STATE_CODE_DOC})
+class Counties(Resource):
+    """
+    The counties in a state.
+    """
+    @api.response(HTTPStatus.OK, 'The counties', counties_model)
+    @api.response(HTTPStatus.NOT_FOUND, NO_STATE)
+    def get(self, code):
+        """
+        Returns every county in a state.
+        """
+        state = sqry.get_states().get(code)
+        if not state:
+            api.abort(HTTPStatus.NOT_FOUND, NO_STATE)
+        return {COUNTIES_RESP: cqry.get_counties(state[sqry.FIPS])}
 
 
 @api.route(SITES_EP)

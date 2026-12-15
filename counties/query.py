@@ -7,6 +7,7 @@ COUNTIES_COLLECTION = 'counties'
 FIPS = 'fips'
 NAME = 'name'
 STATE_FIPS = 'state_fips'
+POPULATION = 'population'
 
 # A site farther than this from its county is in the wrong place, such as
 # lat/lon swapped or a 0, 0 placeholder.

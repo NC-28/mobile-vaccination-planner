@@ -1,5 +1,6 @@
 """
-Tests for the area and access endpoints, on the real query code and MongoDB.
+Tests for the county, area and access endpoints, on the real query code and
+MongoDB.
 
 Each expected answer is worked out a different way from the endpoint's:
 plain distances to every site where it asks MongoDB, and MongoDB where it
@@ -20,6 +21,8 @@ import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import server.endpoints as ep
+import states.load as states_load
+import states.query as states_qry
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
 from geo.distance import distance_km
@@ -29,6 +32,7 @@ TEST_CLIENT = ep.app.test_client()
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 NOT_A_GEOID = '00000000000'  # no state has FIPS 00
 NOT_A_COUNTY = '00000'
+NOT_A_STATE = 'ZZ'
 NOT_AN_ID = 'not-an-id'
 DEMO_COUNTY = '36007'
 MAX_AREAS = 100  # bigger counties are slow to compare
@@ -39,6 +43,7 @@ METER = 0.001  # in km, what distances are rounded to
 @pytest.fixture(scope='module', autouse=True)
 def loaded_data():
     """The real data in the test database, dropped afterwards."""
+    states_load.load_states(db=dbc.TEST_DB)
     counties_load.load_counties(db=dbc.TEST_DB)
     vs_load.load_sites(db=dbc.TEST_DB)
     # areas go in backwards, so no test can pass just by the stored order
@@ -47,7 +52,8 @@ def loaded_data():
                     db=dbc.TEST_DB)
     dbc.create_geo_index(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
     yield
-    for collection in (counties_qry.COUNTIES_COLLECTION,
+    for collection in (states_qry.STATES_COLLECTION,
+                       counties_qry.COUNTIES_COLLECTION,
                        areas_qry.AREAS_COLLECTION, vsqry.SITES_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
 
@@ -123,6 +129,10 @@ def area_path(area_id, report):
     return ep.AREA_EP.replace(f'<{ep.AREA_ID}>', area_id) + report
 
 
+def counties_path(code):
+    return ep.COUNTIES_EP.replace(f'<{ep.STATE_CODE}>', code)
+
+
 def coverage_path(site_id):
     return f'{ep.CANDIDATES_EP}/{site_id}{ep.COVERAGE}'
 
@@ -139,6 +149,30 @@ def found(resp, model):
     report = resp.get_json()
     assert set(report) == set(model)
     return report
+
+
+def test_counties_of_every_state():
+    """Between them, the states give every county in the Census file."""
+    by_fips = itemgetter(counties_qry.FIPS)
+    expected = defaultdict(list)
+    for county in counties_load.read_counties():
+        del county[dbc.MONGO_ID]
+        expected[county[counties_qry.STATE_FIPS]].append(county)
+    for state in states_load.read_states():
+        resp = get(counties_path(state[states_qry.CODE]))
+        counties = found(resp, ep.counties_model)[ep.COUNTIES_RESP]
+        assert (sorted(counties, key=by_fips)
+                == sorted(expected.pop(state[states_qry.FIPS]), key=by_fips))
+        assert all(set(county) == set(ep.county_model) for county in counties)
+    assert not expected
+
+
+@pytest.mark.parametrize('code', [NOT_A_STATE, '36'])
+def test_counties_of_an_unknown_state(code):
+    """A code no state has, and a FIPS code in place of the letters."""
+    resp = get(counties_path(code))
+    assert resp.status_code == NOT_FOUND
+    assert resp.get_json() == {MESSAGE: ep.NO_STATE}
 
 
 @pytest.mark.parametrize('radius', [1, None, 10])
