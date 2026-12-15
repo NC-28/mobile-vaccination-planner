@@ -9,8 +9,8 @@ from flask_restx import Namespace, Resource, abort, fields
 import campaigns.form as cmform
 import campaigns.query as cmqry
 import examples.form_filler as ff
-from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, REOPEN, STATE_TABLE,
-                                 ConflictError)
+from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, OPTIMIZE, REOPEN,
+                                 STATE_TABLE, ConflictError)
 from server.shared import TOO_BIG, json_object
 
 CAMPAIGNS_EP = '/campaigns'
@@ -18,10 +18,12 @@ CAMPAIGN_ID = '/<campaign_id>'
 FORM_EP = f'{CAMPAIGNS_EP}/form'
 NO_CAMPAIGN = 'No campaign has this id'
 ACTIONS = 'actions'
-# Optimizing isn't one of these: its results have to be saved with it.
+# Optimizing isn't one of these: its results have to be saved with it, so it
+# has its own endpoint, at the same kind of path, in deployment_endpoints.py.
 PUBLIC_ACTIONS = (APPROVE, DEPLOY, REOPEN, ARCHIVE)
+ALL_ACTIONS = (OPTIMIZE, *PUBLIC_ACTIONS)
 ACTION = '/<action>'
-NO_ACTION = f"The action must be one of: {', '.join(PUBLIC_ACTIONS)}"
+NO_ACTION = f"The action must be one of: {', '.join(ALL_ACTIONS)}"
 
 ns = Namespace('campaigns', description='Campaigns and their status',
                path='/')
@@ -51,7 +53,7 @@ campaign_model = ns.clone('Campaign', new_campaign_model, {
     cmqry.DEPLOYMENT_ID: fields.String(
         description="Id of its current results, or null for a draft"),
     ACTIONS: fields.List(
-        fields.String(enum=PUBLIC_ACTIONS),
+        fields.String(enum=ALL_ACTIONS),
         description="Which of these the campaign allows now"),
 })
 
@@ -90,12 +92,12 @@ def get_campaign(campaign_id):
 
 def as_shown(campaign):
     """
-    A campaign with which of PUBLIC_ACTIONS it allows now, so the frontend
-    can offer them without knowing the lifecycle's rules.
+    A campaign with which of ALL_ACTIONS it allows now, so the frontend can
+    offer them without knowing the lifecycle's rules.
     """
     # none for an unknown status, so one bad campaign can't break the list
     allowed = STATE_TABLE.get(campaign.get(cmqry.STATUS), {})
-    return {**campaign, ACTIONS: [action for action in PUBLIC_ACTIONS
+    return {**campaign, ACTIONS: [action for action in ALL_ACTIONS
                                   if action in allowed]}
 
 

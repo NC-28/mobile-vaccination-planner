@@ -88,7 +88,7 @@ def store(status=lc.DRAFT):
 def as_shown(campaign):
     """A campaign as the API should show it: with what it allows now."""
     return {**campaign, ep.ACTIONS: [
-        action for action in ep.PUBLIC_ACTIONS
+        action for action in ep.ALL_ACTIONS
         if action in lc.STATE_TABLE[campaign[cmqry.STATUS]]]}
 
 
@@ -177,11 +177,16 @@ def test_every_action_in_every_state(status, action):
                              campaign[cmqry.ID]: campaign}
 
 
-@pytest.mark.parametrize('action', [lc.OPTIMIZE, 'explode'])
-def test_not_an_action(action):
-    """Optimizing needs its results saved too, so it isn't one of these."""
+def test_every_action_there_is():
+    """Optimizing has its own endpoint, which test_deployments.py tests."""
+    assert set(ep.ALL_ACTIONS) == {
+        action for row in lc.STATE_TABLE.values() for action in row}
+    assert set(ep.PUBLIC_ACTIONS) == set(ep.ALL_ACTIONS) - {lc.OPTIMIZE}
+
+
+def test_not_an_action():
     campaign = store()
-    resp = TEST_CLIENT.post(path(campaign, action))
+    resp = TEST_CLIENT.post(path(campaign, 'explode'))
     assert resp.status_code == NOT_FOUND
     assert resp.get_json() == {MESSAGE: ep.NO_ACTION}
     assert in_database() == {campaign[cmqry.ID]: campaign}

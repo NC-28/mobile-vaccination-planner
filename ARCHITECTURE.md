@@ -94,7 +94,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
 | `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
 | `mobile_units` | name, dose_capacity, active, operating window | No | The vehicles and teams that run clinics |
-| `deployments` | campaign_id, selected_sites with the doses for each, metrics, the settings they came from, routes, is_scenario | No | Saved optimizer and routing results |
+| `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, routes, is_scenario | No | Saved optimizer and routing results |
 
 ## Core analysis and optimization flow
 
@@ -175,7 +175,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/candidate-sites/<id>/coverage` | The underserved population a candidate site would reach |
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
-| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these it allows now, as `actions` |
+| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions` |
 | POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units or sites |
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |

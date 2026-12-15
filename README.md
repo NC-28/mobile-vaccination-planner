@@ -21,9 +21,9 @@ The project is still being built.
 | Sites: list, add, update and delete | Working in the API |
 | Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API |
 | Campaigns: create, edit, delete, and move through their lifecycle | Working in the API |
-| Choosing sites and splitting doses | Written and tested; not in the API yet |
+| Choosing sites and splitting doses, with saved results | Working in the API |
 | Routing: assigning sites to mobile units, visit order | First version; not in the API yet |
-| Saved results and mobile units | Not built yet |
+| Mobile units | Not built yet |
 | Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
 
@@ -69,7 +69,8 @@ The API runs at http://127.0.0.1:8000, and that page has interactive
 documentation for every endpoint.
 
 `make load_data` replaces the states, counties, areas and sites already in the
-database, including any sites you added. It leaves campaigns alone.
+database, including any sites you added. It leaves campaigns and their results
+alone.
 
 ### Frontend
 
@@ -111,6 +112,8 @@ It replaces the sites there too. Never commit `.env`.
 | `/campaigns` | GET, POST | List or create campaigns |
 | `/campaigns/<id>` | GET, PUT, DELETE | Get, edit or delete one |
 | `/campaigns/<id>/<action>` | POST | `approve`, `deploy`, `reopen` or `archive` one |
+| `/campaigns/<id>/optimize` | POST | Choose its sites and the doses for each |
+| `/campaigns/<id>/deployment` | GET | Get those results again |
 | `/campaigns/form` | GET | Describe the form for a new campaign |
 | `/states` | GET | List the states |
 | `/states/<code>/counties` | GET | List a state's counties |
@@ -137,14 +140,27 @@ A campaign holds the limits to plan within:
 curl -X POST http://127.0.0.1:8000/campaigns \
   -H 'Content-Type: application/json' \
   -d '{"name": "Broome flu clinics", "county_fips": "36007",
-       "available_doses": 1000, "mobile_units": 3, "max_sites": 3,
+       "available_doses": 1500, "mobile_units": 3, "max_sites": 6,
        "radius_km": 5, "objective": "max_coverage"}'
 ```
 
-It starts as a Draft, then goes through Optimized, Approved, Deployed and
-Archived. Changing its settings makes it a Draft again, and once it's Deployed
-or Archived it can't be edited. Each campaign lists the `actions` it allows now.
-Optimizing isn't in the API yet, so for now a new campaign can only be archived.
+Optimize it, with the `id` you get back, to choose the sites. The mobile units
+share them, so how many are chosen depends on `max_sites` and the doses, not on
+the number of units.
+
+```bash
+curl -X POST http://127.0.0.1:8000/campaigns/<id>/optimize
+```
+
+The results list the chosen sites, with the doses for each, and the share of
+people with access before and after. They are saved, so
+`/campaigns/<id>/deployment` returns them again. They keep each site's name,
+address and location, in case the site is deleted later.
+
+A campaign starts as a Draft, then goes through Optimized, Approved, Deployed
+and Archived, and lists the `actions` it allows now. Changing its settings makes
+it a Draft again, with no results. Once it's Deployed or Archived it can't be
+edited. Deleting it deletes its results.
 
 ## Tests
 
@@ -173,6 +189,7 @@ the files git already tracks and pushes to `master`.
 | --- | --- |
 | `server/` | The Flask API: `endpoints.py` creates the app, and each `*_endpoints.py` file has one group of endpoints |
 | `campaigns/` | Campaigns: their checks, storage, lifecycle and form |
+| `deployments/` | Running the optimizer on campaigns, and the results it saves |
 | `access/` | Access analysis, choosing sites and splitting doses |
 | `routing/` | Assigning sites to mobile units, and visit order |
 | `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |

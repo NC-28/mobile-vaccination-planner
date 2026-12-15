@@ -9,6 +9,7 @@ from flask_cors import CORS
 
 from server.area_endpoints import ns as areas_ns
 from server.campaign_endpoints import ns as campaigns_ns
+from server.deployment_endpoints import ns as deployments_ns
 from server.shared import MAX_BODY_BYTES
 from server.site_endpoints import ns as sites_ns
 
@@ -21,6 +22,7 @@ api = Api(app)
 api.add_namespace(sites_ns)
 api.add_namespace(areas_ns)
 api.add_namespace(campaigns_ns)
+api.add_namespace(deployments_ns)
 
 mobile_unit_model = api.model('MobileUnit', {
     'name': fields.String(
