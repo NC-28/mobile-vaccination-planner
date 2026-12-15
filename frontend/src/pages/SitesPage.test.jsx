@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { SITES_KEY } from '../api/client.js'
+import { COUNTY_ARG, SITES_KEY } from '../api/client.js'
 import { ADD_BUTTON, LABELS } from '../components/AddSiteForm.jsx'
 import { ACTIVE } from '../components/SitesTable.jsx'
 import mockSites from '../data/mockSites.js'
@@ -46,7 +46,7 @@ test('asks the backend for the default county', async () => {
   const fetchMock = mockSitesFetch()
   render(<SitesPage />)
   await screen.findByText(mockSites[0].name)
-  expect(fetchMock.mock.calls[0][0]).toContain(`county=${DEFAULT_COUNTY}`)
+  expect(fetchMock.mock.calls[0][0]).toContain(`${COUNTY_ARG}=${DEFAULT_COUNTY}`)
 })
 
 test('shows an error when the sites cannot be loaded', async () => {

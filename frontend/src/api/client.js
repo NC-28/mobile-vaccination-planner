@@ -1,5 +1,13 @@
-// backend url, set VITE_API_URL to point somewhere else
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// backend url, set in .env.development (online) or .env.localapi (local)
+export const API_URL = import.meta.env.VITE_API_URL
+// just the server name, like summant.pythonanywhere.com
+export const API_HOST = new URL(API_URL).host
+
+// paths and query arg match server/endpoints.py
+export const HELLO_PATH = '/hello'
+export const STATES_PATH = '/states'
+export const SITES_PATH = '/vaccination-sites'
+export const COUNTY_ARG = 'county'
 
 // key the sites list comes under, SITES_RESP in endpoints.py
 export const SITES_KEY = 'Sites'
@@ -14,15 +22,15 @@ export async function getJson(path) {
 }
 
 export function getHello() {
-  return getJson('/hello')
+  return getJson(HELLO_PATH)
 }
 
 export function getStates() {
-  return getJson('/states')
+  return getJson(STATES_PATH)
 }
 
 // sites in one county, county is a 5 digit fips code like 36061
 export async function getSites(county) {
-  const data = await getJson(`/vaccination-sites?county=${county}`)
+  const data = await getJson(`${SITES_PATH}?${COUNTY_ARG}=${county}`)
   return data[SITES_KEY]
 }
