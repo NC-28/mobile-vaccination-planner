@@ -1,17 +1,24 @@
 """
-The endpoints that list, create, get, edit and delete campaigns.
+The endpoints that list, create, get, edit and delete campaigns, and move
+them through their lifecycle.
 """
 from http import HTTPStatus
 
 from flask_restx import Namespace, Resource, abort, fields
 
 import campaigns.query as cmqry
-from campaigns.lifecycle import STATE_TABLE, ConflictError
+from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, REOPEN, STATE_TABLE,
+                                 ConflictError)
 from server.shared import TOO_BIG, json_object
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
 NO_CAMPAIGN = 'No campaign has this id'
+ACTIONS = 'actions'
+# Optimizing isn't one of these: its results have to be saved with it.
+PUBLIC_ACTIONS = (APPROVE, DEPLOY, REOPEN, ARCHIVE)
+ACTION = '/<action>'
+NO_ACTION = f"The action must be one of: {', '.join(PUBLIC_ACTIONS)}"
 
 ns = Namespace('campaigns', description='Campaigns and their status',
                path='/')
@@ -38,6 +45,9 @@ campaign_model = ns.clone('Campaign', new_campaign_model, {
     cmqry.ID: fields.String(description="Campaign id"),
     cmqry.STATUS: fields.String(
         enum=list(STATE_TABLE), description="Set by the server"),
+    ACTIONS: fields.List(
+        fields.String(enum=PUBLIC_ACTIONS),
+        description="Which of these the campaign allows now"),
 })
 
 CAMPAIGNS_RESP = 'Campaigns'
@@ -51,6 +61,17 @@ def get_campaign(campaign_id):
     if not campaign:
         abort(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
     return campaign
+
+
+def as_shown(campaign):
+    """
+    A campaign with which of PUBLIC_ACTIONS it allows now, so the frontend
+    can offer them without knowing the lifecycle's rules.
+    """
+    # none for an unknown status, so one bad campaign can't break the list
+    allowed = STATE_TABLE.get(campaign.get(cmqry.STATUS), {})
+    return {**campaign, ACTIONS: [action for action in PUBLIC_ACTIONS
+                                  if action in allowed]}
 
 
 def try_change(change, *args):
@@ -76,7 +97,8 @@ class Campaigns(Resource):
         """
         Returns every campaign.
         """
-        return {CAMPAIGNS_RESP: cmqry.get_campaigns()}
+        return {CAMPAIGNS_RESP: [as_shown(campaign)
+                                 for campaign in cmqry.get_campaigns()]}
 
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.CREATED, 'The new campaign', campaign_model)
@@ -87,7 +109,7 @@ class Campaigns(Resource):
         Creates a campaign, as a draft, and returns it with its id.
         """
         campaign_id = try_change(cmqry.add_campaign, json_object())
-        return get_campaign(campaign_id), HTTPStatus.CREATED
+        return as_shown(get_campaign(campaign_id)), HTTPStatus.CREATED
 
 
 @ns.route(CAMPAIGNS_EP + CAMPAIGN_ID)
@@ -101,7 +123,7 @@ class Campaign(Resource):
         """
         Returns one campaign.
         """
-        return get_campaign(campaign_id)
+        return as_shown(get_campaign(campaign_id))
 
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.OK, 'The edited campaign', campaign_model)
@@ -115,7 +137,7 @@ class Campaign(Resource):
         """
         changes = json_object()
         campaign = get_campaign(campaign_id)
-        return try_change(cmqry.update_campaign, campaign, changes)
+        return as_shown(try_change(cmqry.update_campaign, campaign, changes))
 
     @ns.response(HTTPStatus.NO_CONTENT, 'Deleted')
     def delete(self, campaign_id):
@@ -125,3 +147,24 @@ class Campaign(Resource):
         if not cmqry.delete_campaign(campaign_id):
             abort(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
         return '', HTTPStatus.NO_CONTENT
+
+
+@ns.route(CAMPAIGNS_EP + CAMPAIGN_ID + ACTION)
+@ns.doc(params={'action': {'description': 'What to do with the campaign',
+                           'enum': list(PUBLIC_ACTIONS)}})
+class CampaignAction(Resource):
+    """
+    Moves a campaign through its lifecycle.
+    """
+    @ns.response(HTTPStatus.OK, 'The campaign, with its new status',
+                 campaign_model)
+    @ns.response(HTTPStatus.NOT_FOUND, f'{NO_CAMPAIGN}, or {NO_ACTION}')
+    @ns.response(HTTPStatus.CONFLICT, "Why it can't be done right now")
+    def post(self, campaign_id, action):
+        """
+        Approves, deploys, reopens or archives a campaign.
+        """
+        if action not in PUBLIC_ACTIONS:
+            abort(HTTPStatus.NOT_FOUND, NO_ACTION)
+        campaign = get_campaign(campaign_id)
+        return as_shown(try_change(cmqry.apply_action, campaign, action))

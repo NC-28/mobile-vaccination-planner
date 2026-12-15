@@ -136,7 +136,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Renaming one keeps its status. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as it was read, so a change someone else makes in between isn't overwritten. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. Renaming one keeps its status. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. The API can't tell yet whether the person was looking at an older version of the campaign. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 
@@ -175,6 +175,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/candidate-sites/<id>/coverage` | The underserved population a candidate site would reach |
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
+| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these it allows now, as `actions` |
 | POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units or sites |
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |

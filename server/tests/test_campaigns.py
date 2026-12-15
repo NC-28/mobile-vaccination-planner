@@ -60,7 +60,7 @@ def no_campaigns(endpoints_use_test_db):
 
 
 def in_database():
-    """Every stored campaign as the API should show it, keyed by id."""
+    """Every stored campaign with its id, keyed by it."""
     campaigns = {}
     for doc in dbc.read(cmqry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB,
                         no_id=False):
@@ -77,8 +77,16 @@ def store(status=lc.DRAFT):
     return {**doc, cmqry.ID: str(campaign_id)}
 
 
-def path(campaign):
-    return f'{ep.CAMPAIGNS_EP}/{campaign[cmqry.ID]}'
+def as_shown(campaign):
+    """A campaign as the API should show it: with what it allows now."""
+    return {**campaign, ep.ACTIONS: [
+        action for action in ep.PUBLIC_ACTIONS
+        if action in lc.STATE_TABLE[campaign[cmqry.STATUS]]]}
+
+
+def path(campaign, action=None):
+    campaign_path = f'{ep.CAMPAIGNS_EP}/{campaign[cmqry.ID]}'
+    return f'{campaign_path}/{action}' if action else campaign_path
 
 
 def reason(error, function, *args):
@@ -94,7 +102,17 @@ def test_list_campaigns():
     assert resp.get_json() == {ep.CAMPAIGNS_RESP: []}
     stored = [store(status) for status in lc.STATE_TABLE]
     resp = TEST_CLIENT.get(ep.CAMPAIGNS_EP)
-    assert resp.get_json() == {ep.CAMPAIGNS_RESP: stored}
+    assert resp.get_json() == {
+        ep.CAMPAIGNS_RESP: [as_shown(campaign) for campaign in stored]}
+
+
+def test_one_bad_status_does_not_hide_the_other_campaigns():
+    """The API never stores one, but someone could by hand."""
+    good, bad = store(), store('draft')
+    resp = TEST_CLIENT.get(ep.CAMPAIGNS_EP)
+    assert resp.status_code == OK
+    assert resp.get_json() == {
+        ep.CAMPAIGNS_RESP: [as_shown(good), {**bad, ep.ACTIONS: []}]}
 
 
 def test_get_a_campaign():
@@ -102,15 +120,15 @@ def test_get_a_campaign():
     campaign = store(lc.APPROVED)
     resp = TEST_CLIENT.get(path(campaign))
     assert resp.status_code == OK
-    assert resp.get_json() == campaign
+    assert resp.get_json() == as_shown(campaign)
 
 
 def test_create_a_campaign():
     resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=NEW)
     assert resp.status_code == CREATED
-    created = resp.get_json()
-    campaign_id = created[cmqry.ID]
-    assert created == {**NEW, cmqry.STATUS: lc.DRAFT, cmqry.ID: campaign_id}
+    campaign_id = resp.get_json()[cmqry.ID]
+    created = {**NEW, cmqry.STATUS: lc.DRAFT, cmqry.ID: campaign_id}
+    assert resp.get_json() == as_shown(created)
     assert in_database() == {campaign_id: created}
 
 
@@ -120,9 +138,43 @@ def test_edit_a_campaign():
     resp = TEST_CLIENT.put(path(campaign), json=MORE_DOSES)
     assert resp.status_code == OK
     edited = {**campaign, **MORE_DOSES, cmqry.STATUS: lc.DRAFT}
-    assert resp.get_json() == edited
+    assert resp.get_json() == as_shown(edited)
     assert in_database() == {other[cmqry.ID]: other,
                              campaign[cmqry.ID]: edited}
+
+
+@pytest.mark.parametrize('action', ep.PUBLIC_ACTIONS)
+@pytest.mark.parametrize('status', lc.STATE_TABLE)
+def test_every_action_in_every_state(status, action):
+    """
+    Each is saved or refused, as the campaign says beforehand.
+    campaigns/tests compares the state table with ARCHITECTURE.md.
+    """
+    other, campaign = store(status), store(status)
+    listed = TEST_CLIENT.get(path(campaign)).get_json()[ep.ACTIONS]
+    resp = TEST_CLIENT.post(path(campaign, action))
+    if action in lc.STATE_TABLE[status]:
+        assert action in listed
+        assert resp.status_code == OK
+        campaign[cmqry.STATUS] = lc.STATE_TABLE[status][action]
+        assert resp.get_json() == as_shown(campaign)
+    else:
+        assert action not in listed
+        assert resp.status_code == CONFLICT
+        assert resp.get_json() == {MESSAGE: reason(
+            lc.ConflictError, cmqry.apply_action, campaign, action)}
+    assert in_database() == {other[cmqry.ID]: other,
+                             campaign[cmqry.ID]: campaign}
+
+
+@pytest.mark.parametrize('action', [lc.OPTIMIZE, 'explode'])
+def test_not_an_action(action):
+    """Optimizing needs its results saved too, so it isn't one of these."""
+    campaign = store()
+    resp = TEST_CLIENT.post(path(campaign, action))
+    assert resp.status_code == NOT_FOUND
+    assert resp.get_json() == {MESSAGE: ep.NO_ACTION}
+    assert in_database() == {campaign[cmqry.ID]: campaign}
 
 
 @pytest.mark.parametrize('status', lc.STATE_TABLE)
@@ -141,14 +193,17 @@ def test_an_id_with_no_campaign(campaign_id):
     missing = path({cmqry.ID: campaign_id})
     for resp in (TEST_CLIENT.get(missing),
                  TEST_CLIENT.put(missing, json=MORE_DOSES),
-                 TEST_CLIENT.delete(missing)):
+                 TEST_CLIENT.delete(missing),
+                 *(TEST_CLIENT.post(path({cmqry.ID: campaign_id}, action))
+                   for action in ep.PUBLIC_ACTIONS)):
         assert resp.status_code == NOT_FOUND
         assert resp.get_json() == {MESSAGE: ep.NO_CAMPAIGN}
     assert in_database() == {stored[cmqry.ID]: stored}
 
 
 @pytest.mark.parametrize('change', [
-    INVALID, {cmqry.STATUS: lc.APPROVED}, {cmqry.ID: NOT_AN_ID}], ids=str)
+    INVALID, {cmqry.STATUS: lc.APPROVED}, {cmqry.ID: NOT_AN_ID},
+    {ep.ACTIONS: []}], ids=str)
 def test_an_invalid_campaign(change):
     """Also one that sets what only the server does."""
     campaign = store()
@@ -189,7 +244,11 @@ def test_a_campaign_that_cannot_be_edited(status):
     assert in_database() == {campaign[cmqry.ID]: campaign}
 
 
-def test_someone_else_saves_first(monkeypatch):
+@pytest.mark.parametrize('send', [
+    lambda campaign: TEST_CLIENT.put(path(campaign), json=MORE_DOSES),
+    lambda campaign: TEST_CLIENT.post(path(campaign, lc.ARCHIVE)),
+], ids=['edit', 'action'])
+def test_someone_else_saves_first(monkeypatch, send):
     """Their edit lands after this one reads the campaign, and is kept."""
     campaign = store()
     theirs = {cmqry.MAX_SITES: NEW[cmqry.MAX_SITES] + 1}
@@ -201,7 +260,7 @@ def test_someone_else_saves_first(monkeypatch):
                    theirs, db=dbc.TEST_DB)
         return as_read
     monkeypatch.setattr(cmqry, 'get_campaign', read_before_their_edit)
-    resp = TEST_CLIENT.put(path(campaign), json=MORE_DOSES)
+    resp = send(campaign)
     assert resp.status_code == CONFLICT
     assert resp.get_json() == {MESSAGE: cmqry.CHANGED}
     assert in_database() == {campaign[cmqry.ID]: {**campaign, **theirs}}
@@ -210,9 +269,13 @@ def test_someone_else_saves_first(monkeypatch):
 def test_swagger_describes_a_campaign():
     resp = TEST_CLIENT.get(SWAGGER_EP)
     assert resp.status_code == OK
-    models = resp.get_json()['definitions']
+    spec = resp.get_json()
+    models = spec['definitions']
     given = models[ep.new_campaign_model.name]
     assert set(given['properties']) == set(cmqry.FIELDS)
     assert set(given['required']) == set(cmqry.FIELDS)
     shown = models[ep.campaign_model.name]
-    assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS}
+    assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS,
+                                        ep.ACTIONS}
+    action = spec['paths']['/campaigns/{campaign_id}/{action}']['parameters']
+    assert list(ep.PUBLIC_ACTIONS) in [param.get('enum') for param in action]
