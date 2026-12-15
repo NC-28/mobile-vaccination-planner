@@ -7,7 +7,8 @@ from geo.distance import MAX_DISTANCE_KM
 
 
 def good(**changes):
-    args = {"radius_km": 5, "max_sites": 2, "available_doses": 1000}
+    args = {"radius_km": 5, "max_sites": 2, "available_doses": 1000,
+            "mobile_units": 1}
     args.update(changes)
     return args
 
@@ -49,9 +50,16 @@ def test_negative_doses_raises():
         check_valid_campaign(**good(available_doses=-5))
 
 
+@pytest.mark.parametrize("mobile_units", [-1, 1.5, True, "1", None])
+def test_units_that_are_not_a_count_raise(mobile_units):
+    with pytest.raises(OptimizationError, match="mobile_units"):
+        check_valid_campaign(**good(mobile_units=mobile_units))
+
+
 @pytest.mark.parametrize("field, value", [
     ("max_sites", 0),
     ("available_doses", 0),
+    ("mobile_units", 0),
 ])
 def test_zero_is_allowed(field, value):
     assert check_valid_campaign(**good(**{field: value})) is True

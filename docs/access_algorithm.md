@@ -26,12 +26,15 @@ Worked example from the test fixtures (16,000 people, 7 areas):
 - Only active providers count.
 - A site counts a whole area as covered, even if the doses only partly
   cover it.
+- The mobile units share the picked sites, so their number doesn't limit
+  how many are picked. With no units, none are.
 
 ## Known limits
 
 - The greedy pick is not guaranteed to be the best possible answer.
-- Site selection ignores capacity. A high-gain site with a tiny capacity
-  still uses up one of the `max_sites` slots.
+- Site selection ignores capacity, except that a site with none is left
+  out. A high-gain site with a tiny capacity still uses up one of the
+  `max_sites` slots.
 - The coverage matrix cache ignores population, because population does
   not change which areas a site can reach.
 

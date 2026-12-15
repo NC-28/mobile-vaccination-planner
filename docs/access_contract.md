@@ -5,7 +5,8 @@ All locations are GeoJSON points: {"type": "Point", "coordinates": [lon, lat]}
 area:      {id, population, location}
 provider:  {id, active, location}
 candidate: {id, capacity, location}
-campaign:  {id, radius_km, max_sites, available_doses, unavailable_site_ids?}
+campaign:  {id, radius_km, max_sites, available_doses, mobile_units,
+            unavailable_site_ids?}
 
 optimize(...) returns:
 {
@@ -16,12 +17,15 @@ optimize(...) returns:
 }
 
 Notes: Mongo's _id is converted to a string "id" before calling these
-functions. For the MVP, set max_sites to the number of mobile units.
+functions. The mobile units share the picked sites, so max_sites alone limits
+how many are picked; but with no units, none are. A candidate with a capacity
+of 0 is never picked.
 
 simulate(campaign, areas, providers, candidates, changes) returns the same
-shape as optimize(...). `changes` can hold available_doses, max_sites,
-radius_km and unavailable_site_ids. Any other key is ignored.
+shape as optimize(...). `changes` can hold available_doses, mobile_units,
+max_sites, radius_km and unavailable_site_ids. Any other key is ignored.
 
 Errors: optimize raises OptimizationError (a ValueError, so the API should
 answer 400) when radius_km is not a number above 0 and up to 20037 (halfway
-round the Earth), or max_sites or available_doses is not a whole number >= 0.
+round the Earth), or max_sites, available_doses or mobile_units is not a whole
+number >= 0.

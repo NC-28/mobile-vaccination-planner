@@ -49,4 +49,4 @@ def candidates():
 @pytest.fixture
 def campaign():
     return {"id": "camp1", "radius_km": 5, "max_sites": 2,
-            "available_doses": 10000}
+            "available_doses": 10000, "mobile_units": 1}

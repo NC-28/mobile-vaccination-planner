@@ -22,14 +22,15 @@ def is_whole(val):
     return isinstance(val, int) and not isinstance(val, bool)
 
 
-def check_valid_campaign(radius_km, max_sites, available_doses):
+def check_valid_campaign(radius_km, max_sites, available_doses, mobile_units):
     """Raise OptimizationError if the campaign settings are bad."""
     if not is_number(radius_km) or not 0 < radius_km <= MAX_DISTANCE_KM:
         raise OptimizationError("radius_km must be a number above 0, up to "
                                 f"{MAX_DISTANCE_KM:.0f}.")
-    if not is_whole(max_sites) or max_sites < 0:
-        raise OptimizationError("max_sites must be a whole number >= 0.")
-    if not is_whole(available_doses) or available_doses < 0:
-        raise OptimizationError(
-            "available_doses must be a whole number >= 0.")
+    for name, count in (("max_sites", max_sites),
+                        ("available_doses", available_doses),
+                        ("mobile_units", mobile_units)):
+        if not is_whole(count) or count < 0:
+            raise OptimizationError(
+                f"{name} must be a whole number >= 0: {count!r}")
     return True

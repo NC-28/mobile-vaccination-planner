@@ -18,6 +18,12 @@ def test_unavailable_site(campaign, areas, providers, candidates):
     assert result["metrics"]["post_coverage_pct"] == 81.25
 
 
+def test_no_units(campaign, areas, providers, candidates):
+    result = simulate(campaign, areas, providers, candidates,
+                      {"mobile_units": 0})
+    assert result["selected_sites"] == []
+
+
 def test_inputs_are_not_modified(campaign, areas, providers, candidates):
     before = copy.deepcopy((campaign, areas, providers, candidates))
     simulate(campaign, areas, providers, candidates, {"max_sites": 1})

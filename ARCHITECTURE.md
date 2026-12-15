@@ -101,7 +101,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 1. **Baseline access.** For each population area, look for an existing vaccination site within the campaign's service radius. An area with none is marked underserved. Each area is measured from its center of population, and covered areas are tracked by ID.
 2. **Candidate coverage matrix.** For each candidate site, work out which underserved areas fall within the service radius. The result is cached because optimization and every simulation reuse it.
 3. **Unique-coverage scoring.** Score each candidate by how many still-uncovered people it would reach. Pick the best one, mark its areas covered, and score the rest again. Re-scoring after each pick is what stops overlapping sites from counting the same people twice.
-4. **Constraints.** Stop when the maximum number of sites is reached, the units run out, or the doses run out. Each site's doses are capped by its capacity and by the population it can reach.
+4. **Constraints.** Stop when the maximum number of sites is reached or the doses run out. The mobile units share the chosen sites, so their number doesn't limit how many are chosen, but with no units none are. Each site's doses are capped by its capacity and by the population it can reach.
 5. **Deployment metrics.** Record coverage before and after, how many more people now have access, the doses at each site, and each site's impact.
 6. **Operations layer.** Assign the chosen sites to mobile units, order the visits, enforce operating and site windows, and rerun when the constraints change.
 

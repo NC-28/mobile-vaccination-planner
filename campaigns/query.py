@@ -8,7 +8,7 @@ isn't overwritten.
 """
 import areas.query as areas_qry
 import data.db_connect as dbc
-from access.validation import check_valid_campaign, is_whole
+from access.validation import check_valid_campaign
 from campaigns.lifecycle import (DRAFT, ConflictError, next_status,
                                  status_after_edit)
 from data.checks import check_fields
@@ -35,7 +35,6 @@ OBJECTIVES = (MAX_COVERAGE,)
 
 # Why a campaign is rejected
 BLANK = "can't be blank"
-NOT_A_COUNT = 'must be a whole number of at least 0'
 NOT_AN_OBJECTIVE = f'must be one of {OBJECTIVES}'
 NO_AREAS = 'is not a county with areas loaded'
 CHANGED = 'Someone changed or deleted this campaign after it was read'
@@ -123,11 +122,8 @@ def _check(campaign, db):
     if campaign[OBJECTIVE] not in OBJECTIVES:
         raise ValueError(f'{OBJECTIVE} {NOT_AN_OBJECTIVE}: '
                          f'{campaign[OBJECTIVE]!r}')
-    units = campaign[MOBILE_UNITS]
-    if not is_whole(units) or units < 0:
-        raise ValueError(f'{MOBILE_UNITS} {NOT_A_COUNT}: {units!r}')
     check_valid_campaign(campaign[RADIUS_KM], campaign[MAX_SITES],
-                         campaign[AVAILABLE_DOSES])
+                         campaign[AVAILABLE_DOSES], campaign[MOBILE_UNITS])
     # the optimizer needs the county's areas
     county = {areas_qry.COUNTY_FIPS: campaign[COUNTY_FIPS]}
     if not dbc.read_one(areas_qry.AREAS_COLLECTION, county, db=db):

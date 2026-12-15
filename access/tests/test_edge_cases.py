@@ -18,6 +18,15 @@ def test_everyone_already_served(campaign, areas, providers, candidates):
     assert result["metrics"]["baseline_coverage_pct"] == 100.0
 
 
+def test_no_units_means_no_sites(campaign, areas, providers, candidates):
+    campaign["mobile_units"] = 0
+    result = optimize(campaign, areas, providers, candidates)
+    assert result["selected_sites"] == []
+    m = result["metrics"]
+    assert m["post_coverage_pct"] == m["baseline_coverage_pct"]
+    assert m["doses_unused"] == campaign["available_doses"]
+
+
 def test_zero_doses(campaign, areas, providers, candidates):
     campaign["available_doses"] = 0
     result = optimize(campaign, areas, providers, candidates)
@@ -31,9 +40,11 @@ def test_max_sites_larger_than_candidates(campaign, areas, providers,
     assert [s["site_id"] for s in sites] == ["c1", "c3", "c2"]
 
 
-def test_missing_field_raises(campaign, areas, providers, candidates):
-    del campaign["radius_km"]
-    with pytest.raises(OptimizationError):
+@pytest.mark.parametrize("field", [
+    "radius_km", "max_sites", "available_doses", "mobile_units"])
+def test_missing_field_raises(campaign, areas, providers, candidates, field):
+    del campaign[field]
+    with pytest.raises(OptimizationError, match=field):
         optimize(campaign, areas, providers, candidates)
 
 

@@ -2,6 +2,8 @@ from access.baseline import baseline_coverage, underserved_areas
 from access.coverage import cached_coverage_matrix
 from access.validation import check_valid_campaign
 
+UNAVAILABLE_SITE_IDS = "unavailable_site_ids"
+
 
 def marginal_gain(reach_ids, covered_ids, pop_by_area):
     """Population newly reached: reach minus what is already covered."""
@@ -64,14 +66,18 @@ def optimize(campaign, areas, providers, candidates):
     """Pick sites and doses for a campaign and report the impact."""
     radius = campaign.get("radius_km")
     doses = campaign.get("available_doses")
-    check_valid_campaign(radius, campaign.get("max_sites"), doses)
+    units = campaign.get("mobile_units")
+    check_valid_campaign(radius, campaign.get("max_sites"), doses, units)
     under = underserved_areas(areas, providers, radius)
     matrix = cached_coverage_matrix(candidates, under, radius)
-    blocked = set(campaign.get("unavailable_site_ids", []))
-    matrix = {cid: ids for cid, ids in matrix.items() if cid not in blocked}
-    pop = {a["id"]: a["population"] for a in under}
-    picks = select_sites(matrix, pop, campaign["max_sites"])
     caps = {c["id"]: c["capacity"] for c in candidates}
+    blocked = set(campaign.get(UNAVAILABLE_SITE_IDS, []))
+    # a site with no capacity would use up one of max_sites for nothing
+    matrix = {cid: ids for cid, ids in matrix.items()
+              if cid not in blocked and caps[cid]}
+    pop = {a["id"]: a["population"] for a in under}
+    # the units share the sites, so their number only matters if it's 0
+    picks = select_sites(matrix, pop, campaign["max_sites"] if units else 0)
     allocated, left = allocate_doses(picks, doses, caps)
     baseline = baseline_coverage(areas, providers, radius)
     return {
@@ -81,8 +87,8 @@ def optimize(campaign, areas, providers, candidates):
     }
 
 
-SIM_KEYS = ("available_doses", "max_sites", "radius_km",
-            "unavailable_site_ids")
+SIM_KEYS = ("available_doses", "mobile_units", "max_sites", "radius_km",
+            UNAVAILABLE_SITE_IDS)
 
 
 def simulate(campaign, areas, providers, candidates, changes):
