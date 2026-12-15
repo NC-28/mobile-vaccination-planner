@@ -17,8 +17,9 @@ from data.checks import END, START, WEEK
 from deployments.optimize import optimize_campaign, simulate_campaign
 from routing.schedule import VISIT_DAY, VISIT_WEEK
 from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
-                                       get_campaign, new_campaign_model,
-                                       try_change)
+                                       VERSION, VERSION_DOC, get_campaign,
+                                       get_campaign_to_change,
+                                       new_campaign_model, try_change)
 from server.mobile_unit_endpoints import unit_model
 from server.shared import TOO_BIG, json_object
 from server.site_endpoints import point_model
@@ -133,6 +134,7 @@ class CampaignOptimize(Resource):
     """
     Runs the optimizer on a campaign.
     """
+    @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.CREATED, 'The results', deployment_model)
     @ns.response(HTTPStatus.BAD_REQUEST, "Why its settings can't be used")
     @ns.response(HTTPStatus.CONFLICT, "Why it can't be done right now")
@@ -140,7 +142,7 @@ class CampaignOptimize(Resource):
         """
         Chooses a campaign's sites and doses, and marks it Optimized.
         """
-        campaign = get_campaign(campaign_id)
+        campaign = get_campaign_to_change(campaign_id)
         return try_change(optimize_campaign, campaign), HTTPStatus.CREATED
 
 

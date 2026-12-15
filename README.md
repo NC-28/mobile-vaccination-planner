@@ -24,7 +24,7 @@ The project is still being built.
 | Choosing sites and splitting doses, with saved results and what-if scenarios | Working in the API |
 | Routing: which mobile unit visits each site, and when | Working in the API |
 | Mobile units: list, add, update and delete | Working in the API |
-| Frontend | The Sites page lists real sites. The campaign form doesn't save yet, the Results page shows sample data, and the map is a placeholder |
+| Frontend | Campaigns can be created, edited, deleted and moved through their lifecycle, and the Sites page lists real sites. The Results page shows sample data, and the map is a placeholder |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
 
 ## How it works
@@ -166,6 +166,10 @@ A campaign starts as a Draft, then goes through Optimized, Approved, Deployed
 and Archived, and lists the `actions` it allows now. Changing its settings makes
 it a Draft again, with no results. Once it's Deployed or Archived it can't be
 edited. Deleting it deletes its results and scenarios.
+
+Each campaign also has a `version`, which is different whenever the campaign is.
+Add `?version=` with the one you were shown to an edit, an action, `optimize` or a
+delete, and it's refused with a 409 if someone has changed the campaign since.
 
 To see what would happen with fewer doses, say, simulate it:
 

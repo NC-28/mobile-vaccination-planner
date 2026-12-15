@@ -87,14 +87,22 @@ def store(status=lc.DRAFT):
 
 def as_shown(campaign):
     """A campaign as the API should show it: with what it allows now."""
-    return {**campaign, ep.ACTIONS: [
-        action for action in ep.ALL_ACTIONS
-        if action in lc.STATE_TABLE[campaign[cmqry.STATUS]]]}
+    return {**campaign,
+            ep.ACTIONS: [
+                action for action in ep.ALL_ACTIONS
+                if action in lc.STATE_TABLE.get(campaign[cmqry.STATUS], {})],
+            ep.VERSION: ep.version_of(campaign)}
 
 
-def path(campaign, action=None):
-    campaign_path = f'{ep.CAMPAIGNS_EP}/{campaign[cmqry.ID]}'
-    return f'{campaign_path}/{action}' if action else campaign_path
+def path(campaign, action=None, version=None):
+    url = f'{ep.CAMPAIGNS_EP}/{campaign[cmqry.ID]}'
+    if action:
+        url += f'/{action}'
+    return url if version is None else f'{url}?{ep.VERSION}={version}'
+
+
+def version_shown(campaign):
+    return TEST_CLIENT.get(path(campaign)).get_json()[ep.VERSION]
 
 
 def reason(error, function, *args):
@@ -120,7 +128,8 @@ def test_one_bad_status_does_not_hide_the_other_campaigns():
     resp = TEST_CLIENT.get(ep.CAMPAIGNS_EP)
     assert resp.status_code == OK
     assert resp.get_json() == {
-        ep.CAMPAIGNS_RESP: [as_shown(good), {**bad, ep.ACTIONS: []}]}
+        ep.CAMPAIGNS_RESP: [as_shown(good), as_shown(bad)]}
+    assert as_shown(bad)[ep.ACTIONS] == []
 
 
 def test_get_a_campaign():
@@ -281,6 +290,71 @@ def test_someone_else_saves_first(monkeypatch, send):
     assert in_database() == {campaign[cmqry.ID]: {**campaign, **theirs}}
 
 
+def test_the_version_says_if_anything_changed():
+    """
+    Each change gives a new one, whichever field it's in. Undoing it gives
+    the old one back, since the campaign is what the person was shown again.
+    """
+    campaign = store(lc.OPTIMIZED)
+    seen = [version_shown(campaign)]
+    changes = [{**MORE_DOSES}, {cmqry.NAME: 'Renamed'},
+               {cmqry.COUNTY_FIPS: '36107'}, {cmqry.MOBILE_UNITS: 9},
+               {cmqry.MAX_SITES: 9}, {cmqry.RADIUS_KM: 9},
+               {cmqry.OBJECTIVE: 'other'}, {cmqry.STATUS: lc.APPROVED},
+               {cmqry.DEPLOYMENT_ID: str(ObjectId())}]
+    assert {field for change in changes for field in change} == (
+        set(campaign) - {cmqry.ID})
+    for change in changes:
+        for fields in (change, campaign):
+            dbc.update(cmqry.CAMPAIGNS_COLLECTION,
+                       dbc.id_filter(campaign[cmqry.ID]),
+                       {field: fields[field] for field in change},
+                       db=dbc.TEST_DB)
+            seen.append(version_shown(campaign))
+    assert seen[::2] == [seen[0]] * (len(changes) + 1)
+    assert len({seen[0], *seen[1::2]}) == len(changes) + 1
+
+
+@pytest.mark.parametrize('status, action, send', [
+    (lc.DRAFT, None, {'method': 'PUT', 'json': MORE_DOSES}),
+    (lc.DRAFT, None, {'method': 'DELETE'}),
+    *((next(status for status in lc.STATE_TABLE
+            if action in lc.STATE_TABLE[status]), action, {'method': 'POST'})
+      for action in ep.ALL_ACTIONS)], ids=lambda value: str(value))
+def test_a_campaign_changed_since_it_was_shown(status, action, send):
+    """
+    An edit, action or delete with the version from before a colleague's
+    change, or with a blank one, is refused, and theirs is kept.
+    """
+    campaign = store(status)
+    older = version_shown(campaign)
+    theirs = {cmqry.MAX_SITES: NEW[cmqry.MAX_SITES] + 1}
+    dbc.update(cmqry.CAMPAIGNS_COLLECTION, dbc.id_filter(campaign[cmqry.ID]),
+               theirs, db=dbc.TEST_DB)
+    for version in (older, ''):
+        resp = TEST_CLIENT.open(path(campaign, action, version), **send)
+        assert resp.status_code == CONFLICT
+        assert resp.get_json() == {MESSAGE: cmqry.CHANGED}
+        assert in_database() == {campaign[cmqry.ID]: {**campaign, **theirs}}
+
+
+def test_each_answer_has_the_version_for_the_next_change():
+    """So a page can make several changes without reading it again."""
+    shown = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=NEW).get_json()
+    for action, send in ((None, {'method': 'PUT', 'json': MORE_DOSES}),
+                         (None, {'method': 'PUT', 'json': {}}),
+                         (lc.ARCHIVE, {'method': 'POST'})):
+        resp = TEST_CLIENT.open(path(shown, action, shown[ep.VERSION]),
+                                **send)
+        assert resp.status_code == OK
+        shown = resp.get_json()
+        assert shown[ep.VERSION] == version_shown(shown)
+    assert shown[cmqry.STATUS] == lc.ARCHIVED
+    resp = TEST_CLIENT.delete(path(shown, version=shown[ep.VERSION]))
+    assert resp.status_code == NO_CONTENT
+    assert in_database() == {}
+
+
 def test_a_campaign_filled_in_from_the_form():
     """campaigns/tests checks that what the form says is true."""
     resp = TEST_CLIENT.get(ep.FORM_EP)
@@ -310,6 +384,7 @@ def test_swagger_describes_a_campaign():
     assert set(given['required']) == set(cmqry.FIELDS)
     shown = models[ep.campaign_model.name]
     assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS,
-                                        cmqry.DEPLOYMENT_ID, ep.ACTIONS}
+                                        cmqry.DEPLOYMENT_ID, ep.ACTIONS,
+                                        ep.VERSION}
     action = spec['paths']['/campaigns/{campaign_id}/{action}']['parameters']
     assert list(ep.PUBLIC_ACTIONS) in [param.get('enum') for param in action]

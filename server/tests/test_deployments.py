@@ -215,6 +215,17 @@ def test_someone_edits_it_while_the_optimizer_runs(monkeypatch):
     assert in_database() == [[{**campaign, **FEWER_DOSES}], []]
 
 
+def test_optimize_the_version_that_was_shown():
+    """The current one works. test_campaigns.py tries an older one."""
+    campaign_id = store()[cmqry.ID]
+    for _ in range(2):  # a draft, then one that already has results
+        shown = TEST_CLIENT.get(path(campaign_id)).get_json()
+        resp = TEST_CLIENT.post(
+            f'{path(campaign_id, ep.OPTIMIZE_EP)}'
+            f'?{campaign_ep.VERSION}={shown[campaign_ep.VERSION]}')
+        assert resp.status_code == CREATED
+
+
 def test_a_stored_setting_that_cannot_be_used():
     """The API never stores one, but someone could by hand."""
     campaign = store(**{cmqry.RADIUS_KM: 0})

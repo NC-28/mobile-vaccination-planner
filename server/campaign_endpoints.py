@@ -2,8 +2,11 @@
 The endpoints that list, create, get, edit and delete campaigns, move them
 through their lifecycle, and describe the form for a new one.
 """
+import hashlib
+import json
 from http import HTTPStatus
 
+from flask import request
 from flask_restx import Namespace, Resource, abort, fields
 
 import campaigns.form as cmform
@@ -18,6 +21,10 @@ CAMPAIGN_ID = '/<campaign_id>'
 FORM_EP = f'{CAMPAIGNS_EP}/form'
 NO_CAMPAIGN = 'No campaign has this id'
 ACTIONS = 'actions'
+VERSION = 'version'
+VERSION_DOC = ('The version of the campaign you were shown. If given, nothing '
+               'changes unless the campaign is still the same')
+VERSION_LENGTH = 16  # plenty: it only has to differ from older ones
 # Optimizing isn't one of these: its results have to be saved with it, so it
 # has its own endpoint, at the same kind of path, in deployment_endpoints.py.
 PUBLIC_ACTIONS = (APPROVE, DEPLOY, REOPEN, ARCHIVE)
@@ -55,6 +62,9 @@ campaign_model = ns.clone('Campaign', new_campaign_model, {
     ACTIONS: fields.List(
         fields.String(enum=ALL_ACTIONS),
         description="Which of these the campaign allows now"),
+    VERSION: fields.String(
+        description="Different whenever the campaign is. Send it back as "
+                    f"?{VERSION}= with a change"),
 })
 
 CAMPAIGNS_RESP = 'Campaigns'
@@ -90,15 +100,38 @@ def get_campaign(campaign_id):
     return campaign
 
 
+def version_of(campaign):
+    """A short code for a campaign as it is now, worked out from its fields."""
+    as_text = json.dumps(campaign, sort_keys=True)
+    return hashlib.sha256(as_text.encode()).hexdigest()[:VERSION_LENGTH]
+
+
+def check_version(campaign):
+    """
+    Answer with a 409 if the request says which version of a campaign the
+    person was shown and it has changed since.
+    """
+    shown = request.args.get(VERSION)
+    if shown is not None and shown != version_of(campaign):
+        abort(HTTPStatus.CONFLICT, cmqry.CHANGED)
+
+
+def get_campaign_to_change(campaign_id):
+    campaign = get_campaign(campaign_id)
+    check_version(campaign)
+    return campaign
+
+
 def as_shown(campaign):
     """
-    A campaign with which of ALL_ACTIONS it allows now, so the frontend can
-    offer them without knowing the lifecycle's rules.
+    A campaign with its version, and with which of ALL_ACTIONS it allows now,
+    so the frontend can offer them without knowing the lifecycle's rules.
     """
     # none for an unknown status, so one bad campaign can't break the list
     allowed = STATE_TABLE.get(campaign.get(cmqry.STATUS), {})
-    return {**campaign, ACTIONS: [action for action in ALL_ACTIONS
-                                  if action in allowed]}
+    return {**campaign,
+            ACTIONS: [action for action in ALL_ACTIONS if action in allowed],
+            VERSION: version_of(campaign)}
 
 
 def try_change(change, *args):
@@ -165,6 +198,7 @@ class Campaign(Resource):
         """
         return as_shown(get_campaign(campaign_id))
 
+    @ns.doc(params={VERSION: VERSION_DOC})
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.OK, 'The edited campaign', campaign_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
@@ -176,14 +210,19 @@ class Campaign(Resource):
         the name makes it a draft again.
         """
         changes = json_object()
-        campaign = get_campaign(campaign_id)
+        campaign = get_campaign_to_change(campaign_id)
         return as_shown(try_change(cmqry.update_campaign, campaign, changes))
 
+    @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.NO_CONTENT, 'Deleted')
+    @ns.response(HTTPStatus.CONFLICT, cmqry.CHANGED)
     def delete(self, campaign_id):
         """
         Deletes a campaign, whatever its status.
         """
+        campaign = cmqry.get_campaign(campaign_id)
+        if campaign:  # if not, it may still have results to delete
+            check_version(campaign)
         if not cmqry.delete_campaign(campaign_id):
             abort(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
         return '', HTTPStatus.NO_CONTENT
@@ -196,6 +235,7 @@ class CampaignAction(Resource):
     """
     Moves a campaign through its lifecycle.
     """
+    @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.OK, 'The campaign, with its new status',
                  campaign_model)
     @ns.response(HTTPStatus.NOT_FOUND, f'{NO_CAMPAIGN}, or {NO_ACTION}')
@@ -206,5 +246,5 @@ class CampaignAction(Resource):
         """
         if action not in PUBLIC_ACTIONS:
             abort(HTTPStatus.NOT_FOUND, NO_ACTION)
-        campaign = get_campaign(campaign_id)
+        campaign = get_campaign_to_change(campaign_id)
         return as_shown(try_change(cmqry.apply_action, campaign, action))

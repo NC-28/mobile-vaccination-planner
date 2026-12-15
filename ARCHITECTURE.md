@@ -138,7 +138,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses stay in the database until it's deleted, which deletes its scenarios too. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. The API can't tell yet whether the person was looking at an older version of the campaign. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses stay in the database until it's deleted, which deletes its scenarios too. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. Each campaign also has a `version`, worked out from its contents. A page sends back the one it showed, so a change to a campaign that someone else has changed since is refused instead of overwriting theirs. Without one, only the first check applies. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 
@@ -177,7 +177,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/candidate-sites/<id>/coverage` | The underserved population a candidate site would reach |
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
-| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions` |
+| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions`. These, `PUT` and `DELETE` take the campaign's `version` |
 | POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, radius or sites, and save it as a scenario |
 | GET | `/campaigns/<id>/scenarios` | The campaign's scenarios, to compare them |
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule, for a campaign's results or a scenario |
