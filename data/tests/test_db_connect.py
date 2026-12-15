@@ -101,6 +101,7 @@ def test_id_filter_finds_a_doc_by_its_string_id(monkeypatch, no_client):
 
 
 GEO_COLLECTION = 'db_connect_geo_tests'
+INDEX = 'i'
 # NYU Tandon, Brooklyn, NY.
 LAT, LON = 40.6943708, -73.9865765
 ORIGIN = make_point(LAT, LON)
@@ -110,7 +111,7 @@ ORIGIN = make_point(LAT, LON)
 def geo_docs(monkeypatch, no_client):
     """Docs about 1.1 km apart going north from ORIGIN, geo-indexed."""
     monkeypatch.setenv('CLOUD_MONGO', dbc.LOCAL)
-    docs = [{'i': i, dbc.LOCATION: make_point(LAT + i / 100, LON)}
+    docs = [{INDEX: i, dbc.LOCATION: make_point(LAT + i / 100, LON)}
             for i in range(10)]
     dbc.create_many(GEO_COLLECTION, [dict(d) for d in docs], db=dbc.TEST_DB)
     dbc.create_geo_index(GEO_COLLECTION, db=dbc.TEST_DB)
@@ -127,3 +128,18 @@ def test_read_within_matches_python_distances(geo_docs):
     expected = sorted((d for d in geo_docs if km(d) <= radius_km), key=km)
     found = dbc.read_within(GEO_COLLECTION, ORIGIN, radius_km, db=dbc.TEST_DB)
     assert found == expected
+
+
+def test_read_nearest_matches_python_distances(geo_docs):
+    point = make_point(LAT + 0.042, LON)  # between two docs
+
+    def km(doc):
+        return distance_km(point, doc[dbc.LOCATION])
+
+    last = geo_docs[-1]
+    assert dbc.read_nearest(GEO_COLLECTION, point,
+                            db=dbc.TEST_DB) == min(geo_docs, key=km)
+    assert dbc.read_nearest(GEO_COLLECTION, point, db=dbc.TEST_DB,
+                            filt={INDEX: last[INDEX]}) == last
+    assert dbc.read_nearest(GEO_COLLECTION, point, db=dbc.TEST_DB,
+                            filt={INDEX: len(geo_docs)}) is None

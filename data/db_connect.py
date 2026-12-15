@@ -31,6 +31,11 @@ client = None
 MONGO_ID = '_id'
 LOCATION = 'location'
 
+# MongoDB geo query operators
+NEAR = '$near'
+GEOMETRY = '$geometry'
+MAX_DISTANCE = '$maxDistance'
+
 
 def connect_db():
     """
@@ -150,14 +155,17 @@ def read(collection, db=SE_DB, no_id=True, filt=None) -> list:
     """
     Returns a list from the db: every doc, or only those matching filt.
     """
-    ret = []
-    for doc in client[db][collection].find(filt or {}):
-        if no_id:
-            del doc[MONGO_ID]
-        else:
-            convert_mongo_id(doc)
-        ret.append(doc)
-    return ret
+    return [_set_id(doc, no_id)
+            for doc in client[db][collection].find(filt or {})]
+
+
+def _set_id(doc, no_id):
+    """Drop doc's _id, or make it a string."""
+    if no_id:
+        del doc[MONGO_ID]
+    else:
+        convert_mongo_id(doc)
+    return doc
 
 
 def read_within(collection, point, radius_km, db=SE_DB, no_id=True) -> list:
@@ -165,9 +173,20 @@ def read_within(collection, point, radius_km, db=SE_DB, no_id=True) -> list:
     Returns the docs whose location is within radius_km of point (a GeoJSON
     point), nearest first. The collection needs create_geo_index().
     """
-    near = {'$near': {'$geometry': point,
-                      '$maxDistance': km_to_meters(radius_km)}}
+    near = {NEAR: {GEOMETRY: point, MAX_DISTANCE: km_to_meters(radius_km)}}
     return read(collection, db=db, no_id=no_id, filt={LOCATION: near})
+
+
+@require_db
+def read_nearest(collection, point, db=SE_DB, no_id=True, filt=None):
+    """
+    Returns the doc nearest point (a GeoJSON point) of those matching filt,
+    or None if none matches. The collection needs create_geo_index().
+    """
+    near = {**(filt or {}), LOCATION: {NEAR: {GEOMETRY: point}}}
+    for doc in client[db][collection].find(near).limit(1):
+        return _set_id(doc, no_id)
+    return None
 
 
 @require_db
