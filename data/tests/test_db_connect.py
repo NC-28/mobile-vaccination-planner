@@ -100,6 +100,32 @@ def test_id_filter_finds_a_doc_by_its_string_id(monkeypatch, no_client):
     assert not_found is None
 
 
+BIGGEST_INT = 2 ** 63 - 1  # in MongoDB
+
+
+@pytest.mark.parametrize('value', [
+    pytest.param(BIGGEST_INT + 1, id='too big a number'),
+    pytest.param({'a\0b': 1}, id='null byte in a name'),
+    pytest.param('x' * 17_000_000, id='too big a doc'),
+])
+def test_a_doc_mongodb_cannot_store(not_connected, value):
+    """create() and update() raise ValueError, and store nothing."""
+    with pytest.raises(ValueError):
+        dbc.create(TEST_COLLECTION, {'value': value}, db=dbc.TEST_DB)
+    with pytest.raises(ValueError):
+        dbc.update(TEST_COLLECTION, {}, {'value': value}, db=dbc.TEST_DB)
+    assert dbc.read(TEST_COLLECTION, db=dbc.TEST_DB) == [TEST_DOC]
+
+
+def test_other_database_errors_are_not_value_errors(not_connected):
+    """A repeated _id, and changing one, aren't docs it can't store."""
+    doc = dbc.get_collection(TEST_COLLECTION, db=dbc.TEST_DB).find_one()
+    with pytest.raises(pm.errors.PyMongoError):
+        dbc.create(TEST_COLLECTION, doc, db=dbc.TEST_DB)
+    with pytest.raises(pm.errors.PyMongoError):
+        dbc.update(TEST_COLLECTION, {}, {dbc.MONGO_ID: 1}, db=dbc.TEST_DB)
+
+
 GEO_COLLECTION = 'db_connect_geo_tests'
 INDEX = 'i'
 # NYU Tandon, Brooklyn, NY.

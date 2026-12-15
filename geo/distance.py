@@ -9,6 +9,8 @@ from geo.points import to_lat_lon
 # MongoDB's Earth radius, so distances here match its geo queries.
 EARTH_RADIUS_KM = 6378.1
 
+MAX_DISTANCE_KM = math.pi * EARTH_RADIUS_KM  # halfway round the Earth
+
 METERS_PER_KM = 1000
 
 

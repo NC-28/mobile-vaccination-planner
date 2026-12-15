@@ -51,6 +51,8 @@ def test_validate_point_accepts_valid_points(coords):
     {'type': 'Point', 'coordinates': [0, MAX_LAT + 0.5]},
     {'type': 'Point', 'coordinates': [MIN_LON - 0.5, 0]},
     {'type': 'Point', 'coordinates': [0, float('nan')]},
+    # MongoDB can't index some extra fields, such as an unknown crs
+    {'type': 'Point', 'coordinates': [LON, LAT], 'crs': 'unknown'},
 ])
 def test_validate_point_rejects_invalid_points(point):
     with pytest.raises(ValueError):

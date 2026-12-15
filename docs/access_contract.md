@@ -23,5 +23,5 @@ shape as optimize(...). `changes` can hold available_doses, max_sites,
 radius_km and unavailable_site_ids. Any other key is ignored.
 
 Errors: optimize raises OptimizationError (a ValueError, so the API should
-answer 400) when radius_km is not a number above 0, or max_sites or
-available_doses is not a whole number >= 0.
+answer 400) when radius_km is not a number above 0 and up to 20037 (halfway
+round the Earth), or max_sites or available_doses is not a whole number >= 0.

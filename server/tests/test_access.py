@@ -6,6 +6,7 @@ Each expected answer is worked out a different way from the endpoint's:
 plain distances to every site where it asks MongoDB, and MongoDB where it
 compares distances itself.
 """
+import math
 from collections import defaultdict
 from http.client import BAD_REQUEST, NOT_FOUND, OK
 from operator import itemgetter
@@ -25,7 +26,7 @@ import states.load as states_load
 import states.query as states_qry
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
-from geo.distance import distance_km
+from geo.distance import MAX_DISTANCE_KM, distance_km
 
 TEST_CLIENT = ep.app.test_client()
 
@@ -36,7 +37,8 @@ NOT_A_STATE = 'ZZ'
 NOT_AN_ID = 'not-an-id'
 DEMO_COUNTY = '36007'
 MAX_AREAS = 100  # bigger counties are slow to compare
-BAD_RADII = ['0', '-1', 'nan', 'inf', 'five', '']
+BAD_RADII = ['0', '-1', 'nan', 'inf', 'five', '',
+             str(math.nextafter(MAX_DISTANCE_KM, math.inf)), '1e307']
 METER = 0.001  # in km, what distances are rounded to
 
 

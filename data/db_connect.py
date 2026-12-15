@@ -14,6 +14,7 @@ from functools import wraps
 
 import pymongo as pm
 from bson import ObjectId
+from bson.errors import InvalidDocument
 
 from geo.distance import km_to_meters
 
@@ -35,6 +36,8 @@ LOCATION = 'location'
 NEAR = '$near'
 GEOMETRY = '$geometry'
 MAX_DISTANCE = '$maxDistance'
+
+NOT_STORABLE = "MongoDB can't store this"
 
 
 def connect_db():
@@ -77,6 +80,21 @@ def require_db(fn):
     return wrapper
 
 
+def check_storable(fn):
+    """
+    Make a write raise ValueError, with the reason, for a value that can't
+    be put in MongoDB's format, such as a number too big for it. Any other
+    error is raised as it is.
+    """
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except (OverflowError, InvalidDocument) as err:
+            raise ValueError(f'{NOT_STORABLE}: {err}') from err
+    return wrapper
+
+
 @require_db
 def get_collection(collection, db=SE_DB):
     """
@@ -100,6 +118,7 @@ def id_filter(doc_id):
 
 
 @require_db
+@check_storable
 def create(collection, doc, db=SE_DB):
     """
     Insert a single doc into collection.
@@ -146,6 +165,7 @@ def drop(collection, db=SE_DB):
 
 
 @require_db
+@check_storable
 def update(collection, filters, update_dict, db=SE_DB):
     return client[db][collection].update_one(filters, {'$set': update_dict})
 

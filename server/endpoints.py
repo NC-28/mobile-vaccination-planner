@@ -9,7 +9,7 @@ from flask import Flask, request
 from flask_restx import Resource, Api, fields  # Namespace
 from flask_cors import CORS
 
-# import werkzeug.exceptions as wz
+import werkzeug.exceptions as wz
 
 import areas.query as aqry
 import candidate_sites.query as csqry
@@ -19,10 +19,15 @@ import states.query as sqry
 import vaccination_sites.query as vsqry
 from access.baseline import area_access, nearest_provider, underserved_areas
 from access.coverage import candidate_coverage
+from geo.distance import MAX_DISTANCE_KM
 from geo.points import POINT
+
+MAX_BODY_BYTES = 1_000_000  # a site takes about 300
+MAX_LEVELS = 10  # in a body; a site with its open hours has 3
 
 app = Flask(__name__)
 CORS(app)
+app.config['MAX_CONTENT_LENGTH'] = MAX_BODY_BYTES  # 413 for anything bigger
 # otherwise flask-restx adds route suggestions to our 404 messages
 app.config['RESTX_ERROR_404_HELP'] = False
 api = Api(app)
@@ -181,6 +186,9 @@ SITE_ID = '/<site_id>'
 COVERAGE = '/coverage'
 NO_SITE = 'No site has this id'
 NOT_AN_OBJECT = 'The request body must be a JSON object'
+TOO_BIG = 'The request body is over 1 MB'
+NOT_JSON = ('The request body must be JSON, with no NaN or Infinity, no field '
+            f'name that starts with $, and at most {MAX_LEVELS} levels')
 AREA_ID = 'area_id'
 AREA_ID_DOC = 'Census tract GEOID, e.g. 36007000100'
 AREA_EP = f'/areas/<{AREA_ID}>'
@@ -194,15 +202,38 @@ NO_AREAS = 'No areas are loaded for this county'
 RADIUS_ARG = 'radius'
 DEFAULT_RADIUS_KM = 5
 RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
-BAD_RADIUS = f'{RADIUS_ARG} must be a number above 0'
+BAD_RADIUS = (f'{RADIUS_ARG} must be a number above 0, up to '
+              f'{MAX_DISTANCE_KM:.0f}')
 MESSAGE = 'Message'
+
+
+def is_readable(value, levels):
+    """
+    Whether a value can be read back once it's stored: nested at most this
+    many levels, with no NaN or Infinity, which Python reads but browsers
+    don't, and no name that starts with $, which MongoDB's driver can turn
+    into an object that isn't JSON.
+    """
+    if isinstance(value, dict):
+        return levels > 0 and all(
+            not name.startswith('$') and is_readable(item, levels - 1)
+            for name, item in value.items())
+    if isinstance(value, list):
+        return levels > 0 and all(is_readable(item, levels - 1)
+                                  for item in value)
+    return not isinstance(value, float) or math.isfinite(value)
 
 
 # The site endpoints' shared steps. qry is the site type's query module.
 
 def json_object():
     """The request body, or a 400 response if it isn't a JSON object."""
-    body = request.get_json()
+    try:
+        body = request.get_json()
+    except (wz.BadRequest, RecursionError):
+        api.abort(HTTPStatus.BAD_REQUEST, NOT_JSON)
+    if not is_readable(body, MAX_LEVELS):
+        api.abort(HTTPStatus.BAD_REQUEST, NOT_JSON)
     if not isinstance(body, dict):
         api.abort(HTTPStatus.BAD_REQUEST, NOT_AN_OBJECT)
     return body
@@ -247,7 +278,7 @@ def radius_arg():
         radius_km = float(request.args.get(RADIUS_ARG, DEFAULT_RADIUS_KM))
     except ValueError:
         radius_km = math.nan
-    if not (math.isfinite(radius_km) and radius_km > 0):
+    if not 0 < radius_km <= MAX_DISTANCE_KM:
         api.abort(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
     return radius_km
 
@@ -345,6 +376,7 @@ class VaccinationSites(Resource):
     @api.expect(new_vaccination_site_model)
     @api.response(HTTPStatus.CREATED, 'The new site', vaccination_site_model)
     @api.response(HTTPStatus.BAD_REQUEST, 'Why the site is invalid')
+    @api.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
     def post(self):
         """
         Adds a vaccination site and returns it with its id.
@@ -368,6 +400,7 @@ class VaccinationSite(Resource):
     @api.expect(new_vaccination_site_model)
     @api.response(HTTPStatus.OK, 'The updated site', vaccination_site_model)
     @api.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
+    @api.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
     def put(self, site_id):
         """
         Updates a vaccination site. Send only the fields to change.
@@ -398,6 +431,7 @@ class CandidateSites(Resource):
     @api.expect(new_candidate_site_model)
     @api.response(HTTPStatus.CREATED, 'The new site', candidate_site_model)
     @api.response(HTTPStatus.BAD_REQUEST, 'Why the site is invalid')
+    @api.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
     def post(self):
         """
         Adds a candidate site and returns it with its id.
@@ -421,6 +455,7 @@ class CandidateSite(Resource):
     @api.expect(new_candidate_site_model)
     @api.response(HTTPStatus.OK, 'The updated site', candidate_site_model)
     @api.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
+    @api.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
     def put(self, site_id):
         """
         Updates a candidate site. Send only the fields to change.

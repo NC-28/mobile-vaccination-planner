@@ -38,10 +38,14 @@ def to_lat_lon(point):
 def validate_point(point):
     """
     Raise ValueError unless point is a GeoJSON point with two numeric
-    coordinates, latitude from -90 to 90 and longitude from -180 to 180.
+    coordinates, latitude from -90 to 90 and longitude from -180 to 180,
+    and no other fields.
     """
     if not isinstance(point, dict) or point.get('type') != POINT:
         raise ValueError(f'Not a GeoJSON point: {point!r}')
+    extra = set(point) - {'type', 'coordinates'}
+    if extra:
+        raise ValueError(f'A point has no other fields: {sorted(extra)}')
     coords = point.get('coordinates')
     if not isinstance(coords, (list, tuple)) or len(coords) != 2:
         raise ValueError(f'Point coordinates must be [lon, lat]: {coords!r}')

@@ -1,6 +1,9 @@
+import math
+
 import pytest
 
 from access.validation import OptimizationError, check_valid_campaign
+from geo.distance import MAX_DISTANCE_KM
 
 
 def good(**changes):
@@ -23,6 +26,17 @@ def test_text_radius_raises():
     # The radius must be a number, so the check raises OptimizationError.
     with pytest.raises(OptimizationError, match="radius_km"):
         check_valid_campaign(**good(radius_km="5"))
+
+
+@pytest.mark.parametrize("radius_km", [
+    math.nan, math.inf, math.nextafter(MAX_DISTANCE_KM, math.inf)])
+def test_radius_past_halfway_round_the_earth_raises(radius_km):
+    with pytest.raises(OptimizationError, match="radius_km"):
+        check_valid_campaign(**good(radius_km=radius_km))
+
+
+def test_the_biggest_radius_is_allowed():
+    assert check_valid_campaign(**good(radius_km=MAX_DISTANCE_KM)) is True
 
 
 def test_negative_max_sites_raises():
