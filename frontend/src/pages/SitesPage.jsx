@@ -1,40 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getSites } from '../api/client.js'
 import AddSiteForm from '../components/AddSiteForm.jsx'
 import SitesTable from '../components/SitesTable.jsx'
+import useLoad from '../useLoad.js'
 
-// broome county, the demo county, until there's a county picker
-export const DEFAULT_COUNTY = '36007'
 export const LOADING_MSG = 'Loading sites…'
 export const ERROR_MSG = 'Could not load sites'
 
-// lists the vaccination sites from the backend
-function SitesPage() {
-  const [sites, setSites] = useState([])
-  const [status, setStatus] = useState('loading')
+// lists one county's vaccination sites from the backend
+function SitesPage({ county, countyPicker }) {
+  const { data, error } = useLoad(getSites, county)
+  const [added, setAdded] = useState([])
+  const loading = !data && !error
+  const sites = [...(data ?? []), ...added.filter((site) => site.county_fips === county)]
 
-  // load the sites once when the page opens
-  useEffect(() => {
-    getSites(DEFAULT_COUNTY)
-      .then((loaded) => {
-        setSites(loaded)
-        setStatus('loaded')
-      })
-      .catch(() => setStatus('error'))
-  }, [])
-
-  // new sites start active, and get a temporary id until the backend gives one
+  // new sites start active, and only stay on this page until they can be saved
   function addSite(site) {
-    setSites((current) => [...current, { ...site, id: String(Date.now()), active: true }])
+    const newSite = { ...site, id: String(Date.now()), active: true, county_fips: county }
+    setAdded((current) => [...current, newSite])
   }
 
   return (
     <section>
       <h2>Sites</h2>
+      {countyPicker}
       <AddSiteForm onAdd={addSite} />
-      {status === 'loading' && <p>{LOADING_MSG}</p>}
-      {status === 'error' && <p className="error">{ERROR_MSG}</p>}
-      {status !== 'loading' && <SitesTable sites={sites} />}
+      {loading && <p>{LOADING_MSG}</p>}
+      {error && <p className="error">{`${ERROR_MSG}: ${error}`}</p>}
+      {!loading && <SitesTable sites={sites} />}
     </section>
   )
 }
