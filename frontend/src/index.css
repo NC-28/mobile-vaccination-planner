@@ -161,3 +161,83 @@ fieldset.fields-form {
   padding: 0;
   margin: 0 0 16px;
 }
+
+.map {
+  height: 540px;
+  border: 1px solid #d9dee3;
+}
+
+/* the dots on the map and in its legend. blue, aqua and orange can be told
+   apart by color-blind people too */
+.dot {
+  fill-opacity: 0.55;
+  stroke-opacity: 1;
+  stroke-width: 1.5px;
+}
+
+.dot.served {
+  fill: #257de0;
+  stroke: #174f8f;
+}
+
+.dot.gains {
+  fill: #00b894;
+  stroke: #006b56;
+}
+
+.dot.none {
+  fill: #f47230;
+  stroke: #9c3d0d;
+}
+
+.dot.vaccination {
+  fill: #1f2933;
+  fill-opacity: 1;
+  stroke: #ffffff;
+}
+
+.dot.candidate {
+  fill: #ffffff;
+  fill-opacity: 1;
+  stroke: #52606d;
+}
+
+/* a number, for the sites a campaign chose */
+.chosen {
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #6a4ce2;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 0 2px #1f2933;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.legend li,
+.legend label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+}
+
+.swatch.chosen {
+  width: 24px;
+  height: 24px;
+}
