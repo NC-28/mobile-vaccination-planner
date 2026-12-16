@@ -1,11 +1,20 @@
 import { useState } from 'react'
-import { SITES_PATH, getSites } from '../api/client.js'
+import { CANDIDATES_PATH, SITES_PATH, getCandidateSites, getSites } from '../api/client.js'
 import Records from '../components/Records.jsx'
-import { INT, NUMERIC, POINT, YES_NO } from '../form.js'
-import { formatCount } from '../format.js'
+import { HOURS, INT, NUMERIC, POINT, YES_NO } from '../form.js'
+import { formatCount, formatHours } from '../format.js'
 
 export const OPEN = 'Open'
 export const CLOSED = 'Closed'
+
+// SITE_TYPES in candidate_sites/query.py
+export const SITE_TYPES = {
+  library: 'Library',
+  college: 'College',
+  school: 'School',
+  town_hall: 'Town hall',
+  community_center: 'Community center',
+}
 
 const NAME = { fld_nm: 'name', question: 'Name' }
 // some sites have none
@@ -18,7 +27,7 @@ const LOCATION = { fld_nm: 'location', question: 'Location', input_type: POINT }
 const FIRST_COLUMNS = [[NAME.question, (site) => site.name], [ADDRESS.question, (site) => site.address]]
 const CAPACITY_COLUMN = [CAPACITY.question, (site) => formatCount(site.capacity)]
 
-// the kinds of sites, each with its form and table
+// the two kinds of sites, each with its form and table
 export const KINDS = {
   vaccination: {
     title: 'Vaccination sites',
@@ -36,12 +45,35 @@ export const KINDS = {
       none: 'This county has no vaccination sites',
     },
   },
+  candidate: {
+    title: 'Candidate sites',
+    path: CANDIDATES_PATH,
+    load: getCandidateSites,
+    fields: [
+      NAME, ADDRESS,
+      { fld_nm: 'site_type', question: 'Type', choices: SITE_TYPES },
+      CAPACITY, LOCATION,
+      {
+        fld_nm: 'availability', question: 'Opening hours, blank if any time',
+        input_type: HOURS, optional: true,
+      },
+    ],
+    columns: [
+      ...FIRST_COLUMNS, ['Type', (site) => SITE_TYPES[site.site_type] ?? site.site_type],
+      CAPACITY_COLUMN, ['Opening hours', (site) => formatHours(site.availability)]],
+    texts: {
+      add: 'Add candidate site',
+      error: 'Could not load the candidate sites',
+      none: 'This county has no candidate sites',
+    },
+  },
 }
 
 // a county's code starts with its state's
 const STATE_DIGITS = 2
 
-// the existing vaccination sites of a county
+// the existing vaccination sites of a county, and the places that could host a
+// clinic
 function SitesPage({ county, countyPicker }) {
   const [kind, setKind] = useState('vaccination')
   const [waiting, setWaiting] = useState(false)

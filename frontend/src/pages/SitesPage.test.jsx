@@ -1,23 +1,28 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { API_URL, COUNTY_ARG, SITES_KEY, SITES_PATH } from '../api/client.js'
-import { CANCEL_BUTTON, LATITUDE, LONGITUDE } from '../components/FieldsForm.jsx'
+import { API_URL, CANDIDATES_PATH, COUNTY_ARG, SITES_KEY, SITES_PATH } from '../api/client.js'
+import { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, TO } from '../components/FieldsForm.jsx'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
 import { DELETE_BUTTON, EDIT_BUTTON, LOADING_MSG, SAVE_BUTTON } from '../components/Records.jsx'
+import { ANY_TIME } from '../format.js'
+import candidatesAnswer from '../testdata/candidateSites.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import sitesAnswer from '../testdata/vaccinationSites.json'
-import SitesPage, { CLOSED, KINDS, OPEN } from './SitesPage.jsx'
+import SitesPage, { CLOSED, KINDS, OPEN, SITE_TYPES } from './SitesPage.jsx'
 
 const COUNTY = '36007'
 const OTHER_COUNTY = '36107'
 const PICKER = <input aria-label="County" />
 const REASON = 'location is over 100 km from the center of its county'
+const HOURS = { days: ['Mon', 'Wed'], start: '09:00', end: '17:00' }
 
 // the sites of each kind, one with something special
 const [firstSite, ...otherSites] = sitesAnswer[SITES_KEY]
+const [firstCandidate, ...otherCandidates] = candidatesAnswer[SITES_KEY]
 const SITES = {
   vaccination: [{ ...firstSite, name: 'A closed pharmacy', active: false }, ...otherSites],
+  candidate: [{ ...firstCandidate, name: 'A library with hours', availability: HOURS }, ...otherCandidates],
 }
 // what a new site of each kind has in its form
 const NEW = {
@@ -25,9 +30,13 @@ const NEW = {
     name: 'New pharmacy', address: '', capacity: 80, active: true,
     location: { type: 'Point', coordinates: [-75.91, 42.1] },
   },
+  candidate: {
+    name: 'New town hall', address: '', capacity: 80, site_type: 'town_hall', availability: HOURS,
+    location: { type: 'Point', coordinates: [-75.91, 42.1] },
+  },
 }
-const BOTH = ['vaccination']
-const PATHS = { vaccination: SITES_PATH }
+const BOTH = ['vaccination', 'candidate']
+const PATHS = { vaccination: SITES_PATH, candidate: CANDIDATES_PATH }
 
 let fetchMock
 
@@ -37,6 +46,7 @@ const list = (path, county) => `GET ${path}?${COUNTY_ARG}=${county}`
 async function open(kind = 'vaccination', answers = {}) {
   fetchMock = fakeApi({
     [list(SITES_PATH, COUNTY)]: { [SITES_KEY]: SITES.vaccination },
+    [list(CANDIDATES_PATH, COUNTY)]: { [SITES_KEY]: SITES.candidate },
     [list(SITES_PATH, OTHER_COUNTY)]: { [SITES_KEY]: [] },
     ...answers,
   })
@@ -79,6 +89,14 @@ function fillIn(site) {
   typeIn('Capacity (doses)', site.capacity)
   typeIn(LONGITUDE, site.location.coordinates[0])
   typeIn(LATITUDE, site.location.coordinates[1])
+  if (site.site_type) {
+    typeIn('Type', site.site_type)
+  }
+  if (site.availability) {
+    site.availability.days.forEach((day) => fireEvent.click(box(day)))
+    typeIn(FROM, site.availability.start)
+    typeIn(TO, site.availability.end)
+  }
 }
 
 beforeEach(() => {
@@ -107,6 +125,14 @@ test('lists the vaccination sites, with the ones that are closed', async () => {
   expect(rows[0].textContent).toContain(CLOSED)
 })
 
+test('lists the candidate sites, with their type and hours', async () => {
+  await open('candidate')
+  const rows = screen.getAllByRole('row').slice(1)
+  expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
+    SITES.candidate.map(({ name, address, site_type: type, capacity, availability }) => [
+      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed 09:00–17:00' : ANY_TIME]))
+})
+
 test.each(BOTH)('adds a site in the picked county: %s', async (kind) => {
   const { texts } = KINDS[kind]
   const path = PATHS[kind]
@@ -117,7 +143,8 @@ test.each(BOTH)('adds a site in the picked county: %s', async (kind) => {
   expect(sent()).toEqual([[`POST ${path}`, { ...NEW[kind], county_fips: COUNTY, state_fips: '36' }]])
   const { id: _, ...stored } = SITES[kind][0]
   expect(Object.keys(sent()[0][1]).sort()).toEqual(Object.keys(stored).sort())
-  await waitFor(() => expect(listed()).toBe(2))
+  // the two kinds, then this one again
+  await waitFor(() => expect(listed()).toBe(kind === 'candidate' ? 3 : 2))
   expect(box('Name').value).toBe('')
 })
 
@@ -145,13 +172,13 @@ test('a vaccination site can be opened', async () => {
 })
 
 test.each([SAVE_BUTTON, CANCEL_BUTTON])('an edit that changes nothing sends nothing: %s', async (name) => {
-  const { user } = await open()
-  await user.click(button(SITES.vaccination[0], EDIT_BUTTON))
+  const { user } = await open('candidate')
+  await user.click(button(SITES.candidate[0], EDIT_BUTTON))
   // the other sites wait until the edit is done
-  expect(button(SITES.vaccination[1], DELETE_BUTTON).disabled).toBe(true)
+  expect(button(SITES.candidate[1], DELETE_BUTTON).disabled).toBe(true)
   await user.click(screen.getByRole('button', { name }))
   expect(sent()).toEqual([])
-  expect(await screen.findByRole('button', { name: KINDS.vaccination.texts.add })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: KINDS.candidate.texts.add })).toBeTruthy()
 })
 
 test('a refused site shows why and keeps what was typed', async () => {
@@ -207,7 +234,7 @@ test('one thing at a time, until the list is read again', async () => {
   await user.click(button(site, DELETE_BUTTON))
   expect(button(other, DELETE_BUTTON).disabled).toBe(true)
   // a new site, another kind or another county has to wait too
-  const others = [KINDS.vaccination.texts.add, KINDS.vaccination.title].map((name) => screen.getByRole('button', { name }))
+  const others = [KINDS.vaccination.texts.add, KINDS.candidate.title].map((name) => screen.getByRole('button', { name }))
   const off = () => [...others, screen.getByLabelText('County')].map((found) => found.matches(':disabled'))
   expect(off()).toEqual([true, true, true])
   fakeApi({ [list(SITES_PATH, COUNTY)]: () => new Promise((resolve) => { finishList = resolve }) })
@@ -223,11 +250,13 @@ test('one thing at a time, until the list is read again', async () => {
   await waitFor(() => expect(button(other, DELETE_BUTTON).disabled).toBe(false))
 })
 
-test('another county starts fresh', async () => {
-  const { page, user } = await open()
-  await user.click(button(SITES.vaccination[0], EDIT_BUTTON))
+test('another county or kind starts fresh', async () => {
+  const { page, user } = await open('candidate')
+  await user.click(button(SITES.candidate[0], EDIT_BUTTON))
+  await user.click(screen.getByRole('button', { name: KINDS.vaccination.title }))
+  expect(await screen.findByText(SITES.vaccination[0].name)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: SAVE_BUTTON })).toBeNull()
   page.rerender(<SitesPage county={OTHER_COUNTY} countyPicker={PICKER} />)
   expect(await screen.findByText(KINDS.vaccination.texts.none)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
-  expect(screen.queryByRole('button', { name: SAVE_BUTTON })).toBeNull()
 })
