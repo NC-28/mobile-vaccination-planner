@@ -1,3 +1,5 @@
+import { getAccount, setAccount } from '../account.js'
+
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
 // just the server name, like vaccination-planner-api.vercel.app
@@ -14,6 +16,8 @@ export const AREAS_PATH = '/areas'
 export const UNDERSERVED_PATH = '/access/underserved'
 export const UNITS_PATH = '/mobile-units'
 export const DEPLOYMENTS_PATH = '/deployments'
+export const LOGIN_PATH = '/login'
+export const SIGNUP_PATH = '/signup'
 export const COUNTY_ARG = 'county'
 export const RADIUS_ARG = 'radius'
 export const VERSION_ARG = 'version'
@@ -37,17 +41,23 @@ const STATE = 'NY'
 export const COUNTIES_PATH = `${STATES_PATH}/${STATE}/counties`
 
 const NO_CONTENT = 204
+const UNAUTHORIZED = 401
 
 // what to show when the backend gives no reason itself
 export const NO_ANSWER_MSG = "The API can't be reached"
 export const NO_REASON_MSG = 'The API answered with an error'
 
-// send a request to the backend and return its answer, or null if it's empty
+// send a request to the backend, with the login if there's one, and return its
+// answer, or null if it's empty
 // if it fails, the error's message is the reason to show
 export async function send(method, path, body) {
   const options = { method }
+  const account = getAccount()
+  if (account) {
+    options.headers = { Authorization: `Bearer ${account.token}` }
+  }
   if (body !== undefined) {
-    options.headers = { 'Content-Type': 'application/json' }
+    options.headers = { ...options.headers, 'Content-Type': 'application/json' }
     options.body = JSON.stringify(body)
   }
   let resp
@@ -55,6 +65,11 @@ export async function send(method, path, body) {
     resp = await fetch(`${API_URL}${path}`, options)
   } catch {
     throw new Error(NO_ANSWER_MSG)
+  }
+  // the login has ended, so go on as a visitor. but not if the person has logged
+  // in again since, or sent none: then a password was wrong
+  if (resp.status === UNAUTHORIZED && account && getAccount()?.token === account.token) {
+    setAccount(null, { ended: true })
   }
   if (resp.status === NO_CONTENT) {
     return null
@@ -69,6 +84,17 @@ export async function send(method, path, body) {
 
 export function getJson(path) {
   return send('GET', path)
+}
+
+// both give the account, {username, token}
+export function logIn(username, password) {
+  // a phone's keyboard can add a space after the name
+  return send('POST', LOGIN_PATH, { username: username.trim(), password })
+}
+
+// proof is what turnstile gave the person, and works once
+export function signUp(username, password, proof) {
+  return send('POST', SIGNUP_PATH, { username: username.trim(), password, captcha_token: proof })
 }
 
 export function getHello() {

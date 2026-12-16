@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import {
-  CENTER, CUSTOM, DATE, HOURS, INT, NUMERIC, PLACE, POINT, START, WEEK, YES_NO, noHours, toTyped,
-  toValue,
+  CENTER, CUSTOM, DATE, HOURS, INT, NUMERIC, PASSWORD, PLACE, POINT, START, WEEK, YES_NO, noHours,
+  toTyped, toValue,
 } from '../form.js'
 
 export const CANCEL_BUTTON = 'Cancel'
@@ -18,6 +18,9 @@ export const WAYS = {
 export const PLACE_LABEL = 'Place'
 export const NOT_LOADED_MSG = "The places of this county aren't loaded yet"
 export const NOT_LISTED_MSG = 'Pick a place from the list'
+
+// what the browser calls the box for each of these. any other is for text
+const BOX_TYPES = { [DATE]: 'date', [PASSWORD]: 'password' }
 
 // the box for a field with one value. the browser checks the simple limits
 // before sending
@@ -43,7 +46,14 @@ function FieldInput({ field, value, onChange }) {
     const step = field.typecast === INT ? 1 : 'any'
     return <input {...props} type="number" min={field.low_value} step={step} />
   }
-  return <input {...props} type={field.input_type === DATE ? 'date' : undefined} />
+  return (
+    <input
+      {...props}
+      type={BOX_TYPES[field.input_type]}
+      minLength={field.min_length}
+      autoComplete={field.autocomplete}
+    />
+  )
 }
 
 // a list to tick at least one of
@@ -168,9 +178,10 @@ const GROUPS = { [POINT]: PointInputs, [START]: StartInputs, [HOURS]: HoursInput
 // a form for any fields, described as in form.js. onSubmit gets their values,
 // and the ones that aren't what the form started with, and returns a promise:
 // if it fails, the form shows why and keeps what was typed, and if not, it
-// starts again. disabled is for while something else is being sent, and hints
-// gets what's typed so far and gives what to show about it
-function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmit, onCancel }) {
+// starts again. disabled is for while something else is being sent, hints gets
+// what's typed so far and gives what to show about it, and children go above the
+// button
+function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmit, onCancel, children }) {
   const start = Object.fromEntries(
     fields.map((field) => [field.fld_nm, toTyped(field, values[field.fld_nm])]))
   const [typed, setTyped] = useState(start)
@@ -222,6 +233,7 @@ function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmi
             </label>
           )
         })}
+        {children}
         <button type="submit">{submitLabel}</button>
         {onCancel && <button type="button" onClick={onCancel}>{CANCEL_BUTTON}</button>}
       </fieldset>

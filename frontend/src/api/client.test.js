@@ -1,9 +1,12 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { getAccount, setAccount } from '../account.js'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import formAnswer from '../testdata/form.json'
+import login from '../testdata/login.json'
 import {
-  API_URL, COUNTY_ARG, FORM_KEY, FORM_PATH, HELLO_PATH, NO_ANSWER_MSG, NO_REASON_MSG,
-  SITES_KEY, SITES_PATH, STATES_PATH, getForm, getHello, getJson, getSites, getStates, send,
+  API_URL, COUNTY_ARG, FORM_KEY, FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, NO_REASON_MSG,
+  SIGNUP_PATH, SITES_KEY, SITES_PATH, STATES_PATH, getForm, getHello, getJson, getSites, getStates,
+  logIn, send, signUp,
 } from './client.js'
 
 const BODY = { message: 'hi' }
@@ -13,6 +16,11 @@ const SITE_PATH = `${SITES_PATH}/1`
 const REASON = 'capacity must be a whole number of at least 0: 2.5'
 const REFUSED = 400
 const FAILED = 504
+const UNAUTHORIZED = 401
+const ENDED = 'This login has ended or is not valid. Please log in again'
+const PASSWORD = 'a long password'
+
+beforeEach(() => setAccount(null))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -41,6 +49,54 @@ test('send sends no body when there is none', async () => {
   const fetchMock = fakeApi({ [`GET ${HELLO_PATH}`]: BODY })
   await send('GET', HELLO_PATH)
   expect(fetchMock.mock.calls[0][1]).toEqual({ method: 'GET' })
+})
+
+test('every request has the login, if there is one', async () => {
+  setAccount(login)
+  const fetchMock = fakeApi({ [`GET ${HELLO_PATH}`]: BODY, [`PUT ${SITE_PATH}`]: SITES[0] })
+  await send('GET', HELLO_PATH)
+  await send('PUT', SITE_PATH, SITES[0])
+  const Authorization = `Bearer ${login.token}`
+  expect(fetchMock.mock.calls.map(([, { headers }]) => headers)).toEqual(
+    [{ Authorization }, { Authorization, 'Content-Type': 'application/json' }])
+})
+
+test('a login that has ended is forgotten', async () => {
+  setAccount(login)
+  fakeApi({ [`GET ${HELLO_PATH}`]: () => answer(UNAUTHORIZED, { message: ENDED }) })
+  await expect(getJson(HELLO_PATH)).rejects.toThrow(new Error(ENDED))
+  expect(getAccount()).toBeNull()
+})
+
+test.each([REFUSED, 403, 404, 409, 429, FAILED])('any other refusal keeps the login: %i', async (status) => {
+  setAccount(login)
+  fakeApi({ [`GET ${HELLO_PATH}`]: () => answer(status, { message: REASON }) })
+  await expect(getJson(HELLO_PATH)).rejects.toThrow(new Error(REASON))
+  expect(getAccount()).toEqual(login)
+})
+
+test('a late refusal of an old login does not end the new one', async () => {
+  let refuse
+  setAccount({ ...login, token: 'old' })
+  fakeApi({ [`GET ${HELLO_PATH}`]: () => new Promise((resolve) => { refuse = resolve }) })
+  const asked = getJson(HELLO_PATH)
+  setAccount(login)
+  refuse(answer(UNAUTHORIZED, { message: ENDED }))
+  await expect(asked).rejects.toThrow(new Error(ENDED))
+  expect(getAccount()).toEqual(login)
+})
+
+test('logging in and signing up send exactly what the backend takes', async () => {
+  const fetchMock = fakeApi({ [`POST ${LOGIN_PATH}`]: login, [`POST ${SIGNUP_PATH}`]: () => answer(201, login) })
+  // a space around a name isn't part of it, but one in a password is
+  expect(await logIn(`${login.username} `, ` ${PASSWORD}`)).toEqual(login)
+  expect(await signUp(` ${login.username}`, `${PASSWORD} `, 'proof')).toEqual(login)
+  // LOGIN_FIELDS and SIGNUP_FIELDS in server/account_endpoints.py
+  expect(fetchMock.mock.calls.map(([, { body }]) => JSON.parse(body))).toEqual([
+    { username: login.username, password: ` ${PASSWORD}` },
+    { username: login.username, password: `${PASSWORD} `, captcha_token: 'proof' }])
+  // only the form does that, once it has the answer
+  expect(getAccount()).toBeNull()
 })
 
 test('an empty answer gives null', async () => {

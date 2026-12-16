@@ -1,15 +1,17 @@
 // a form is a list of fields, described as GET /campaigns/form does:
 // fld_nm (the field's name), question (its label), and maybe input_type,
 // typecast, low_value, choices (value -> label), multiple (takes any number of
-// the choices), default and optional
+// the choices), default and optional. a text box can also have a min_length, and
+// autocomplete, which tells the browser what it can fill in
 // a whole number needs a low_value: without one, the browser accepts fractions
 
 // what input_type and typecast can be, as in examples/form_filler.py
 export const NUMERIC = 'numeric'
 export const INT = 'int'
 export const DATE = 'date'
-// and some that only the forms here have: a box to tick, a place, where a mobile
-// unit starts, and the days and times something is open
+// and some that only the forms here have: a password, a box to tick, a place,
+// where a mobile unit starts, and the days and times something is open
+export const PASSWORD = 'password'
 export const YES_NO = 'yes_no'
 export const POINT = 'point'
 export const START = 'start'
