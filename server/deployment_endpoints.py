@@ -13,9 +13,9 @@ import data.db_connect as dbc
 import deployments.query as dpqry
 import deployments.route as route
 from campaigns.lifecycle import OPTIMIZE
-from data.checks import END, START, WEEK
+from data.checks import END, START
 from deployments.optimize import optimize_campaign, simulate_campaign
-from routing.schedule import VISIT_DAY, VISIT_WEEK
+from routing.schedule import VISIT_DATE
 from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
                                        VERSION, VERSION_DOC, get_campaign,
                                        get_campaign_to_change,
@@ -98,8 +98,7 @@ scenarios_model = ns.model('Scenarios', {
 })
 
 visit_model = ns.clone('Visit', selected_site_model, {
-    VISIT_WEEK: fields.Integer(description="Counted from 1"),
-    VISIT_DAY: fields.String(enum=WEEK),
+    VISIT_DATE: fields.Date(example='2027-01-11'),
     START: fields.String(description="When the visit starts", example='09:00'),
     END: fields.String(description="When it ends", example='17:00'),
     route.DISTANCE_KM: fields.Float(

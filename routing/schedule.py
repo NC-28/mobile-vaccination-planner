@@ -1,16 +1,14 @@
 """
 When a mobile unit visits each of its sites: one site a day, on the days it
-works, while the site is open. Hours are {days, start, end}, as checked by
-data/checks.py. docs/routing.md explains the rules.
+works during the campaign, while the site is open. Hours are {days, start,
+end}, as checked by data/checks.py. docs/routing.md explains the rules.
 """
 from datetime import date, timedelta
 
 from access.optimizer import SITE_ID
 from data.checks import DAYS, END, START, WEEK
 
-# When a visit is. Campaigns have no start date, so weeks are counted from 1.
-VISIT_WEEK = 'week'
-VISIT_DAY = 'day'
+VISIT_DATE = 'date'  # the day of a visit, as text like 2027-01-11
 
 
 def working_days(window, first_day, last_day):
@@ -39,28 +37,64 @@ def shared_hours(window, hours):
     return {DAYS: days, START: start, END: end}
 
 
-def schedule_visits(route, window, hours):
+def open_days(days, window, hours):
     """
-    Return the visits of a unit that works in this window, in order, each
-    with its site's id, week, day, start and end. On every day it works, it
-    goes to the first site left in route that's open that day, so a closed
-    one waits. route has the site ids in order, and hours each site's by its
-    id. The unit and every site must share some hours: see assign_sites().
+    Return those of days, the working days of a unit that works in this
+    window, on which it could visit a site that's open in these hours.
+    """
+    shared = shared_hours(window, hours)
+    return [day for day in days
+            if shared and WEEK[day.weekday()] in shared[DAYS]]
+
+
+def fits(choices, days):
+    """
+    Whether a unit can visit every one of some sites, each on another day.
+    choices has, for each site, those of days on which it could.
+    """
+    if len(choices) > len(days):
+        return False
+    site_on = {}  # the number of the site that each day is for
+
+    def find_day(site, tried):
+        for day in choices[site]:
+            if day not in tried:
+                tried.add(day)
+                # a free day, or one whose site can go on another
+                if day not in site_on or find_day(site_on[day], tried):
+                    site_on[day] = site
+                    return True
+        return False
+    # sites that are open every day can have the days the others leave
+    return all(find_day(site, set()) for site in range(len(choices))
+               if len(choices[site]) < len(days))
+
+
+def schedule_visits(route, window, hours, days):
+    """
+    Return the visits of a unit that works in this window on these days, in
+    order, each with its site's id, date, start and end. On every day, it goes
+    to the first site left in route that's open, unless that would leave
+    another one without a day. route has the site ids in order, and hours each
+    site's by its id. All of them have to fit: see assign_sites().
     """
     shared = {site_id: shared_hours(window, hours.get(site_id))
               for site_id in route}
+    choices = {site_id: open_days(days, window, hours.get(site_id))
+               for site_id in route}
     waiting = list(route)
     visits = []
-    week = 1
-    while waiting:
-        for day in WEEK:
-            open_today = [site_id for site_id in waiting
-                          if day in shared[site_id][DAYS]]
-            if open_today:
-                site_id = open_today[0]
+    for number, day in enumerate(days):
+        later = days[number + 1:]
+        open_now = [site_id for site_id in waiting if day in choices[site_id]]
+        for site_id in open_now:
+            others = [[other_day for other_day in choices[other]
+                       if other_day > day]
+                      for other in waiting if other != site_id]
+            if fits(others, later):
                 waiting.remove(site_id)
-                visits.append({SITE_ID: site_id, VISIT_WEEK: week,
-                               VISIT_DAY: day, START: shared[site_id][START],
+                visits.append({SITE_ID: site_id, VISIT_DATE: day.isoformat(),
+                               START: shared[site_id][START],
                                END: shared[site_id][END]})
-        week += 1
+                break
     return visits

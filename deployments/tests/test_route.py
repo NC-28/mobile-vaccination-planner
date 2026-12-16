@@ -21,19 +21,22 @@ from geo.distance import km_to_meters
 from geo.points import make_point
 from mobile_units.query import (ACTIVE, BASE_LOCATION, DOSE_CAPACITY,
                                 OPERATING_WINDOW)
-from routing.schedule import VISIT_DAY, VISIT_WEEK
-from routing.unit_assignment import CLOSED, NO_UNITS, TOO_FEW_DOSES
+from routing.schedule import VISIT_DATE
+from routing.unit_assignment import (CLOSED, NO_DAYS, NO_UNITS,
+                                     TOO_FEW_DOSES)
 
 BINGHAMTON, DEPOSIT = make_point(42.0965, -75.9121), make_point(42.06, -75.43)
 WEEKDAYS = {DAYS: list(WEEK[:5]), START: '09:00', END: '17:00'}
 WEDNESDAY = {DAYS: ['Wed'], START: '10:00', END: '20:00'}
 SUNDAY = {DAYS: ['Sun'], START: '10:00', END: '15:00'}
+MONDAY, TUESDAY, THAT_WEDNESDAY, FRIDAY = (
+    '2027-01-11', '2027-01-12', '2027-01-13', '2027-01-15')
 CAMPAIGN = {
     campaigns_qry.NAME: 'Broome flu clinics',
     campaigns_qry.COUNTY_FIPS: '36007',
     campaigns_qry.AVAILABLE_DOSES: 1500,
-    campaigns_qry.FIRST_DAY: '2027-01-11',  # a Monday
-    campaigns_qry.LAST_DAY: '2027-01-12',
+    campaigns_qry.FIRST_DAY: MONDAY,
+    campaigns_qry.LAST_DAY: TUESDAY,
     campaigns_qry.RADIUS_KM: 5,
     campaigns_qry.OBJECTIVE: campaigns_qry.MAX_COVERAGE,
 }
@@ -74,9 +77,9 @@ def plan(deployment):
 
 
 def visits(planned):
-    """Each site's unit, week and day, by the site's id."""
+    """Each site's unit and date, by the site's id."""
     return {visit[SITE_ID]: (unit_route[route.UNIT][units_qry.ID],
-                             visit[VISIT_WEEK], visit[VISIT_DAY])
+                             visit[VISIT_DATE])
             for unit_route in planned[route.ROUTES]
             for visit in unit_route[route.VISITS]}
 
@@ -113,7 +116,7 @@ def mongo_km(start, site_id):
 def test_every_site_is_visited(results, unit_ids):
     """
     Once, with what the results say about it. Each unit always goes to the
-    nearest site it has left, and the sums add up.
+    nearest site it has left, one a day, and the sums add up.
     """
     planned = plan(results)
     sites = {site[SITE_ID]: site for site in results[SELECTED_SITES]}
@@ -127,12 +130,12 @@ def test_every_site_is_visited(results, unit_ids):
     for unit_route in planned[route.ROUTES]:
         here, total_km = BINGHAMTON, 0
         left = ids(unit_route[route.VISITS])
-        for visit in unit_route[route.VISITS]:
+        for day, visit in zip((MONDAY, TUESDAY), unit_route[route.VISITS],
+                              strict=True):
             site = sites[visit[SITE_ID]]
             km = min(mongo_km(here, site_id) for site_id in left)
             left.remove(visit[SITE_ID])
-            assert visit == {**site, VISIT_WEEK: 1,
-                             VISIT_DAY: visit[VISIT_DAY],
+            assert visit == {**site, VISIT_DATE: day,
                              START: WEEKDAYS[START], END: WEEKDAYS[END],
                              route.DISTANCE_KM: pytest.approx(km, abs=.001)}
             seen.append(visit[SITE_ID])
@@ -206,15 +209,24 @@ def test_a_deleted_unit(results, unit_ids):
         {**site, route.REASON: TOO_FEW_DOSES} for site in left_out]
 
 
-def test_the_hours_of_a_site(results, set_hours):
-    """As they are now, not when the campaign was optimized."""
+def test_the_hours_of_a_site(campaign, results, set_hours):
+    """
+    As they are now, not when the campaign was optimized. One that opens on
+    Wednesdays gets no visit until Tuesday, but does if there's more time.
+    """
+    longer = simulate_campaign(campaign, {campaigns_qry.LAST_DAY: FRIDAY},
+                               db=dbc.TEST_DB)
     first, second, *_ = ids(results[SELECTED_SITES])
     set_hours(first, WEDNESDAY)
     set_hours(second, SUNDAY)
     planned = plan(results)
+    assert ids(planned[route.UNASSIGNED]) == [first, second]
+    assert {site[route.REASON] for site in planned[route.UNASSIGNED]
+            } == {CLOSED}
+    planned = plan(longer)
     visited = {visit[SITE_ID]: visit for unit_route in planned[route.ROUTES]
                for visit in unit_route[route.VISITS]}
-    assert visited[first][VISIT_DAY] == 'Wed'
+    assert visited[first][VISIT_DATE] == THAT_WEDNESDAY
     assert visited[first][START] == WEDNESDAY[START]
     assert visited[first][END] == WEEKDAYS[END]
     assert ids(planned[route.UNASSIGNED]) == [second]
@@ -222,6 +234,18 @@ def test_the_hours_of_a_site(results, set_hours):
     set_hours(first, None)
     set_hours(second, None)
     assert plan(results)[route.UNASSIGNED] == []
+
+
+def test_a_unit_that_works_fewer_days_now(results, unit_ids):
+    """The others have no days left either, although they have the doses."""
+    for unit_id in unit_ids:
+        change_unit(unit_id, {DOSE_CAPACITY: 2000})
+    change_unit(unit_ids[0], {OPERATING_WINDOW: {**WEEKDAYS, DAYS: ['Tue']}})
+    planned = plan(results)
+    assert [len(unit_route[route.VISITS])
+            for unit_route in planned[route.ROUTES]] == [1, 2, 2]
+    left_out, = planned[route.UNASSIGNED]
+    assert left_out[route.REASON] == NO_DAYS
 
 
 def test_sites_that_are_gone(results):

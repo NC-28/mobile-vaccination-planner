@@ -12,7 +12,7 @@ import mobile_units.query as units_qry
 from access.optimizer import DOSES, SELECTED_SITES, SITE_ID
 from geo.distance import distance_km
 from routing.route_planner import order_sites
-from routing.schedule import schedule_visits
+from routing.schedule import schedule_visits, working_days
 from routing.unit_assignment import assign_sites
 
 DEPLOYMENT_ID = 'deployment_id'
@@ -31,37 +31,39 @@ def plan_route(deployment, db=dbc.SE_DB):
     A unit that was deleted or broke down since stays home. A site that was
     deleted since is visited, as one without opening hours.
     """
-    chosen = deployment[SELECTED_SITES]
+    chosen, settings = deployment[SELECTED_SITES], deployment[qry.SETTINGS]
     hours = candidates_qry.get_hours([site[SITE_ID] for site in chosen],
                                      db=db)
     active = {unit[units_qry.ID]: unit for unit in units_qry.get_units(db=db)
               if unit[units_qry.ACTIVE]}
     # in the order of the settings, so equal units always get the same sites
-    units = [active[unit_id] for unit_id
-             in deployment[qry.SETTINGS][campaigns_qry.UNIT_IDS]
+    units = [active[unit_id] for unit_id in settings[campaigns_qry.UNIT_IDS]
              if unit_id in active]
+    days = {unit[units_qry.ID]: working_days(
+        unit[units_qry.OPERATING_WINDOW], settings[campaigns_qry.FIRST_DAY],
+        settings[campaigns_qry.LAST_DAY]) for unit in units}
     assignments, reasons = assign_sites(units, [
         {**site, candidates_qry.AVAILABILITY: hours.get(site[SITE_ID])}
-        for site in chosen])
+        for site in chosen], days)
     sites = {site[SITE_ID]: site for site in chosen}
     return {
         DEPLOYMENT_ID: deployment[qry.ID],
         ROUTES: [_route(unit, {site_id: sites[site_id] for site_id
-                               in assignments[unit[units_qry.ID]]}, hours)
-                 for unit in units],
+                               in assignments[unit[units_qry.ID]]},
+                        hours, days[unit[units_qry.ID]]) for unit in units],
         UNASSIGNED: [{**site, REASON: reasons[site[SITE_ID]]}
                      for site in chosen if site[SITE_ID] in reasons],
     }
 
 
-def _route(unit, sites, hours):
-    """A unit's visits to its sites, which are given by id, in order."""
+def _route(unit, sites, hours, days):
+    """A unit's visits on these days to its sites, given by id, in order."""
     here = unit[units_qry.BASE_LOCATION]
     order = order_sites(here, {site_id: site[dbc.LOCATION]
                                for site_id, site in sites.items()})
     visits, total_km = [], 0
     for visit in schedule_visits(order, unit[units_qry.OPERATING_WINDOW],
-                                 hours):
+                                 hours, days):
         site = sites[visit[SITE_ID]]
         km = distance_km(here, site[dbc.LOCATION])
         visits.append({**site, **visit, DISTANCE_KM: round(km, 3)})
