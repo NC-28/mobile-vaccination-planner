@@ -17,8 +17,8 @@ from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, OPTIMIZE, REOPEN,
 from data.checks import MAX_TEXT
 from security.security import (CAMPAIGNS, CREATE, DELETE, OWNER, READ,
                                UPDATE)
-from server.shared import (TOO_BIG, check_item, current_account, json_object,
-                           needs)
+from server.shared import (TOO_BIG, changes_model, check_item,
+                           current_account, json_object, needs)
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
@@ -63,6 +63,9 @@ new_campaign_model = ns.model('NewCampaign', {
         enum=cmqry.OBJECTIVES, default=cmqry.MAX_COVERAGE,
         description="Optimization objective"),
 })
+
+campaign_changes_model = changes_model(
+    ns, 'CampaignChanges', new_campaign_model)
 
 campaign_model = ns.clone('Campaign', new_campaign_model, {
     cmqry.ID: fields.String(description="Campaign id"),
@@ -219,7 +222,7 @@ class Campaign(Resource):
 
     @needs(CAMPAIGNS, UPDATE)
     @ns.doc(params={VERSION: VERSION_DOC})
-    @ns.expect(new_campaign_model)
+    @ns.expect(campaign_changes_model)
     @ns.response(HTTPStatus.OK, 'The edited campaign', campaign_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
     @ns.response(HTTPStatus.CONFLICT, "Why it can't be edited right now")

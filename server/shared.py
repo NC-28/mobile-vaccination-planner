@@ -2,6 +2,7 @@
 What the endpoint modules share: the checks on every request body, the
 county in the URL, who is asking, and what they can do.
 """
+import copy
 import math
 from functools import wraps
 from http import HTTPStatus
@@ -35,6 +36,21 @@ AUTHORIZATIONS = {LOGIN_DOC: {
     'type': 'apiKey', 'in': 'header', 'name': AUTHORIZATION,
     'description': f'{BEARER}, a space, and the token that /login gives'}}
 docs = Namespace('shared')  # only to document what needs() does
+
+
+def changes_model(ns, name, model):
+    """
+    The model for an edit: the fields of this one, which is for adding. None
+    is required, and one that's left out stays as it is, so none has a
+    default either. A field that holds an object is replaced as a whole, so
+    what's required inside it still is.
+    """
+    changes = {}
+    for field_name, field in model.items():
+        changes[field_name] = copy.copy(field)
+        changes[field_name].required = False
+        changes[field_name].default = None
+    return ns.model(name, changes)
 
 
 def is_readable(value, levels):

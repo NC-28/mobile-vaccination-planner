@@ -10,8 +10,8 @@ import mobile_units.query as muqry
 from data.checks import MAX_TEXT
 from security.security import (CREATE, DELETE, MOBILE_UNITS, OWNER, READ,
                                UPDATE)
-from server.shared import (TOO_BIG, check_item, current_account, json_object,
-                           needs)
+from server.shared import (TOO_BIG, changes_model, check_item,
+                           current_account, json_object, needs)
 from server.site_endpoints import hours_model, point_model
 
 UNITS_EP = '/mobile-units'
@@ -35,6 +35,8 @@ new_unit_model = ns.model('NewMobileUnit', {
     muqry.BASE_LOCATION: fields.Nested(
         point_model, required=True, description="Where its routes start"),
 })
+
+unit_changes_model = changes_model(ns, 'MobileUnitChanges', new_unit_model)
 
 unit_model = ns.clone('MobileUnit', new_unit_model, {
     muqry.ID: fields.String(description="Mobile unit id"),
@@ -95,7 +97,7 @@ class MobileUnit(Resource):
         return get_unit(unit_id)
 
     @needs(MOBILE_UNITS, UPDATE)
-    @ns.expect(new_unit_model)
+    @ns.expect(unit_changes_model)
     @ns.response(HTTPStatus.OK, 'The updated mobile unit', unit_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
     @ns.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)

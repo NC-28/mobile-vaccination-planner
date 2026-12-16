@@ -13,8 +13,9 @@ from data.checks import DAYS, END, MAX_TEXT, START, WEEK
 from geo.points import POINT
 from security.security import (CANDIDATE_SITES, CREATE, DELETE, OWNER, READ,
                                UPDATE, VACCINATION_SITES)
-from server.shared import (COUNTY_ARG, LOADED, NO_COUNTY, TOO_BIG, check_item,
-                           county_arg, current_account, json_object, needs)
+from server.shared import (COUNTY_ARG, LOADED, NO_COUNTY, TOO_BIG,
+                           changes_model, check_item, county_arg,
+                           current_account, json_object, needs)
 
 SITES_EP = '/vaccination-sites'
 CANDIDATES_EP = '/candidate-sites'
@@ -74,6 +75,9 @@ new_vaccination_site_model = ns.model('NewVaccinationSite', {
         required=True, description="Whether the site is open"),
 })
 
+vaccination_site_changes_model = changes_model(
+    ns, 'VaccinationSiteChanges', new_vaccination_site_model)
+
 vaccination_site_model = ns.clone(
     'VaccinationSite', new_vaccination_site_model, ADDED_FIELDS)
 
@@ -84,6 +88,9 @@ new_candidate_site_model = ns.model('NewCandidateSite', {
         hours_model,
         description="When the site can host a clinic. Null clears it"),
 })
+
+candidate_site_changes_model = changes_model(
+    ns, 'CandidateSiteChanges', new_candidate_site_model)
 
 candidate_site_model = ns.clone(
     'CandidateSite', new_candidate_site_model, ADDED_FIELDS)
@@ -162,7 +169,7 @@ class VaccinationSite(Resource):
         return get_site(vsqry, site_id)
 
     @needs(VACCINATION_SITES, UPDATE)
-    @ns.expect(new_vaccination_site_model)
+    @ns.expect(vaccination_site_changes_model)
     @ns.response(HTTPStatus.OK, 'The updated site', vaccination_site_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
     @ns.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
@@ -224,7 +231,7 @@ class CandidateSite(Resource):
         return get_site(csqry, site_id)
 
     @needs(CANDIDATE_SITES, UPDATE)
-    @ns.expect(new_candidate_site_model)
+    @ns.expect(candidate_site_changes_model)
     @ns.response(HTTPStatus.OK, 'The updated site', candidate_site_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
     @ns.response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, TOO_BIG)
