@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -134,9 +134,10 @@ test.each(EVERY_ACTION)('%s a campaign that is %s', async (action, status) => {
   const user = await open({ [post(campaign, action)]: {} })
   await user.click(button(campaign, actionLabel(action)))
   expect(sent()).toEqual([[post(campaign, action), undefined]])
-  expect(listed()).toBe(2)
+  await waitFor(() => expect(listed()).toBe(2))
   // optimizing opens the results
-  expect(address()).toBe(action === 'optimize' ? `/campaigns/${campaign.id}/results` : '/campaigns')
+  await waitFor(() => expect(address()).toBe(
+    action === 'optimize' ? `/campaigns/${campaign.id}/results` : '/campaigns'))
   // only asks first if it can't be undone
   expect(window.confirm.mock.calls).toEqual(QUESTIONS[action] ? [[QUESTIONS[action]]] : [])
 })
@@ -147,6 +148,7 @@ test('optimizing does not take back someone who left the page', async () => {
     [post(DRAFT, 'optimize')]: () => new Promise((resolve) => { finish = resolve }) })
   await user.click(button(DRAFT, actionLabel('optimize')))
   await user.click(screen.getByRole('link', { name: ELSEWHERE }))
+  await waitFor(() => expect(address()).toBe('/elsewhere'))
   await act(async () => finish(answer(201, {})))
   expect(address()).toBe('/elsewhere')
 })
@@ -176,7 +178,7 @@ test('deletes a campaign', async () => {
   await user.click(button(DRAFT, DELETE_BUTTON))
   expect(window.confirm).toHaveBeenCalledWith(DELETE_QUESTION)
   expect(sent()).toEqual([[remove(DRAFT), undefined]])
-  expect(listed()).toBe(2)
+  await waitFor(() => expect(listed()).toBe(2))
 })
 
 test.each([DELETE_BUTTON, actionLabel('archive')])('sends nothing if the answer is no: %s', async (name) => {
@@ -260,7 +262,7 @@ test('creates a campaign in the picked county', async () => {
   }
   await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
   expect(sent()).toEqual([[`POST ${CAMPAIGNS_PATH}`, campaign]])
-  expect(listed()).toBe(2)
+  await waitFor(() => expect(listed()).toBe(2))
 })
 
 test('an edit sends only what changed, with the version that was shown', async () => {
@@ -351,5 +353,5 @@ test('shows why the form or the campaigns could not be loaded, and can try again
   await user.click(retryForm)
   expect(reload).toHaveBeenCalledTimes(1)
   await user.click(retryList)
-  expect(listed()).toBe(2)
+  await waitFor(() => expect(listed()).toBe(2))
 })

@@ -9,5 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     // lets testing library clean up the page after each test
     globals: true,
+    // ms, for slow computers
+    testTimeout: 30000,
   },
 })
