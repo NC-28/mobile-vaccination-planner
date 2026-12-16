@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { getRoute } from '../api/client.js'
 import { formatCount, formatPercent } from '../format.js'
+import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
+import LoadError from './LoadError.jsx'
+import RouteView, { NoVisitWarning } from './RouteView.jsx'
 import SelectedSitesTable, { LEAVE_OUT_HEADER } from './SelectedSitesTable.jsx'
 
 // labels for the bars and the stat boxes, exported so tests use the same words
@@ -11,6 +15,9 @@ export const STAT_LABELS = {
   allocated: 'Doses allocated',
   unused: 'Doses unused',
 }
+export const ROUTE_TITLE = 'Route'
+export const ROUTE_LOADING_MSG = 'Planning the route…'
+export const ROUTE_ERROR = 'Could not plan the route'
 export const SIMULATE_TITLE = 'Try other settings'
 export const SIMULATE_HINT =
   `This saves a scenario and doesn't change the campaign. To see what happens without a site, tick its "${LEAVE_OUT_HEADER}" box.`
@@ -54,10 +61,15 @@ function RunResults({ metrics }) {
   )
 }
 
-// what the optimizer picked in one run, if there is one, and a form to run it
-// again with other settings, starting from this run's. sites are the county's
+function loadRoute(id) {
+  return id ? getRoute(id) : Promise.resolve(null)
+}
+
+// what the optimizer picked in one run and who goes there, if there is one, and
+// a form to run it again with other settings, starting from this run's. sites are the county's
 // candidate sites. give it the run's id as key, so each run starts fresh
 function RunDetails({ run, settings, fields, sites, onSimulate }) {
+  const route = useLoad(loadRoute, run?.id)
   const exists = (id) => sites.some((site) => site.id === id)
   // the backend refuses to leave out a site that's gone
   const alreadyOut = settings.unavailable_site_ids.filter(exists)
@@ -72,6 +84,11 @@ function RunDetails({ run, settings, fields, sites, onSimulate }) {
       {run && (
         <>
           <RunResults metrics={run.metrics} />
+          {/* it can change how to read the coverage */}
+          {!route.data && route.loading && <p>{ROUTE_LOADING_MSG}</p>}
+          {route.data?.unassigned.length > 0 && (
+            <NoVisitWarning unassigned={route.data.unassigned} chosen={run.selected_sites.length} />
+          )}
           <h3>Selected sites</h3>
           <SelectedSitesTable
             sites={run.selected_sites}
@@ -79,6 +96,13 @@ function RunDetails({ run, settings, fields, sites, onSimulate }) {
             exists={exists}
             onToggle={toggle}
           />
+          {run.selected_sites.length > 0 && (
+            <>
+              <h3>{ROUTE_TITLE}</h3>
+              {route.error && <LoadError what={ROUTE_ERROR} loaded={route} />}
+              {route.data && <RouteView routes={route.data.routes} />}
+            </>
+          )}
         </>
       )}
       <h3>{SIMULATE_TITLE}</h3>

@@ -14,3 +14,8 @@ export function formatPercent(n) {
 export function formatHours(hours) {
   return hours ? `${hours.days.join(', ')} ${hours.start}–${hours.end}` : ANY_TIME
 }
+
+// a distance, like 29.8 km
+export function formatKm(km) {
+  return `${km.toLocaleString('en-US', { maximumFractionDigits: 1 })} km`
+}

@@ -1,13 +1,16 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import {
-  API_URL, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG, FORM_KEY, SCENARIOS_KEY, SITES_KEY,
+  API_URL, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG, DEPLOYMENTS_PATH, FORM_KEY, SCENARIOS_KEY,
+  SITES_KEY,
 } from '../api/client.js'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
+import { NO_UNITS_MSG, NO_VISITS_MSG, ROUTE_HINT } from '../components/RouteView.jsx'
 import {
-  ALREADY_OUT_TITLE, COVERAGE_LABELS, GONE_MSG, SIMULATE_BUTTON, STAT_LABELS,
+  ALREADY_OUT_TITLE, COVERAGE_LABELS, GONE_MSG, ROUTE_ERROR, ROUTE_LOADING_MSG, ROUTE_TITLE,
+  SIMULATE_BUTTON, STAT_LABELS,
 } from '../components/RunDetails.jsx'
 import { LEFT_OUT_HEADER, formatCoverage } from '../components/RunsTable.jsx'
 import { LEAVE_OUT_HEADER, NO_SITES_MSG } from '../components/SelectedSitesTable.jsx'
@@ -20,6 +23,9 @@ import emptyCampaign from '../testdata/emptyCampaign.json'
 import emptyDeployment from '../testdata/emptyDeployment.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import formAnswer from '../testdata/form.json'
+import allVisited from '../testdata/route.json'
+import noUnits from '../testdata/routeNoUnits.json'
+import tooFewUnits from '../testdata/routeTooFew.json'
 import scenariosAnswer from '../testdata/scenarios.json'
 import ResultsPage, {
   ERROR_MSG, FORM_ERROR, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
@@ -35,6 +41,8 @@ const SETTINGS = ['available_doses', 'mobile_units', 'max_sites', 'radius_km']
 const OTHER_LINK = 'Another campaign'
 const REASON = 'available_doses must be a whole number >= 0: 2.5'
 
+const routeOf = ({ id }) => `GET ${DEPLOYMENTS_PATH}/${id}/route`
+
 let fetchMock
 
 // show the results of a campaign, from these answers
@@ -45,6 +53,7 @@ async function open(shown = campaign, results = deployment, scenarios = SCENARIO
     ...(results && { [`GET ${path}/deployment`]: results }),
     [`GET ${path}/scenarios`]: { [SCENARIOS_KEY]: scenarios },
     [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${shown.county_fips}`]: candidatesAnswer,
+    ...Object.fromEntries([results, ...scenarios].filter(Boolean).map((run) => [routeOf(run), allVisited])),
     ...answers,
   })
   renderPage(shown.id)
@@ -285,4 +294,85 @@ test('shows why the settings form could not be loaded', () => {
   fakeApi({})
   renderPage(campaign.id, { data: null, error: REASON, reload: vi.fn() })
   expect(screen.getByText(`${FORM_ERROR}: ${REASON}`)).toBeTruthy()
+})
+
+// the visits of each unit, as text
+function shownRoutes() {
+  return screen.queryAllByRole('region').map((unit) => [
+    within(unit).getByRole('heading').textContent,
+    ...within(unit).queryAllByRole('row').slice(1).map(
+      (row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))])
+}
+
+function expectedRoutes({ routes }) {
+  return routes.map(({ unit, doses, distance_km: distance, visits }) => [
+    `${unit.name} · ${formatCount(doses)} doses · ${distance.toFixed(1)} km`,
+    ...visits.map((visit) => [
+      `Week ${visit.week}, ${visit.day}`, `${visit.start}–${visit.end}`, visit.name,
+      formatCount(visit.doses), `${visit.distance_km.toFixed(1)} km`])])
+}
+
+test('shows every visit of every unit, in order', async () => {
+  await open()
+  expect(await screen.findAllByRole('region')).toHaveLength(allVisited.routes.length)
+  expect(shownRoutes()).toEqual(expectedRoutes(allVisited))
+  // every site is visited, so there's nothing to warn about
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test.each([['too few', tooFewUnits], ['no', noUnits]])('warns about sites without a visit: %s units', async (_, route) => {
+  await open(campaign, deployment, [], { [routeOf(deployment)]: route })
+  const warning = within(await screen.findByRole('alert'))
+  const people = route.unassigned.map(({ gain }) => gain).reduce((a, b) => a + b)
+  expect(warning.getByText(new RegExp(
+    `^${route.unassigned.length} of the ${deployment.selected_sites.length} .* up to ${formatCount(people)} of`))).toBeTruthy()
+  expect(warning.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+    route.unassigned.map(({ name, reason }) => `${name}: ${reason}`))
+  expect(shownRoutes()).toEqual(expectedRoutes(route))
+  const nobody = route.routes.length === 0
+  expect(Boolean(screen.queryByText(NO_UNITS_MSG))).toBe(nobody)
+  expect(Boolean(screen.queryByText(ROUTE_HINT))).toBe(!nobody)
+})
+
+test('each run has its own route', async () => {
+  const user = await open(campaign, deployment, SCENARIOS, { [routeOf(SCENARIOS[0])]: tooFewUnits })
+  await screen.findAllByRole('region')
+  await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 1` }))
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(shownRoutes()).toEqual(expectedRoutes(tooFewUnits))
+  await user.click(screen.getByRole('button', { name: RESULTS_NAME }))
+  await waitFor(() => expect(shownRoutes()).toEqual(expectedRoutes(allVisited)))
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a unit without visits says so', async () => {
+  const [first, ...others] = allVisited.routes
+  await open(campaign, deployment, [], {
+    [routeOf(deployment)]: { ...allVisited, routes: [{ ...first, visits: [] }, ...others] } })
+  const [unit, ...busy] = await screen.findAllByRole('region')
+  expect(within(unit).getByText(NO_VISITS_MSG)).toBeTruthy()
+  expect(within(unit).queryByRole('table')).toBeNull()
+  expect(within(busy[0]).queryByText(NO_VISITS_MSG)).toBeNull()
+})
+
+test('an empty plan has no route', async () => {
+  await open(emptyCampaign, emptyDeployment, [])
+  expect(screen.queryByRole('heading', { name: ROUTE_TITLE })).toBeNull()
+})
+
+test('the results still show if the route cannot be planned', async () => {
+  let finish
+  await open(campaign, deployment, [], {
+    [routeOf(deployment)]: () => new Promise((resolve) => { finish = resolve }) })
+  expect(screen.getByText(ROUTE_LOADING_MSG)).toBeTruthy()
+  await act(async () => finish(answer(500, { message: REASON })))
+  expect(await screen.findByText(`${ROUTE_ERROR}: ${REASON}`)).toBeTruthy()
+  expect(screen.queryByText(ROUTE_LOADING_MSG)).toBeNull()
+  expectShown(deployment)
+  // trying again takes a while too, and one try at a time is enough
+  const retry = screen.getByRole('button', { name: RETRY_BUTTON })
+  await userEvent.click(retry)
+  expect(retry.disabled).toBe(true)
+  await act(async () => finish(answer(200, allVisited)))
+  expect(shownRoutes()).toEqual(expectedRoutes(allVisited))
 })

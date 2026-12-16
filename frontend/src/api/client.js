@@ -12,6 +12,7 @@ export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
 export const AREAS_PATH = '/areas'
 export const UNITS_PATH = '/mobile-units'
+export const DEPLOYMENTS_PATH = '/deployments'
 export const COUNTY_ARG = 'county'
 export const RADIUS_ARG = 'radius'
 export const VERSION_ARG = 'version'
@@ -151,6 +152,12 @@ export function simulate({ id }, changes) {
 export async function getUnits() {
   const data = await getJson(UNITS_PATH)
   return data[UNITS_KEY]
+}
+
+// which mobile unit visits each chosen site, and when. id is the one of a
+// campaign's results or of a scenario
+export function getRoute(id) {
+  return getJson(`${DEPLOYMENTS_PATH}/${id}/route`)
 }
 
 // add, change or delete a site or mobile unit, path is the one of its list

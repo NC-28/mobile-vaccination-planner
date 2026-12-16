@@ -5,7 +5,7 @@ function LoadError({ what, loaded }) {
   return (
     <p className="error">
       {`${what}: ${loaded.error} `}
-      <button type="button" onClick={loaded.reload}>{RETRY_BUTTON}</button>
+      <button type="button" disabled={loaded.loading} onClick={loaded.reload}>{RETRY_BUTTON}</button>
     </p>
   )
 }
