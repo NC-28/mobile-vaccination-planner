@@ -22,6 +22,7 @@ from server.shared import (TOO_BIG, changes_model, check_item,
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
+CAMPAIGN_ID_DOC = {'campaign_id': "The campaign's id, as the list gives it"}
 FORM_EP = f'{CAMPAIGNS_EP}/form'
 NO_CAMPAIGN = 'No campaign has this id'
 ACTIONS = 'actions'
@@ -207,6 +208,7 @@ class CampaignForm(Resource):
 
 
 @ns.route(CAMPAIGNS_EP + CAMPAIGN_ID)
+@ns.doc(params=CAMPAIGN_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
 class Campaign(Resource):
     """
@@ -253,7 +255,8 @@ class Campaign(Resource):
 
 
 @ns.route(CAMPAIGNS_EP + CAMPAIGN_ID + ACTION)
-@ns.doc(params={'action': {'description': 'What to do with the campaign',
+@ns.doc(params={**CAMPAIGN_ID_DOC,
+                'action': {'description': 'What to do with the campaign',
                            'enum': list(PUBLIC_ACTIONS)}})
 class CampaignAction(Resource):
     """

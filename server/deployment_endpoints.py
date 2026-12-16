@@ -17,8 +17,9 @@ from data.checks import END, START
 from deployments.optimize import optimize_campaign, simulate_campaign
 from routing.schedule import VISIT_DATE
 from security.security import CAMPAIGNS, OWNER, READ, UPDATE
-from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
-                                       VERSION, VERSION_DOC, get_campaign,
+from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGN_ID_DOC,
+                                       CAMPAIGNS_EP, NO_CAMPAIGN, VERSION,
+                                       VERSION_DOC, get_campaign,
                                        get_campaign_to_change,
                                        new_campaign_model, try_change)
 from server.mobile_unit_endpoints import unit_model
@@ -30,6 +31,8 @@ DEPLOYMENT_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/deployment'
 SIMULATE_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/simulate'
 SCENARIOS_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/scenarios'
 DEPLOYMENT_ID = '/<deployment_id>'
+DEPLOYMENT_ID_DOC = {'deployment_id': "The id of a campaign's results or of "
+                                      "a scenario, not the campaign's"}
 ROUTE_EP = f'/deployments{DEPLOYMENT_ID}/route'
 NO_DEPLOYMENT = 'No results or scenario has this id'
 NO_RESULTS = ("This campaign has no results: it was never optimized, or it's "
@@ -131,6 +134,7 @@ route_model = ns.model('Route', {
 
 
 @ns.route(OPTIMIZE_EP)
+@ns.doc(params=CAMPAIGN_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
 class CampaignOptimize(Resource):
     """
@@ -150,6 +154,7 @@ class CampaignOptimize(Resource):
 
 
 @ns.route(DEPLOYMENT_EP)
+@ns.doc(params=CAMPAIGN_ID_DOC)
 class CampaignDeployment(Resource):
     """
     A campaign's current results.
@@ -169,6 +174,7 @@ class CampaignDeployment(Resource):
 
 
 @ns.route(SIMULATE_EP)
+@ns.doc(params=CAMPAIGN_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
 class CampaignSimulation(Resource):
     """
@@ -193,6 +199,7 @@ class CampaignSimulation(Resource):
 
 
 @ns.route(SCENARIOS_EP)
+@ns.doc(params=CAMPAIGN_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
 class CampaignScenarios(Resource):
     """
@@ -209,6 +216,7 @@ class CampaignScenarios(Resource):
 
 
 @ns.route(ROUTE_EP)
+@ns.doc(params=DEPLOYMENT_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_DEPLOYMENT)
 class DeploymentRoute(Resource):
     """

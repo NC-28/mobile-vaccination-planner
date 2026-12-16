@@ -21,6 +21,7 @@ SITES_EP = '/vaccination-sites'
 CANDIDATES_EP = '/candidate-sites'
 SITES_RESP = 'Sites'
 SITE_ID = '/<site_id>'
+SITE_ID_DOC = {'site_id': "The site's id, as the lists of sites give it"}
 NO_SITE = 'No site has this id'
 COUNTY_DOC = {COUNTY_ARG: {'description': 'County FIPS code, e.g. 36061',
                            'required': True}}
@@ -81,6 +82,10 @@ vaccination_site_changes_model = changes_model(
 vaccination_site_model = ns.clone(
     'VaccinationSite', new_vaccination_site_model, ADDED_FIELDS)
 
+vaccination_sites_model = ns.model('VaccinationSites', {
+    SITES_RESP: fields.List(fields.Nested(vaccination_site_model)),
+})
+
 new_candidate_site_model = ns.model('NewCandidateSite', {
     **SITE_FIELDS,
     csqry.SITE_TYPE: fields.String(required=True, enum=csqry.SITE_TYPES),
@@ -94,6 +99,10 @@ candidate_site_changes_model = changes_model(
 
 candidate_site_model = ns.clone(
     'CandidateSite', new_candidate_site_model, ADDED_FIELDS)
+
+candidate_sites_model = ns.model('CandidateSites', {
+    SITES_RESP: fields.List(fields.Nested(candidate_site_model)),
+})
 
 
 # The steps both site types share. qry is the site type's query module.
@@ -135,6 +144,7 @@ class VaccinationSites(Resource):
     """
     @needs(VACCINATION_SITES, READ)
     @ns.doc(params=COUNTY_DOC)
+    @ns.response(HTTPStatus.OK, 'The sites', vaccination_sites_model)
     @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
@@ -155,6 +165,7 @@ class VaccinationSites(Resource):
 
 
 @ns.route(SITES_EP + SITE_ID)
+@ns.doc(params=SITE_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_SITE)
 class VaccinationSite(Resource):
     """
@@ -197,6 +208,7 @@ class CandidateSites(Resource):
     """
     @needs(CANDIDATE_SITES, READ)
     @ns.doc(params=COUNTY_DOC)
+    @ns.response(HTTPStatus.OK, 'The sites', candidate_sites_model)
     @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
@@ -217,6 +229,7 @@ class CandidateSites(Resource):
 
 
 @ns.route(CANDIDATES_EP + SITE_ID)
+@ns.doc(params=SITE_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_SITE)
 class CandidateSite(Resource):
     """

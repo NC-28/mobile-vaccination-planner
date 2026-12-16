@@ -22,8 +22,8 @@ from geo.distance import MAX_DISTANCE_KM
 from security.security import CANDIDATE_SITES, READ, VACCINATION_SITES
 from server.shared import (COUNTY_ARG, NO_COUNTY, county_arg,
                            current_account, needs)
-from server.site_endpoints import (CANDIDATES_EP, NO_SITE, SITE_ID, get_site,
-                                   point_model)
+from server.site_endpoints import (CANDIDATES_EP, NO_SITE, SITE_ID,
+                                   SITE_ID_DOC, get_site, point_model)
 
 STATES_EP = '/states'
 STATE_RESP = 'States:'
@@ -44,7 +44,9 @@ NO_PROVIDER = 'No vaccination site is active'
 UNDERSERVED_EP = f'{ACCESS}/underserved'
 NO_AREAS = 'No areas are loaded for this county'
 RADIUS_ARG = 'radius'
-RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
+RADIUS_DOC = {
+    'description': f'Service radius in km, {DEFAULT_RADIUS_KM} by default',
+    'type': 'number'}
 BAD_RADIUS = (f'{RADIUS_ARG} must be a number above 0, up to '
               f'{MAX_DISTANCE_KM:.0f}')
 COUNTY_AND_RADIUS_DOC = {
@@ -53,6 +55,18 @@ COUNTY_AND_RADIUS_DOC = {
     RADIUS_ARG: RADIUS_DOC}
 
 ns = Namespace('areas', description='States, counties and access', path='/')
+
+state_model = ns.model('State', {
+    sqry.CODE: fields.String(description="Two-letter state code"),
+    'name': fields.String,
+    sqry.FIPS: fields.String(description="State FIPS code"),
+    dbc.LOCATION: fields.Nested(point_model),
+})
+
+states_model = ns.model('States', {
+    STATE_RESP: fields.Wildcard(
+        fields.Nested(state_model), description="Each state, by its code"),
+})
 
 county_model = ns.model('County', {
     cqry.FIPS: fields.String(description="County FIPS code"),
@@ -161,9 +175,10 @@ class States(Resource):
     """
     The get method will return a list of all states in the database.
     """
+    @ns.response(HTTPStatus.OK, 'The states', states_model)
     def get(self):
         """
-        The get method will return a list of all states in the database.
+        Returns every state, by its two-letter code.
         """
         states = sqry.get_states()
         return {STATE_RESP: states}
@@ -188,6 +203,7 @@ class Counties(Resource):
 
 
 @ns.route(CANDIDATES_EP + SITE_ID + COVERAGE)
+@ns.doc(params=SITE_ID_DOC)
 class CandidateCoverage(Resource):
     """
     The underserved people a candidate site would reach.
@@ -197,7 +213,7 @@ class CandidateCoverage(Resource):
     @ns.response(HTTPStatus.OK, 'The coverage report',
                  candidate_coverage_model)
     @ns.response(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
-    @ns.response(HTTPStatus.NOT_FOUND, NO_SITE)
+    @ns.response(HTTPStatus.NOT_FOUND, f'{NO_SITE}, or {NO_AREAS}')
     def get(self, site_id):
         """
         Returns the underserved areas of its county that a site would reach.

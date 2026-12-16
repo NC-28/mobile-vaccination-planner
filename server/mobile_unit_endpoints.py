@@ -16,6 +16,7 @@ from server.site_endpoints import hours_model, point_model
 
 UNITS_EP = '/mobile-units'
 UNIT_ID = '/<unit_id>'
+UNIT_ID_DOC = {'unit_id': "The mobile unit's id, as the list gives it"}
 NO_UNIT = 'No mobile unit has this id'
 
 ns = Namespace('mobile-units', description='The vehicles that run clinics',
@@ -83,6 +84,7 @@ class MobileUnits(Resource):
 
 
 @ns.route(UNITS_EP + UNIT_ID)
+@ns.doc(params=UNIT_ID_DOC)
 @ns.response(HTTPStatus.NOT_FOUND, NO_UNIT)
 class MobileUnit(Resource):
     """
