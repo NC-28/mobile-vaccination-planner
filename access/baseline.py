@@ -1,4 +1,7 @@
-from access.geo import distance_km
+from access.coverage import KM_PER_DEGREE
+from access.geo import distance_km, to_lat_lon
+
+ROUNDING = 1e-9  # in degrees, under a millimeter
 
 
 def in_range(location, provider, radius_km):
@@ -15,9 +18,14 @@ def providers_in_range(location, providers, radius_km):
 def area_has_access(area, providers, radius_km):
     """True if an active provider is within the radius of the area.
 
-    Stops at the first one: big counties have thousands.
+    Stops at the first one: big counties have thousands. Skips the ones
+    whose latitude alone is too far away, since measuring is slow.
     """
-    return any(in_range(area["location"], p, radius_km) for p in providers)
+    here = area["location"]
+    lat = to_lat_lon(here)[0]
+    degrees = radius_km / KM_PER_DEGREE + ROUNDING
+    return any(abs(to_lat_lon(p["location"])[0] - lat) <= degrees
+               and in_range(here, p, radius_km) for p in providers)
 
 
 def underserved_areas(areas, providers, radius_km):
