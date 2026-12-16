@@ -7,6 +7,7 @@ from http import HTTPStatus
 from flask_restx import Namespace, Resource, abort, fields
 
 import mobile_units.query as muqry
+from data.checks import MAX_TEXT
 from server.shared import TOO_BIG, json_object
 from server.site_endpoints import hours_model, point_model
 
@@ -19,7 +20,8 @@ ns = Namespace('mobile-units', description='The vehicles that run clinics',
 
 # What a unit takes. This only documents the fields: query.py checks them.
 new_unit_model = ns.model('NewMobileUnit', {
-    muqry.NAME: fields.String(required=True, description="Mobile unit name"),
+    muqry.NAME: fields.String(
+        required=True, max_length=MAX_TEXT, description="Mobile unit name"),
     muqry.DOSE_CAPACITY: fields.Integer(
         required=True, min=1,
         description="The most doses it can give in a campaign"),

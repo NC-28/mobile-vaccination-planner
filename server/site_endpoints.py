@@ -4,21 +4,23 @@ sites, and candidate sites, where a mobile clinic could go.
 """
 from http import HTTPStatus
 
-from flask import request
 from flask_restx import Namespace, Resource, abort, fields
 
 import candidate_sites.query as csqry
 import data.db_connect as dbc
 import vaccination_sites.query as vsqry
-from data.checks import DAYS, END, START, WEEK
+from data.checks import DAYS, END, MAX_TEXT, START, WEEK
 from geo.points import POINT
-from server.shared import COUNTY_ARG, TOO_BIG, json_object
+from server.shared import (COUNTY_ARG, NO_COUNTY, TOO_BIG, county_arg,
+                           json_object)
 
 SITES_EP = '/vaccination-sites'
 CANDIDATES_EP = '/candidate-sites'
 SITES_RESP = 'Sites'
 SITE_ID = '/<site_id>'
 NO_SITE = 'No site has this id'
+COUNTY_DOC = {COUNTY_ARG: {'description': 'County FIPS code, e.g. 36061',
+                           'required': True}}
 
 ns = Namespace('sites', description='Vaccination sites and candidate sites',
                path='/')
@@ -42,9 +44,11 @@ hours_model = ns.model('Hours', {
 
 # What a site takes. These only document the fields: query.py checks them.
 SITE_FIELDS = {  # the ones both site types have
-    vsqry.NAME: fields.String(required=True, description="Site name"),
+    vsqry.NAME: fields.String(
+        required=True, max_length=MAX_TEXT, description="Site name"),
     vsqry.ADDRESS: fields.String(
-        required=True, description="Street address, or blank if unknown"),
+        required=True, max_length=MAX_TEXT,
+        description="Street address, or blank if unknown"),
     vsqry.STATE_FIPS: fields.String(
         required=True, description="State FIPS code", example='36'),
     vsqry.COUNTY_FIPS: fields.String(
@@ -113,15 +117,15 @@ def delete_site(qry, site_id):
 @ns.route(SITES_EP)
 class VaccinationSites(Resource):
     """
-    Lists the existing vaccination sites, and adds new ones.
+    Lists the existing vaccination sites of a county, and adds new ones.
     """
-    @ns.doc(params={COUNTY_ARG: 'County FIPS code, e.g. 36061'})
+    @ns.doc(params=COUNTY_DOC)
+    @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
-        Returns every vaccination site, or only those in one county.
+        Returns every vaccination site in a county.
         """
-        sites = vsqry.get_sites(request.args.get(COUNTY_ARG))
-        return {SITES_RESP: sites}
+        return {SITES_RESP: vsqry.get_sites(county_arg())}
 
     @ns.expect(new_vaccination_site_model)
     @ns.response(HTTPStatus.CREATED, 'The new site', vaccination_site_model)
@@ -168,15 +172,15 @@ class VaccinationSite(Resource):
 @ns.route(CANDIDATES_EP)
 class CandidateSites(Resource):
     """
-    Lists the possible mobile clinic sites, and adds new ones.
+    Lists the possible mobile clinic sites of a county, and adds new ones.
     """
-    @ns.doc(params={COUNTY_ARG: 'County FIPS code, e.g. 36061'})
+    @ns.doc(params=COUNTY_DOC)
+    @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
-        Returns every candidate site, or only those in one county.
+        Returns every candidate site in a county.
         """
-        sites = csqry.get_sites(request.args.get(COUNTY_ARG))
-        return {SITES_RESP: sites}
+        return {SITES_RESP: csqry.get_sites(county_arg())}
 
     @ns.expect(new_candidate_site_model)
     @ns.response(HTTPStatus.CREATED, 'The new site', candidate_site_model)

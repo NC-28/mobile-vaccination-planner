@@ -11,10 +11,13 @@ END = 'end'
 WEEK = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
 TIME = '([01][0-9]|2[0-3]):[0-5][0-9]'  # two digits, so they sort as text
 
+MAX_TEXT = 200  # characters in a name or an address: the longest has 80
+
 # Why a document is rejected
 MISSING = 'Missing fields'
 UNKNOWN = 'Unknown fields'
 NOT_TEXT = 'must be text'
+TOO_LONG = f'must have at most {MAX_TEXT} characters'
 NOT_HOURS = (f'must be like {{"{DAYS}": ["Mon", "Tue"], "{START}": "09:00", '
              f'"{END}": "17:00"}}, with at least one day, none of them twice, '
              'and the start before the end')
@@ -24,9 +27,9 @@ NOT_A_DATE = 'must be a real date like 2027-01-11'
 def check_fields(doc, fields, text_fields, optional=()):
     """
     Raise ValueError, with the reason, unless doc has every one of fields
-    and no others but optional ones, with text in each of text_fields,
-    which are some of fields. Call this before using a field in a query:
-    one that holds a dict would run as part of it.
+    and no others but optional ones, with text of up to MAX_TEXT characters
+    in each of text_fields, which are some of fields. Call this before using
+    a field in a query: one that holds a dict would run as part of it.
     """
     missing = set(fields) - set(doc)
     if missing:
@@ -37,6 +40,8 @@ def check_fields(doc, fields, text_fields, optional=()):
     for field in text_fields:
         if not isinstance(doc[field], str):
             raise ValueError(f'{field} {NOT_TEXT}: {doc[field]!r}')
+        if len(doc[field]) > MAX_TEXT:
+            raise ValueError(f'{field} {TOO_LONG}')
 
 
 def check_hours(field, hours):

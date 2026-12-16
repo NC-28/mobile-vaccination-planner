@@ -16,6 +16,7 @@ import data.db_connect as dbc
 import states.load as states_load
 import vaccination_sites.load as load
 import vaccination_sites.query as qry
+from data.checks import check_fields
 from geo.points import make_point, to_lat_lon
 
 
@@ -52,6 +53,11 @@ def test_sites_are_the_rows_not_skipped(listing_rows, read_result):
 def test_closed_chain_is_not_loaded(read_result):
     names = [site['name'].upper() for site in read_result[0]]
     assert not [name for name in names if load.CLOSED_CHAIN in name]
+
+
+def test_every_site_has_fields_that_fit(read_result):
+    for site in read_result[0]:
+        check_fields(site, qry.FIELDS, qry.TEXT_FIELDS)
 
 
 def test_listing_counties_match_census_counties(listing_rows):

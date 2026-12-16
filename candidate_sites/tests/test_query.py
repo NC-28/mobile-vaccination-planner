@@ -11,6 +11,8 @@ import candidate_sites.query as qry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
+import vaccination_sites.query as sites_qry
+from data.checks import MAX_TEXT
 from geo.distance import distance_km
 
 RADIUS_KM = 5  # the default service radius
@@ -93,6 +95,8 @@ def bad_changes(new_site):
             {qry.SITE_TYPE: NOT_A_SITE_TYPE},
             {qry.NAME: None},
             {qry.NAME: ' '},
+            *({field: 'x' * (MAX_TEXT + 1)}
+              for field in sites_qry.TEXT_FIELDS),
             # a MongoDB query that matches the site's own county
             {qry.COUNTY_FIPS: {'$eq': new_site[qry.COUNTY_FIPS]}},
             {qry.COUNTY_FIPS: other_state[dbc.MONGO_ID]},
@@ -106,6 +110,18 @@ def test_add_site_then_get_it(new_site):
     assert cache.size() == 0
     assert qry.get_site(site_id, db=dbc.TEST_DB) == {**new_site,
                                                      qry.ID: site_id}
+
+
+@pytest.mark.parametrize('field', [qry.NAME, qry.ADDRESS])
+def test_the_longest_text(new_site, field):
+    """In a new site, and in a change."""
+    longest = {field: 'x' * MAX_TEXT}
+    added = qry.add_site({**new_site, **longest}, db=dbc.TEST_DB)
+    changed = qry.add_site(new_site, db=dbc.TEST_DB)
+    assert qry.update_site(changed, longest, db=dbc.TEST_DB)
+    for site_id in (added, changed):
+        assert qry.get_site(site_id, db=dbc.TEST_DB) == {
+            **new_site, **longest, qry.ID: site_id}
 
 
 def test_update_site_changes_only_those_fields(new_site):

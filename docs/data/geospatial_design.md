@@ -190,8 +190,9 @@ so the API should answer 400. An update is checked as the whole site after
 the change. The rules:
 
 - Required fields are present, and no unknown ones (such as `id`).
-- `name`, `address`, `state_fips` and `county_fips` are text, and `name` isn't
-  blank. `address` can be, since some sources don't give one.
+- `name`, `address`, `state_fips` and `county_fips` are text of at most 200
+  characters, and `name` isn't blank. `address` can be, since some sources don't
+  give one.
 - The location is a valid GeoJSON point, with coordinates in range and no
   other fields.
 - `capacity` is a whole number of at least 0, `active` is true or false, and

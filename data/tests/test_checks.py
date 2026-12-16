@@ -1,6 +1,6 @@
 """
-Tests for the checks on working hours and dates in data/checks.py. The tests
-of the collections that use them cover the other checks.
+Tests for the checks on text, working hours and dates in data/checks.py. The
+tests of the collections that use them cover the other checks.
 """
 import calendar
 from datetime import date, time, timedelta
@@ -8,7 +8,8 @@ from itertools import combinations, product
 
 import pytest
 
-from data.checks import DAYS, END, START, WEEK, check_date, check_hours
+from data.checks import (DAYS, END, MAX_TEXT, START, WEEK, check_date,
+                         check_fields, check_hours)
 
 FIELD = 'open_hours'
 HOURS = {DAYS: ['Mon', 'Wed', 'Sat'], START: '09:00', END: '17:00'}
@@ -44,6 +45,18 @@ def is_refused(hours):
         assert FIELD in str(reason)
         return True
     return False
+
+
+@pytest.mark.parametrize('field', ['name', 'address'])
+def test_how_long_text_can_be(field):
+    """The reason names the field, and doesn't repeat the text."""
+    for letter in 'a', 'é', '注':  # one character each, whatever it takes
+        doc = {'name': 'Van', 'address': '', field: letter * MAX_TEXT}
+        check_fields(doc, tuple(doc), tuple(doc))
+        doc[field] += letter
+        with pytest.raises(ValueError, match=field) as error:
+            check_fields(doc, tuple(doc), tuple(doc))
+        assert letter * 2 not in str(error.value)
 
 
 def test_the_week_is_the_calendars():

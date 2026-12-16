@@ -17,6 +17,8 @@ import candidate_sites.query as qry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
+import vaccination_sites.query as sites_qry
+from data.checks import check_fields
 from geo.distance import distance_km
 from geo.points import make_point
 
@@ -119,6 +121,11 @@ def test_sites_are_the_named_buildings(raw_buildings, read_result):
 def test_every_site_gets_the_default_capacity(read_result):
     assert {site[qry.CAPACITY] for site in read_result[0]} == {
         qry.DEFAULT_CAPACITY}
+
+
+def test_every_site_has_fields_that_fit(read_result):
+    for site in read_result[0]:
+        check_fields(site, qry.FIELDS, sites_qry.TEXT_FIELDS)
 
 
 def test_a_source_county_within_reach_is_kept(source_counties, read_result):

@@ -1,6 +1,6 @@
 """
 What the endpoint modules share: the checks on every request body, and the
-county filter.
+county in the URL.
 """
 import math
 from http import HTTPStatus
@@ -13,6 +13,7 @@ MAX_BODY_BYTES = 1_000_000  # a site takes about 300
 MAX_LEVELS = 10  # in a body; a site with its open hours has 3
 
 COUNTY_ARG = 'county'
+NO_COUNTY = f'{COUNTY_ARG} is required'
 NOT_AN_OBJECT = 'The request body must be a JSON object'
 TOO_BIG = 'The request body is over 1 MB'
 NOT_JSON = ('The request body must be JSON, with no NaN or Infinity, no field '
@@ -52,3 +53,11 @@ def json_object():
     if not isinstance(body, dict):
         abort(HTTPStatus.BAD_REQUEST, NOT_AN_OBJECT)
     return body
+
+
+def county_arg():
+    """The county in the URL, or a 400 response if there's none."""
+    county_fips = request.args.get(COUNTY_ARG)
+    if not county_fips:
+        abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
+    return county_fips

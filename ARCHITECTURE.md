@@ -154,11 +154,11 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 
 | # | Method | Endpoint | What it does |
 | --- | --- | --- | --- |
-| 1 | GET | `/vaccination-sites` | List existing vaccination sites |
+| 1 | GET | `/vaccination-sites?county=` | List a county's existing vaccination sites |
 | 2 | POST | `/vaccination-sites` | Add a vaccination site |
 | 3 | PUT | `/vaccination-sites/<id>` | Update a site (e.g., mark it inactive) |
 | 4 | DELETE | `/vaccination-sites/<id>` | Remove a site |
-| 5 | GET | `/candidate-sites` | List possible mobile clinic sites |
+| 5 | GET | `/candidate-sites?county=` | List a county's possible mobile clinic sites |
 | 6 | POST | `/candidate-sites` | Add a candidate site with its capacity |
 | 7 | GET | `/campaigns/<id>` | Get a campaign's settings |
 | 8 | POST | `/campaigns` | Create a campaign |

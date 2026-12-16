@@ -13,7 +13,7 @@ import areas.query as areas_qry
 import counties.load as counties_load
 import data.db_connect as dbc
 import mobile_units.query as qry
-from data.checks import DAYS, END, START
+from data.checks import DAYS, END, MAX_TEXT, START
 from geo.distance import distance_km
 from geo.points import make_point, to_lat_lon
 
@@ -28,7 +28,7 @@ NEW = {
 }
 # A valid change to every field
 CHANGES = {
-    qry.NAME: 'Van 2',
+    qry.NAME: 'x' * MAX_TEXT,
     qry.DOSE_CAPACITY: 1,
     qry.ACTIVE: False,
     qry.OPERATING_WINDOW: {DAYS: ['Sat'], START: '10:00', END: '15:30'},
@@ -44,7 +44,8 @@ def swapped(point):
 
 # Changes that each make a unit invalid
 BAD_CHANGES = [
-    *({qry.NAME: value} for value in ('', ' ', 5, None)),
+    *({qry.NAME: value} for value in (
+        '', ' ', 5, None, 'x' * (MAX_TEXT + 1))),
     *({qry.DOSE_CAPACITY: value} for value in (
         0, -1, 1.5, True, '500', None, math.nan, math.inf, 2 ** 63)),
     *({qry.ACTIVE: value} for value in ('no', 0, None)),

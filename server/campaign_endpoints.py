@@ -14,6 +14,7 @@ import campaigns.query as cmqry
 import examples.form_filler as ff
 from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, OPTIMIZE, REOPEN,
                                  STATE_TABLE, ConflictError)
+from data.checks import MAX_TEXT
 from server.shared import TOO_BIG, json_object
 
 CAMPAIGNS_EP = '/campaigns'
@@ -37,7 +38,8 @@ ns = Namespace('campaigns', description='Campaigns and their status',
 
 # What a planner gives. This only documents the fields: query.py checks them.
 new_campaign_model = ns.model('NewCampaign', {
-    cmqry.NAME: fields.String(required=True, description="Campaign name"),
+    cmqry.NAME: fields.String(
+        required=True, max_length=MAX_TEXT, description="Campaign name"),
     cmqry.COUNTY_FIPS: fields.String(
         required=True, description="County FIPS code", example='36007'),
     cmqry.AVAILABLE_DOSES: fields.Integer(

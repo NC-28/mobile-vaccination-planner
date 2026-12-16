@@ -132,10 +132,10 @@ def in_database(site_type):
     return sites
 
 
-def listed(site_type, county=None):
+def listed(site_type, county):
     """The sites the list endpoint gives, checked to have their own ids."""
-    query = {ep.COUNTY_ARG: county} if county else {}
-    resp = TEST_CLIENT.get(site_type.path, query_string=query)
+    resp = TEST_CLIENT.get(site_type.path,
+                           query_string={ep.COUNTY_ARG: county})
     assert resp.status_code == OK
     sites = resp.get_json()[ep.SITES_RESP]
     stored = in_database(site_type)
@@ -160,11 +160,6 @@ def reason(function, *args):
     return str(error.value)
 
 
-def test_list_gives_every_site_in_the_raw_files(site_type, raw_sites):
-    assert (comparable(listed(site_type), site_type.qry)
-            == comparable(raw_sites, site_type.qry))
-
-
 def test_list_by_county(site_type, raw_sites):
     """Every county with sites, and one without."""
     qry = site_type.qry
@@ -176,6 +171,13 @@ def test_list_by_county(site_type, raw_sites):
                     if site[qry.COUNTY_FIPS] == county]
         assert (comparable(listed(site_type, county), qry)
                 == comparable(expected, qry))
+
+
+@pytest.mark.parametrize('query', [{}, {ep.COUNTY_ARG: ''}], ids=str)
+def test_a_list_needs_a_county(site_type, query):
+    resp = TEST_CLIENT.get(site_type.path, query_string=query)
+    assert resp.status_code == BAD_REQUEST
+    assert resp.get_json() == {MESSAGE: ep.NO_COUNTY}
 
 
 def test_get_a_site(site_type, stored_site):

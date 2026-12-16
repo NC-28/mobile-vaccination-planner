@@ -19,7 +19,7 @@ from access.baseline import (area_access, area_has_access, nearest_provider,
 from access.coverage import candidate_coverage
 from access.validation import DEFAULT_RADIUS_KM
 from geo.distance import MAX_DISTANCE_KM
-from server.shared import COUNTY_ARG
+from server.shared import COUNTY_ARG, NO_COUNTY, county_arg
 from server.site_endpoints import (CANDIDATES_EP, NO_SITE, SITE_ID, get_site,
                                    point_model)
 
@@ -40,7 +40,6 @@ NEAREST_PROVIDER = '/nearest-provider'
 NO_AREA = 'No area has this id'
 NO_PROVIDER = 'No vaccination site is active'
 UNDERSERVED_EP = f'{ACCESS}/underserved'
-NO_COUNTY = f'{COUNTY_ARG} is required'
 NO_AREAS = 'No areas are loaded for this county'
 RADIUS_ARG = 'radius'
 RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
@@ -132,10 +131,7 @@ def get_area(area_id):
 
 def county_and_radius():
     """The county and the radius in the URL, or a 400 response."""
-    county_fips = request.args.get(COUNTY_ARG)
-    if not county_fips:
-        abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
-    return county_fips, radius_arg()
+    return county_arg(), radius_arg()
 
 
 def areas_and_providers(county_fips, radius_km):

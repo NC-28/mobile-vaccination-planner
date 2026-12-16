@@ -17,6 +17,7 @@ import data.db_connect as dbc
 import deployments.query as deployments_qry
 import mobile_units.query as units_qry
 from access.optimizer import CAMPAIGN_ID
+from data.checks import MAX_TEXT
 
 NOT_AN_ID = 'not an id'
 RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
@@ -34,7 +35,7 @@ NEW = {
     qry.RADIUS_KM: 5,
     qry.OBJECTIVE: qry.MAX_COVERAGE,
 }
-RENAMED = {qry.NAME: 'Broome autumn clinics'}
+RENAMED = {qry.NAME: 'Broome autumn clinics'.ljust(MAX_TEXT, '.')}
 AS_DRAFT = {qry.STATUS: lc.DRAFT, qry.DEPLOYMENT_ID: None}  # no results
 
 # A valid change to every setting but the objective, which has one value
@@ -61,6 +62,7 @@ NOT_DATES = ('20270111', '2027-02-30', '', None, 20270111, {'$gt': ''})
 BAD_CHANGES = [
     {qry.NAME: ' '},
     {qry.NAME: 5},
+    {qry.NAME: 'x' * (MAX_TEXT + 1)},
     {qry.COUNTY_FIPS: int(DEMO_COUNTY)},
     {qry.COUNTY_FIPS: {'$eq': DEMO_COUNTY}},  # a MongoDB query that matches
     {qry.OBJECTIVE: 'fewest_miles'},
@@ -137,7 +139,7 @@ def test_only_counties_with_areas_are_accepted():
 
 
 @pytest.mark.parametrize('limit', [
-    {qry.AVAILABLE_DOSES: 0}, {qry.LAST_DAY: NEW[qry.FIRST_DAY]},
+    RENAMED, {qry.AVAILABLE_DOSES: 0}, {qry.LAST_DAY: NEW[qry.FIRST_DAY]},
     {qry.LAST_DAY: A_YEAR_LATER}], ids=str)
 def test_the_limits_themselves_are_allowed(limit):
     campaign = {**NEW, **limit}

@@ -125,13 +125,14 @@ It replaces the sites there too. Never commit `.env`.
 | `/states/<code>/counties` | GET | List a state's counties |
 | `/endpoints` | GET | List every endpoint |
 
-- **County:** add `?county=` and a county FIPS code to list one county's sites,
-  for example `/candidate-sites?county=36007` for Broome County.
-  `/areas` and `/access/underserved` always need one.
+- **County:** the lists of sites, `/areas` and `/access/underserved` need
+  `?county=` and a county FIPS code, for example `/candidate-sites?county=36007`
+  for Broome County.
 - **Radius:** `/areas` and the access and coverage endpoints take `?radius=` in km. The
   default is 5.
 - **Tracts:** a tract's id is its 11-digit GEOID, such as `36007000100`.
 - **Updates:** a `PUT` takes only the fields to change.
+- **Text:** a name or an address has at most 200 characters.
 
 A request that is refused gets the reason in `message`. The status is 400 if
 it's invalid, 404 if what it asks for doesn't exist, and 409 if a campaign can't
