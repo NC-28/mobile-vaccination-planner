@@ -24,7 +24,7 @@ The project is still being built.
 | Choosing sites and splitting doses, with saved results and what-if scenarios | Working |
 | Routing: which mobile unit visits each site, and when | Working in the API |
 | Mobile units: list, add, update and delete | Working in the API |
-| Frontend | Campaigns can be created, edited, deleted and moved through their lifecycle, with their results and what-if scenarios. The map shows who has access and whom a campaign would reach. The Sites page lists real sites |
+| Frontend | Campaigns can be created, edited, deleted and moved through their lifecycle, with their results and what-if scenarios. The map shows who has access and whom a campaign would reach. The Sites page manages the vaccination sites |
 | Logins and permissions | Not built yet: anyone who can reach the API can change its data |
 
 ## How it works

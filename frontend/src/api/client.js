@@ -144,3 +144,16 @@ export async function getResults(id) {
 export function simulate({ id }, changes) {
   return send('POST', `${CAMPAIGNS_PATH}/${id}/simulate`, changes)
 }
+
+// add, change or delete a site or mobile unit, path is the one of its list
+export function addRecord(path, record) {
+  return send('POST', path, record)
+}
+
+export function updateRecord(path, { id }, changes) {
+  return send('PUT', `${path}/${id}`, changes)
+}
+
+export function deleteRecord(path, { id }) {
+  return send('DELETE', `${path}/${id}`)
+}

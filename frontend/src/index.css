@@ -111,8 +111,8 @@ main {
   margin-bottom: 16px;
 }
 
-.add-site-form,
-.fields-form {
+.fields-form,
+.field-group {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -120,7 +120,6 @@ main {
   margin-bottom: 16px;
 }
 
-.add-site-form label,
 .fields-form label {
   display: flex;
   flex-direction: column;
@@ -160,6 +159,44 @@ fieldset.fields-form {
   border: 0;
   padding: 0;
   margin: 0 0 16px;
+}
+
+.field-group {
+  margin: 0;
+  padding: 4px 12px 8px;
+  border: 1px solid #d9dee3;
+  border-radius: 6px;
+}
+
+.field-group legend {
+  font-size: 14px;
+}
+
+.fields-form input[type='checkbox'] {
+  align-self: flex-start;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0;
+}
+
+/* only groups boxes and buttons, to turn them off together */
+.plain {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+/* the one that's picked */
+button[aria-pressed='true'] {
+  border: 1px solid #1f6feb;
+  border-radius: 3px;
+  background: #eef4ff;
+  color: #1f6feb;
 }
 
 .map {

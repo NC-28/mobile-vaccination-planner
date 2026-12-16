@@ -94,6 +94,7 @@ test('still shows the pages when the backend is down, and recovers', async () =>
   expect(screen.getByRole('heading', { level: 2, name: 'Sites' })).toBeTruthy()
   // once it's back, the counties can be loaded without opening the app again
   fakeApi({ [`GET ${FORM_PATH}`]: formAnswer })
-  await userEvent.click(screen.getByRole('button', { name: RETRY_BUTTON }))
+  const [retryCounties] = screen.getAllByRole('button', { name: RETRY_BUTTON })
+  await userEvent.click(retryCounties)
   await waitFor(() => expect(screen.getByLabelText(COUNTY_LABEL).disabled).toBe(false))
 })
