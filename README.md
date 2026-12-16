@@ -25,7 +25,7 @@ The project is still being built.
 | Routing: which mobile unit visits each site, and when | Working |
 | Mobile units: list, add, update and delete | Working |
 | Frontend | Working: campaigns with their results, what-if scenarios and routes, the map, both kinds of sites, and mobile units |
-| Accounts | You can sign up and log in, but nothing asks for it yet: anyone who can reach the API can change its data |
+| Accounts | Working in the API: everyone sees the map's data, and each account has its own campaigns, mobile units and sites |
 
 ## How it works
 
@@ -141,11 +141,15 @@ It replaces the loaded sites there too. Never commit `.env`.
 - **Tracts:** a tract's id is its 11-digit GEOID, such as `36007000100`.
 - **Updates:** a `PUT` takes only the fields to change.
 - **Text:** a name or an address has at most 200 characters.
+- **Login:** campaigns, results, routes and mobile units need an
+  [account](#accounts), and so does adding, updating or deleting a site. The rest
+  works without one.
 
 A request that is refused gets the reason in `message`. The status is 400 if
-it's invalid, 404 if what it asks for doesn't exist, and 409 if a campaign can't
-be changed right now. A body has to be sent as `application/json` (415 if not)
-and be at most 1 MB (413 if not). [Accounts](#accounts) have a few more.
+it's invalid, 401 if it needs a login or has one that ended, 403 for a change to
+a loaded site, 404 if what it asks for doesn't exist or is someone else's, and 409
+if a campaign can't be changed right now. A body has to be sent as
+`application/json` (415 if not) and be at most 1 MB (413 if not).
 
 ### Accounts
 
@@ -167,16 +171,18 @@ works for 7 days. A wrong username or password gets a 401. After 10 wrong
 passwords, the account takes no logins for 15 minutes (429). A forgotten password
 can't be reset.
 
-Send the token with a request to say who you are:
+Send the token with each request, as in the examples below. To try them, put yours
+in a variable:
 
 ```bash
-curl http://127.0.0.1:8000/mobile-units -H 'Authorization: Bearer <token>'
+TOKEN='<token>'
+curl http://127.0.0.1:8000/mobile-units -H "Authorization: Bearer $TOKEN"
 ```
 
-Then you're the `owner` of what you add. Your own sites are in your lists, and your
-campaigns use them along with the loaded ones. They use only your own mobile
-units. An account can have 100 sites of each kind, 20 mobile units and 20
-campaigns.
+You're the `owner` of what you add, and nobody else can see or change it. Your own
+sites are on your map, and your campaigns use them along with the loaded ones. They
+use only your own mobile units. An account can have 100 sites of each kind, 20
+mobile units and 20 campaigns. Nobody can change the loaded sites.
 
 ### Mobile units
 
@@ -187,6 +193,7 @@ campaigns can't be optimized again until you take it out of them.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/mobile-units \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"name": "Van 1", "dose_capacity": 500, "active": true,
        "operating_window": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
@@ -205,6 +212,7 @@ doses there are. It takes the ids of the units, so add those first:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/campaigns \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"name": "Broome flu clinics", "county_fips": "36007",
        "available_doses": 1500, "unit_ids": ["<id>", "<id>", "<id>"],
@@ -219,7 +227,8 @@ Friday can visit six sites here. The plan can't use more doses than the units
 carry together either.
 
 ```bash
-curl -X POST http://127.0.0.1:8000/campaigns/<id>/optimize
+curl -X POST http://127.0.0.1:8000/campaigns/<id>/optimize \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 The results list the chosen sites, with the doses for each, and the share of
@@ -240,6 +249,7 @@ To see what would happen with fewer doses, say, simulate it:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/campaigns/<id>/simulate \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"available_doses": 500}'
 ```
@@ -255,7 +265,7 @@ the newest 20 are kept.
 To see which unit visits each chosen site, and when, ask for the route:
 
 ```bash
-curl http://127.0.0.1:8000/deployments/<id>/route
+curl http://127.0.0.1:8000/deployments/<id>/route -H "Authorization: Bearer $TOKEN"
 ```
 
 The `id` is the one in a campaign's results or in a scenario, not the campaign's

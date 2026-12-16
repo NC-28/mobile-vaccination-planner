@@ -95,6 +95,8 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `campaigns` | name, county_fips, available_doses, unit_ids (the mobile units that go), first_day, last_day, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
 | `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
 | `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario | No | Saved optimizer results. Their routes aren't saved: see [Routing and simulation](#routing-and-simulation) |
+| `accounts` | username, password_hash, wrong_passwords, locked_until | No | Who can log in. A password is only stored as a hash |
+| `secrets` | key | No | What the API signs logins with. It makes the key itself |
 
 ## Permissions
 
@@ -161,7 +163,7 @@ Nearest-site lookups, baseline coverage and the candidate coverage matrix are ca
 
 ## API
 
-Every endpoint gets a pytest test and Flask-RESTX (Swagger) documentation. `server/endpoints.py` creates the app, and each group of routes is a RESTX namespace in its own `server/*_endpoints.py` file. New routes follow the same style, and write routes check permissions in `security/` first.
+Every endpoint gets a pytest test and Flask-RESTX (Swagger) documentation. `server/endpoints.py` creates the app, and each group of routes is a RESTX namespace in its own `server/*_endpoints.py` file. New routes follow the same style, and every route for an item that people add says what it needs with `needs()`, which checks the permissions in `security/` first. A login is a signed token that works for 7 days, sent as `Authorization: Bearer <token>`, so the server stores none.
 
 ### Core 12 endpoints
 
@@ -199,12 +201,14 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule, for a campaign's results or a scenario |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |
 | GET | `/campaigns/form` | The campaign form description for the frontend |
+| POST | `/signup` | Make an account, after Cloudflare Turnstile has checked that a person is there |
+| POST | `/login` | Log in. After 10 wrong passwords, the account takes no logins for 15 minutes |
 
 Full CRUD on vaccination sites, candidate sites and campaigns alone adds up to 15 endpoints, so the 12-endpoint minimum is covered early.
 
 ## Data
 
-The MVP doesn't depend on any live outside service. The one it uses is OpenStreetMap, for the streets behind the map's dots, and the map works without them. All data is downloaded once, saved in the repo as CSV, and loaded by each package's `load.py`. A single make target runs every load and then creates the indexes.
+Planning doesn't depend on any live outside service. The app uses two. OpenStreetMap gives the streets behind the map's dots, and the map works without them. Cloudflare Turnstile checks that a person is signing up, and only new accounts have to wait if it can't be reached. All data is downloaded once, saved in the repo as CSV, and loaded by each package's `load.py`. A single make target runs every load and then creates the indexes.
 
 | Data | Source |
 | --- | --- |
@@ -280,7 +284,7 @@ Each person needs at least 20 meaningful commits. Split each subsystem into smal
 
 - **Data realism.** Measure geographic access only. Start with a clear, defensible access model and a documented sample dataset.
 - **Routing complexity.** Routing must not block the optimizer. A simple distance-based route comes first.
-- **External APIs.** Nothing in the MVP depends on a live outside service. Import the data first. Only the map's streets come from one.
+- **External APIs.** Nothing in the MVP depends on a live outside service. Import the data first. Only the map's streets and the check on new accounts come from one.
 - **Team integration.** Agree on the JSON formats early and use mock responses so modules can be built in parallel.
 - **Commits.** Size Kanban issues so that 20 commits per person reflect real progress.
 
