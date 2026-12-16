@@ -10,11 +10,15 @@ export const SITES_PATH = '/vaccination-sites'
 export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
+export const AREAS_PATH = '/areas'
 export const COUNTY_ARG = 'county'
+export const RADIUS_ARG = 'radius'
 export const VERSION_ARG = 'version'
 
 // key the sites list comes under, SITES_RESP in server/site_endpoints.py
 export const SITES_KEY = 'Sites'
+// AREAS_RESP in server/area_endpoints.py
+export const AREAS_KEY = 'Areas'
 // keys from server/campaign_endpoints.py, CAMPAIGNS_RESP and FORM_RESP
 export const CAMPAIGNS_KEY = 'Campaigns'
 export const FORM_KEY = 'Form'
@@ -76,6 +80,17 @@ export async function getCandidateSites(county) {
   return data[SITES_KEY]
 }
 
+// a county's areas, and if each has a vaccination site within the radius. query
+// is what areasQuery gives
+export async function getAreas(query) {
+  const data = await getJson(`${AREAS_PATH}?${query}`)
+  return data[AREAS_KEY]
+}
+
+export function areasQuery(county, radius) {
+  return `${COUNTY_ARG}=${county}&${RADIUS_ARG}=${radius}`
+}
+
 // the fields of the campaign form, with every county a campaign can be in
 export async function getForm() {
   const data = await getJson(FORM_PATH)
@@ -106,14 +121,20 @@ export function deleteCampaign({ id, version }) {
   return send('DELETE', `${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`)
 }
 
-// what the results page shows: a campaign, its results (null if it has none),
-// its scenarios, and its county's candidate sites
-export async function getResults(id) {
+// a campaign and its results, null if it has none
+export async function getCampaign(id) {
   const path = `${CAMPAIGNS_PATH}/${encodeURIComponent(id)}`
   const campaign = await getJson(path)
-  const [results, scenarios, sites] = await Promise.all([
-    campaign.deployment_id ? getJson(`${path}/deployment`) : null,
-    getJson(`${path}/scenarios`),
+  const results = campaign.deployment_id ? await getJson(`${path}/deployment`) : null
+  return { campaign, results }
+}
+
+// what the results page shows: also its scenarios, and its county's candidate
+// sites
+export async function getResults(id) {
+  const { campaign, results } = await getCampaign(id)
+  const [scenarios, sites] = await Promise.all([
+    getJson(`${CAMPAIGNS_PATH}/${campaign.id}/scenarios`),
     getCandidateSites(campaign.county_fips),
   ])
   return { campaign, results, scenarios: scenarios[SCENARIOS_KEY], sites }

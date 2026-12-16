@@ -12,6 +12,7 @@ export const FORM_ERROR = 'Could not load the settings form'
 export const NO_RESULTS_MSG =
   "This campaign has no results: it hasn't been optimized since it was created, changed or reopened."
 export const RESULTS_NAME = 'Campaign results'
+export const MAP_LINK = 'Show on the map'
 export const SCENARIO_NAME = 'Scenario'
 
 // the settings a simulation can change, SIM_KEYS in access/optimizer.py. the
@@ -63,7 +64,7 @@ function CampaignResults({ id, form }) {
     <section>
       <h2>{campaign.name}</h2>
       <p>{`${counties[campaign.county_fips] ?? campaign.county_fips} · ${campaign.status}`}</p>
-      {!results && (
+      {results ? <p><Link to={`/map?campaign=${campaign.id}`}>{MAP_LINK}</Link></p> : (
         <p>
           {`${NO_RESULTS_MSG} `}
           <Link to="/campaigns">Go to the campaigns</Link>

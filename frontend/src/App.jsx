@@ -34,7 +34,7 @@ function App() {
           {/* start on the campaigns page, and go there from an unknown address */}
           <Route path="/campaigns" element={<CampaignsPage form={form} county={county} />} />
           <Route path="/sites" element={<SitesPage county={county} countyPicker={countyPicker} />} />
-          <Route path="/map" element={<MapPage />} />
+          <Route path="/map" element={<MapPage form={form} county={county} countyPicker={countyPicker} />} />
           <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
           <Route path="*" element={<Navigate to="/campaigns" replace />} />
         </Routes>

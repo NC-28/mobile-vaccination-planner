@@ -22,7 +22,7 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import formAnswer from '../testdata/form.json'
 import scenariosAnswer from '../testdata/scenarios.json'
 import ResultsPage, {
-  ERROR_MSG, FORM_ERROR, LOADING_MSG, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
+  ERROR_MSG, FORM_ERROR, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
 } from './ResultsPage.jsx'
 
 const FIELDS = formAnswer[FORM_KEY]
@@ -126,6 +126,7 @@ test('shows the results of the campaign first', async () => {
   expectShown(deployment)
   expect(screen.getByRole('button', { name: RESULTS_NAME, pressed: true })).toBeTruthy()
   expect(screen.queryByText(new RegExp(NO_RESULTS_MSG))).toBeNull()
+  expect(screen.getByRole('link', { name: MAP_LINK }).getAttribute('href')).toBe(`/map?campaign=${campaign.id}`)
 })
 
 test('compares every run, and shows the one that is picked', async () => {
@@ -160,6 +161,7 @@ test('a draft has no results, but can be simulated', async () => {
   const user = await open(DRAFT, null, [], { [`POST ${path}`]: () => answer(201, SCENARIOS[0]) })
   expect(screen.getByText(new RegExp(NO_RESULTS_MSG))).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByRole('link', { name: MAP_LINK })).toBeNull()
   await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
   expect(simulated()).toEqual([[path, {
     ...Object.fromEntries(SETTINGS.map((name) => [name, DRAFT[name]])), unavailable_site_ids: []}]])

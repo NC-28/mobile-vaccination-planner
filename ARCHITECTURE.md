@@ -19,7 +19,7 @@ The app measures geographic access to vaccination. It doesn't try to predict who
 | Build | make | Dev, lint, test and production commands |
 | CI/CD | GitHub Actions and Vercel | Automated lint and tests; Vercel deploys every push to `master` |
 | Cloud | Vercel | Hosts the Flask backend and the React frontend |
-| Frontend | React | Campaign UI, CRUD screens, maps, results |
+| Frontend | React, Leaflet | Campaign UI, CRUD screens, maps, results |
 | Team workflow | GitHub Kanban + Slack | Task ownership, issues, communication |
 
 ## Starting point
@@ -189,7 +189,7 @@ Full CRUD on vaccination sites, candidate sites and campaigns alone adds up to 1
 
 ## Data
 
-The MVP doesn't depend on any live outside service. All data is downloaded once, saved in the repo as CSV, and loaded by each package's `load.py`. A single make target runs every load and then creates the indexes.
+The MVP doesn't depend on any live outside service. The one it uses is OpenStreetMap, for the streets behind the map's dots, and the map works without them. All data is downloaded once, saved in the repo as CSV, and loaded by each package's `load.py`. A single make target runs every load and then creates the indexes.
 
 | Data | Source |
 | --- | --- |
@@ -265,7 +265,7 @@ Each person needs at least 20 meaningful commits. Split each subsystem into smal
 
 - **Data realism.** Measure geographic access only. Start with a clear, defensible access model and a documented sample dataset.
 - **Routing complexity.** Routing must not block the optimizer. A simple distance-based route comes first.
-- **External APIs.** Nothing in the MVP calls a live outside service. Import the data first.
+- **External APIs.** Nothing in the MVP depends on a live outside service. Import the data first. Only the map's streets come from one.
 - **Team integration.** Agree on the JSON formats early and use mock responses so modules can be built in parallel.
 - **Commits.** Size Kanban issues so that 20 commits per person reflect real progress.
 
