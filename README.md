@@ -169,7 +169,7 @@ curl -X POST http://127.0.0.1:8000/campaigns \
   -d '{"name": "Broome flu clinics", "county_fips": "36007",
        "available_doses": 1500, "unit_ids": ["<id>", "<id>", "<id>"],
        "first_day": "2027-01-11", "last_day": "2027-01-12",
-       "radius_km": 5, "objective": "max_coverage"}'
+       "radius_km": 5}'
 ```
 
 Optimize it, with the `id` you get back, to choose the sites. Each unit visits

@@ -25,6 +25,11 @@ FIELDS = (NAME, ADDRESS, SITE_TYPE, STATE_FIPS, COUNTY_FIPS, dbc.LOCATION,
           CAPACITY)
 OPTIONAL_FIELDS = (AVAILABILITY,)  # no source has it; planners add it
 
+# FEMA's Community Vaccination Centers Playbook (April 23, 2021) gives a
+# Type 5 (mobile) clinic about 250 vaccinations a day, whatever the building.
+# A site hosts one mobile clinic day, so that is its capacity for a campaign.
+DEFAULT_CAPACITY = 250
+
 # Site types
 LIBRARY = 'library'
 COLLEGE = 'college'

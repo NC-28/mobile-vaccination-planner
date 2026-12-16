@@ -390,7 +390,8 @@ def test_a_campaign_filled_in_from_the_form():
     assert resp.status_code == CREATED
     campaign_id = resp.get_json()[cmqry.ID]
     assert in_database() == {campaign_id: {
-        **filled, **AS_DRAFT, cmqry.ID: campaign_id}}
+        **filled, cmqry.OBJECTIVE: cmqry.MAX_COVERAGE, **AS_DRAFT,
+        cmqry.ID: campaign_id}}
 
 
 def test_swagger_describes_a_campaign():
@@ -400,7 +401,7 @@ def test_swagger_describes_a_campaign():
     models = spec['definitions']
     given = models[ep.new_campaign_model.name]
     assert set(given['properties']) == set(cmqry.FIELDS)
-    assert set(given['required']) == set(cmqry.FIELDS)
+    assert set(given['required']) == set(cmqry.FIELDS) - {cmqry.OBJECTIVE}
     shown = models[ep.campaign_model.name]
     assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS,
                                         cmqry.DEPLOYMENT_ID, ep.ACTIONS,

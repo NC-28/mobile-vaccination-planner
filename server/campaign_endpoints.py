@@ -55,7 +55,7 @@ new_campaign_model = ns.model('NewCampaign', {
     cmqry.RADIUS_KM: fields.Float(
         required=True, description="Service radius in km"),
     cmqry.OBJECTIVE: fields.String(
-        required=True, enum=cmqry.OBJECTIVES,
+        enum=cmqry.OBJECTIVES, default=cmqry.MAX_COVERAGE,
         description="Optimization objective"),
 })
 
@@ -89,11 +89,14 @@ form_field_model = ns.model('FormField', {
         description="Given if it takes a list: of ids, for the mobile units"),
     ff.TYPECAST: fields.String(
         enum=[ff.INT], description="Given if the number has to be whole"),
-    ff.LOW_VAL: fields.Integer(description="The lowest number allowed"),
+    ff.LOW_VAL: fields.Integer(
+        description="The lowest number that makes sense"),
     ff.CHOICES: fields.Raw(
         description="The values it can have, each with its label",
-        example={cmqry.MAX_COVERAGE: 'Maximum coverage'}),
+        example={'36007': 'Broome'}),
     ff.DEFAULT: fields.Raw(description="The value to start with"),
+    cmform.DOSES_PER_SITE: fields.Integer(
+        description="Given for the doses: how many of them a site takes"),
 })
 
 FORM_RESP = 'Form'

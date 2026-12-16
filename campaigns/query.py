@@ -74,8 +74,10 @@ def get_campaign(campaign_id, db=dbc.SE_DB):
 def add_campaign(campaign, db=dbc.SE_DB):
     """
     Add a campaign, with every one of FIELDS, as a draft, and return its id.
+    The objective can be left out, as long as there's only one to choose.
     Raises ValueError, with the reason, if the campaign is invalid.
     """
+    campaign = {OBJECTIVE: MAX_COVERAGE, **campaign}
     _check(campaign, db)
     _units_to_send(campaign[UNIT_IDS], db)
     doc = {**campaign, STATUS: DRAFT, DEPLOYMENT_ID: None}

@@ -56,7 +56,9 @@ def add(fields, **changes):
 
 
 def test_the_form_has_every_field(fields):
-    assert tuple(fields) == qry.FIELDS
+    """But for the objective, until there's a second one."""
+    assert {*fields, qry.OBJECTIVE} == set(qry.FIELDS)
+    assert len(qry.OBJECTIVES) == 1
     assert add(fields)
 
 
@@ -70,25 +72,19 @@ def test_the_counties_to_choose_from(fields):
         if county[counties_qry.FIPS] in with_areas}
 
 
-def test_the_objectives_to_choose_from(fields):
-    assert tuple(fields[qry.OBJECTIVE][ff.CHOICES]) == qry.OBJECTIVES
-
-
 def test_every_choice_is_accepted(fields):
     for name, field in fields.items():
         for choice in field.get(ff.CHOICES, {}):
             assert add(fields, **{name: choice})
 
 
-def test_the_limit_is_the_real_one(fields):
-    """Whole numbers of doses, from the lowest value up."""
+def test_the_doses_are_whole_numbers(fields):
+    """deployments/tests checks that the lowest is the least that plans."""
     doses = fields[qry.AVAILABLE_DOSES]
-    lowest = doses[ff.LOW_VAL]
     assert doses[ff.TYPECAST] == ff.INT
-    assert add(fields, **{qry.AVAILABLE_DOSES: lowest})
-    for value in (lowest - 1, lowest + 0.5):
-        with pytest.raises(ValueError):
-            add(fields, **{qry.AVAILABLE_DOSES: value})
+    assert add(fields, **{qry.AVAILABLE_DOSES: doses[ff.LOW_VAL]})
+    with pytest.raises(ValueError):
+        add(fields, **{qry.AVAILABLE_DOSES: doses[ff.LOW_VAL] + 0.5})
 
 
 @pytest.mark.parametrize('key, value, names', [

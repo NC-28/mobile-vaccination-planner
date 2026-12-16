@@ -146,8 +146,17 @@ def test_the_limits_themselves_are_allowed(limit):
         **campaign, **AS_DRAFT, qry.ID: campaign_id}}
 
 
-@pytest.mark.parametrize('field', qry.FIELDS)
-def test_every_field_is_needed(field):
+def test_the_objective_can_be_left_out():
+    campaign = {field: value for field, value in NEW.items()
+                if field != qry.OBJECTIVE}
+    campaign_id = qry.add_campaign(campaign, db=dbc.TEST_DB)
+    assert in_database() == {campaign_id: {
+        **NEW, **AS_DRAFT, qry.ID: campaign_id}}
+
+
+@pytest.mark.parametrize('field', [
+    field for field in qry.FIELDS if field != qry.OBJECTIVE])
+def test_every_other_field_is_needed(field):
     campaign = {name: value for name, value in NEW.items() if name != field}
     with pytest.raises(ValueError):
         qry.add_campaign(campaign, db=dbc.TEST_DB)

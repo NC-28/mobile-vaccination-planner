@@ -9,12 +9,14 @@ import pytest
 from bson import ObjectId
 
 import areas.query as areas_qry
+import campaigns.form as form
 import campaigns.lifecycle as lc
 import campaigns.query as campaigns_qry
 import candidate_sites.query as candidates_qry
 import data.db_connect as dbc
 import deployments.optimize as opt
 import deployments.query as qry
+import examples.form_filler as ff
 import mobile_units.query as units_qry
 import vaccination_sites.query as sites_qry
 from access.optimizer import (CAMPAIGN_ID, SELECTED_SITES, SITE_ID,
@@ -181,6 +183,36 @@ def test_every_unit_and_every_day_count():
                    {}, {UNIT_IDS: [VAN_1, VAN_2]}, {LAST_DAY: MONDAY},
                    {UNIT_IDS: [VAN_1]})]
     assert reached == sorted(set(reached), reverse=True)
+
+
+@pytest.fixture(scope='module')
+def doses_field(loaded_places):
+    """What the campaign form says about the doses."""
+    return next(field for field in form.get_form(db=dbc.TEST_DB)
+                if field[ff.FLD_NM] == AVAILABLE_DOSES)
+
+
+def test_the_form_asks_for_the_least_that_plans_something(doses_field):
+    lowest = doses_field[ff.LOW_VAL]
+    for doses, sites in ((lowest, 1), (lowest - 1, 0)):
+        results = opt.optimize_campaign(store(**{AVAILABLE_DOSES: doses}),
+                                        db=dbc.TEST_DB)
+        assert len(results[SELECTED_SITES]) == sites
+
+
+@pytest.mark.parametrize('radius', [1, 5])
+@pytest.mark.parametrize('doses', [1, 250, 251, 1000, 1400, 1500, 1600])
+def test_how_far_the_form_says_the_doses_go(doses_field, doses, radius):
+    """
+    A site takes so many, and the last one what's left. No plan has more sites
+    than that, and this one could, with twice as many days as it needs.
+    """
+    results = opt.optimize_campaign(
+        store(**{AVAILABLE_DOSES: doses, RADIUS_KM: radius,
+                 UNIT_IDS: [VAN_1, VAN_2, VAN_3, SMALL_VAN],
+                 LAST_DAY: FRIDAY}), db=dbc.TEST_DB)
+    enough_for = -(-doses // doses_field[form.DOSES_PER_SITE])  # rounded up
+    assert len(results[SELECTED_SITES]) == enough_for
 
 
 @pytest.mark.parametrize('status', [lc.DRAFT, lc.OPTIMIZED])

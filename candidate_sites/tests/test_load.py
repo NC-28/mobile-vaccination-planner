@@ -118,7 +118,7 @@ def test_sites_are_the_named_buildings(raw_buildings, read_result):
 
 def test_every_site_gets_the_default_capacity(read_result):
     assert {site[qry.CAPACITY] for site in read_result[0]} == {
-        load.DEFAULT_CAPACITY}
+        qry.DEFAULT_CAPACITY}
 
 
 def test_a_source_county_within_reach_is_kept(source_counties, read_result):

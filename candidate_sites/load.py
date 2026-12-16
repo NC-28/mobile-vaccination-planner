@@ -34,11 +34,6 @@ from vaccination_sites.load import county_key as listing_county_key
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 ENCODING = 'utf-8'
 
-# FEMA's Community Vaccination Centers Playbook (April 23, 2021) gives a
-# Type 5 (mobile) clinic about 250 vaccinations a day, whatever the building.
-# A site hosts one mobile clinic day, so that is its capacity for a campaign.
-DEFAULT_CAPACITY = 250
-
 # Raw files, as glob patterns
 NYSED_FILES = {qry.LIBRARY: 'nysed_libraries.geojson',
                qry.COLLEGE: 'nysed_colleges.geojson',
@@ -175,7 +170,7 @@ def read_candidates():
             qry.STATE_FIPS: county[counties_qry.STATE_FIPS],
             qry.COUNTY_FIPS: county[dbc.MONGO_ID],
             dbc.LOCATION: building.location,
-            qry.CAPACITY: DEFAULT_CAPACITY,
+            qry.CAPACITY: qry.DEFAULT_CAPACITY,
         })
     return sites, skipped
 
