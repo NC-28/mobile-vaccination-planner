@@ -1,8 +1,10 @@
 """
 Tests for optimizing stored campaigns, and scenarios of them, on the real
 areas and sites. The right answer is worked out separately, from MongoDB's
-own distances.
+own distances and day by day.
 """
+from datetime import date, timedelta
+
 import pytest
 from bson import ObjectId
 
@@ -13,28 +15,47 @@ import candidate_sites.query as candidates_qry
 import data.db_connect as dbc
 import deployments.optimize as opt
 import deployments.query as qry
+import mobile_units.query as units_qry
 import vaccination_sites.query as sites_qry
 from access.optimizer import (CAMPAIGN_ID, SELECTED_SITES, SITE_ID,
                               UNAVAILABLE_SITE_IDS, simulate)
 from campaigns.query import (AVAILABLE_DOSES, COUNTY_FIPS, DEPLOYMENT_ID,
-                             MAX_SITES, MOBILE_UNITS, NAME, OBJECTIVE,
-                             RADIUS_KM, STATUS)
+                             FIRST_DAY, LAST_DAY, NAME, OBJECTIVE, RADIUS_KM,
+                             STATUS, UNIT_IDS)
+from data.checks import DAYS, END, START
 
 DEMO_COUNTY, OTHER_COUNTY = '36007', '36001'
 NOT_A_COUNTY = '00000'
+(VAN_1, VAN_2, VAN_3, WEEKEND_VAN, SMALL_VAN, BROKEN_VAN) = (
+    str(ObjectId()) for _ in range(6))
+# What's special about each: see store_unit()
+UNITS = {
+    VAN_1: {}, VAN_2: {}, VAN_3: {},
+    WEEKEND_VAN: {units_qry.OPERATING_WINDOW: {
+        DAYS: ['Sun', 'Sat'], START: '10:00', END: '14:00'}},
+    SMALL_VAN: {units_qry.DOSE_CAPACITY: 400},
+    BROKEN_VAN: {units_qry.ACTIVE: False},
+}
+MONDAY, TUESDAY, FRIDAY, SATURDAY, NEXT_SUNDAY = (
+    '2027-01-11', '2027-01-12', '2027-01-15', '2027-01-16', '2027-01-24')
 NEW = {
     NAME: 'Broome flu clinics',
     COUNTY_FIPS: DEMO_COUNTY,
     AVAILABLE_DOSES: 1500,
-    MOBILE_UNITS: 3,
-    MAX_SITES: 6,
+    UNIT_IDS: [VAN_1, VAN_2, VAN_3],
+    FIRST_DAY: MONDAY,
+    LAST_DAY: TUESDAY,
     RADIUS_KM: 5,
     OBJECTIVE: campaigns_qry.MAX_COVERAGE,
 }
 SETTINGS = {**{field: NEW[field] for field in campaigns_qry.SETTINGS},
             UNAVAILABLE_SITE_IDS: []}
 
-pytestmark = pytest.mark.usefixtures('no_campaigns')
+
+@pytest.fixture(autouse=True)
+def stored_units(no_campaigns, store_unit):
+    for unit_id, special in UNITS.items():
+        store_unit(unit_id, **special)
 
 
 def in_database():
@@ -58,6 +79,22 @@ def store(status=lc.DRAFT, **changes):
     campaign_id = dbc.create(campaigns_qry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
     return {**doc, campaigns_qry.ID: str(campaign_id)}
+
+
+def can_do(campaign):
+    """
+    How many sites the campaign's units can visit, one each on every day they
+    work, and how many doses they can give, as much as it has.
+    """
+    units = [dbc.read_one(units_qry.UNITS_COLLECTION, dbc.id_filter(unit_id),
+                          db=dbc.TEST_DB) for unit_id in campaign[UNIT_IDS]]
+    visits, day = 0, date.fromisoformat(campaign[FIRST_DAY])
+    while day <= date.fromisoformat(campaign[LAST_DAY]):
+        visits += sum(f'{day:%a}' in unit[units_qry.OPERATING_WINDOW][DAYS]
+                      for unit in units)
+        day += timedelta(1)
+    return visits, min(campaign[AVAILABLE_DOSES], sum(
+        unit[units_qry.DOSE_CAPACITY] for unit in units))
 
 
 def check(result, campaign):
@@ -94,7 +131,9 @@ def check(result, campaign):
     for site_id in campaign.get(UNAVAILABLE_SITE_IDS, []):
         del reach[site_id]
 
-    before, doses_left = count(covered), campaign[AVAILABLE_DOSES]
+    before = count(covered)
+    limit, doses = can_do(campaign)
+    doses_left = doses
     picks = result[SELECTED_SITES]
     for pick in picks:
         site = stored[pick[SITE_ID]]
@@ -108,27 +147,40 @@ def check(result, campaign):
             count(new), site[candidates_qry.CAPACITY], doses_left)
         covered |= new
         doses_left -= pick['doses']
-    limit = campaign[MAX_SITES] if campaign[MOBILE_UNITS] else 0
     assert len(picks) <= limit
     assert len(picks) == limit or not doses_left or not most_left()
     assert result['metrics'] == {
         'baseline_coverage_pct': round(100 * before / count(people), 2),
         'post_coverage_pct': round(100 * count(covered) / count(people), 2),
         'additional_population': count(covered) - before,
-        'doses_allocated': campaign[AVAILABLE_DOSES] - doses_left,
-        'doses_unused': doses_left,
+        'doses_allocated': doses - doses_left,
+        'doses_unused': campaign[AVAILABLE_DOSES] - doses + doses_left,
         'sites_selected': len(picks),
     }
 
 
 @pytest.mark.parametrize('changes', [
     {}, {RADIUS_KM: 1}, {RADIUS_KM: 2.5}, {RADIUS_KM: 10},
-    {MAX_SITES: 2}, {MAX_SITES: 0}, {AVAILABLE_DOSES: 400},
-    {AVAILABLE_DOSES: 0}, {MOBILE_UNITS: 0}, {COUNTY_FIPS: OTHER_COUNTY},
+    {UNIT_IDS: [VAN_1, VAN_2]}, {UNIT_IDS: [VAN_1]}, {LAST_DAY: MONDAY},
+    {UNIT_IDS: [WEEKEND_VAN]}, {UNIT_IDS: [WEEKEND_VAN], LAST_DAY: SATURDAY},
+    {UNIT_IDS: [VAN_1, WEEKEND_VAN], LAST_DAY: NEXT_SUNDAY},
+    # the units carry less than the campaign has
+    {UNIT_IDS: [VAN_1, VAN_2], LAST_DAY: FRIDAY}, {UNIT_IDS: [SMALL_VAN]},
+    {AVAILABLE_DOSES: 3000, LAST_DAY: FRIDAY},
+    {AVAILABLE_DOSES: 400}, {AVAILABLE_DOSES: 0}, {COUNTY_FIPS: OTHER_COUNTY},
 ], ids=str)
 def test_the_results_are_right(changes):
     campaign = store(**changes)
     check(opt.optimize_campaign(campaign, db=dbc.TEST_DB), campaign)
+
+
+def test_every_unit_and_every_day_count():
+    """What the demo changes: each one less means fewer people."""
+    reached = [opt.optimize_campaign(store(**changes), db=dbc.TEST_DB)
+               ['metrics']['additional_population'] for changes in (
+                   {}, {UNIT_IDS: [VAN_1, VAN_2]}, {LAST_DAY: MONDAY},
+                   {UNIT_IDS: [VAN_1]})]
+    assert reached == sorted(set(reached), reverse=True)
 
 
 @pytest.mark.parametrize('status', [lc.DRAFT, lc.OPTIMIZED])
@@ -221,13 +273,14 @@ def test_a_status_that_does_not_allow_it(monkeypatch, status):
 
 
 @pytest.mark.parametrize('setting', [
-    {RADIUS_KM: '5'}, {RADIUS_KM: 0}, {RADIUS_KM: 1e307}, {MAX_SITES: -1},
-    {AVAILABLE_DOSES: 1.5}, {MOBILE_UNITS: None},
+    {RADIUS_KM: '5'}, {RADIUS_KM: 0}, {RADIUS_KM: 1e307},
+    {AVAILABLE_DOSES: 1.5}, {UNIT_IDS: []}, {UNIT_IDS: [VAN_1, BROKEN_VAN]},
+    {UNIT_IDS: [str(ObjectId())]}, {LAST_DAY: None}, {FIRST_DAY: FRIDAY},
     {COUNTY_FIPS: NOT_A_COUNTY}], ids=str)
 def test_a_setting_it_cannot_use(setting):
     """
-    The API never stores one, but someone could by hand, and a county's
-    areas can be gone since it was stored.
+    The API never stores one, but someone could by hand, and a unit can have
+    broken down, or a county's areas be gone, since it was stored.
     """
     campaign = store(**setting)
     with pytest.raises(ValueError):
@@ -237,8 +290,9 @@ def test_a_setting_it_cannot_use(setting):
 
 @pytest.mark.parametrize('changes', [
     {}, {RADIUS_KM: 5}, {RADIUS_KM: 10}, {AVAILABLE_DOSES: 400},
-    {MAX_SITES: 2}, {MOBILE_UNITS: 1}, {MOBILE_UNITS: 0},
-    {RADIUS_KM: 2.5, AVAILABLE_DOSES: 600, MAX_SITES: 4}], ids=str)
+    {UNIT_IDS: [VAN_2]}, {LAST_DAY: MONDAY}, {FIRST_DAY: TUESDAY},
+    {UNIT_IDS: [VAN_3, WEEKEND_VAN], FIRST_DAY: FRIDAY,
+     LAST_DAY: NEXT_SUNDAY, RADIUS_KM: 2.5, AVAILABLE_DOSES: 600}], ids=str)
 def test_a_scenario_is_right(changes):
     """
     As if the campaign had those settings. A bigger radius than its own 1 km
@@ -275,9 +329,12 @@ def test_a_scenario_is_all_that_is_saved(status):
 
 
 @pytest.mark.parametrize('changes', [
-    {'max_site': 1}, {COUNTY_FIPS: OTHER_COUNTY}, {NAME: 'Another name'},
-    {STATUS: lc.DRAFT}, {RADIUS_KM: 0}, {RADIUS_KM: '5'}, {MAX_SITES: -1},
-    {MOBILE_UNITS: 1.5}, {AVAILABLE_DOSES: None}, {AVAILABLE_DOSES: 2 ** 63},
+    {'max_sites': 1}, {'mobile_units': 1}, {COUNTY_FIPS: OTHER_COUNTY},
+    {NAME: 'Another name'}, {STATUS: lc.DRAFT}, {RADIUS_KM: 0},
+    {RADIUS_KM: '5'}, {UNIT_IDS: None}, {UNIT_IDS: []},
+    {UNIT_IDS: [VAN_1, VAN_1]}, {UNIT_IDS: [BROKEN_VAN]},
+    {FIRST_DAY: '20270111'}, {LAST_DAY: '2027-01-10'},
+    {AVAILABLE_DOSES: None}, {AVAILABLE_DOSES: 2 ** 63},
     *({UNAVAILABLE_SITE_IDS: site_ids} for site_ids in (
         None, 5, 'text', {}, [None], [5], [[]], [{}], ['not an id']))],
     ids=str)

@@ -3,6 +3,7 @@ Tests for the campaign form's description: what it says about a field has to
 be true of the campaigns that are really accepted.
 """
 import pytest
+from bson import ObjectId
 
 import areas.load as areas_load
 import areas.query as areas_qry
@@ -13,7 +14,7 @@ import counties.query as counties_qry
 import data.db_connect as dbc
 import examples.form_filler as ff
 
-COUNTS = (qry.AVAILABLE_DOSES, qry.MOBILE_UNITS, qry.MAX_SITES)
+UNIT = str(ObjectId())
 
 
 @pytest.fixture(scope='module')
@@ -25,17 +26,25 @@ def loaded_counties():
 
 
 @pytest.fixture
-def fields(loaded_counties, no_campaigns):
+def fields(loaded_counties, store_unit):
     """The description of each field in the form, by its name."""
+    store_unit(UNIT, 'Van 1')
     return {field[ff.FLD_NM]: field for field in form.get_form(db=dbc.TEST_DB)}
 
 
 def fill(field):
-    """A value for a field, going only by its description."""
+    """
+    A value for a field, going only by its description. The only list is of
+    mobile units, which it leaves to GET /mobile-units.
+    """
     if ff.DEFAULT in field:
         return field[ff.DEFAULT]
     if ff.CHOICES in field:
         return next(iter(field[ff.CHOICES]))
+    if field.get(ff.MULTI):
+        return [UNIT]
+    if field.get(ff.INPUT_TYPE) == ff.DATE:
+        return '2027-01-11'
     # without a lowest value it takes any text, such as its own label
     return field.get(ff.LOW_VAL, field[ff.QSTN])
 
@@ -71,18 +80,21 @@ def test_every_choice_is_accepted(fields):
             assert add(fields, **{name: choice})
 
 
-@pytest.mark.parametrize('name', COUNTS)
-def test_the_limits_are_the_real_ones(fields, name):
-    """Whole numbers, from the lowest value up."""
-    lowest = fields[name][ff.LOW_VAL]
-    assert fields[name][ff.TYPECAST] == ff.INT
-    assert add(fields, **{name: lowest})
+def test_the_limit_is_the_real_one(fields):
+    """Whole numbers of doses, from the lowest value up."""
+    doses = fields[qry.AVAILABLE_DOSES]
+    lowest = doses[ff.LOW_VAL]
+    assert doses[ff.TYPECAST] == ff.INT
+    assert add(fields, **{qry.AVAILABLE_DOSES: lowest})
     for value in (lowest - 1, lowest + 0.5):
         with pytest.raises(ValueError):
-            add(fields, **{name: value})
+            add(fields, **{qry.AVAILABLE_DOSES: value})
 
 
-def test_numbers_are_marked_as_numbers(fields):
-    marked = {name for name, field in fields.items()
-              if field.get(ff.INPUT_TYPE) == ff.NUMERIC}
-    assert marked == {*COUNTS, qry.RADIUS_KM}
+@pytest.mark.parametrize('key, value, names', [
+    (ff.INPUT_TYPE, ff.NUMERIC, {qry.AVAILABLE_DOSES, qry.RADIUS_KM}),
+    (ff.INPUT_TYPE, ff.DATE, {qry.FIRST_DAY, qry.LAST_DAY}),
+    (ff.MULTI, True, {qry.UNIT_IDS})])
+def test_the_kind_of_each_field(fields, key, value, names):
+    assert names == {name for name, field in fields.items()
+                     if field.get(key) == value}

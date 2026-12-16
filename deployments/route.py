@@ -13,7 +13,7 @@ from access.optimizer import DOSES, SELECTED_SITES, SITE_ID
 from geo.distance import distance_km
 from routing.route_planner import order_sites
 from routing.schedule import schedule_visits
-from routing.unit_assignment import assign_sites, choose_units
+from routing.unit_assignment import assign_sites
 
 DEPLOYMENT_ID = 'deployment_id'
 ROUTES = 'routes'
@@ -26,16 +26,20 @@ REASON = 'reason'
 
 def plan_route(deployment, db=dbc.SE_DB):
     """
-    Return the route of each unit a deployment, results or a scenario, would
-    use now, and the sites that none of them visits, each with the reason. A
-    site that was deleted since is visited too, as one without opening hours.
+    Return the route of each unit that a deployment, results or a scenario,
+    sends out, and the sites that none of them visits, each with the reason.
+    A unit that was deleted or broke down since stays home. A site that was
+    deleted since is visited, as one without opening hours.
     """
     chosen = deployment[SELECTED_SITES]
     hours = candidates_qry.get_hours([site[SITE_ID] for site in chosen],
                                      db=db)
-    units = choose_units(
-        units_qry.get_units(db=db),
-        deployment[qry.SETTINGS][campaigns_qry.MOBILE_UNITS], chosen)
+    active = {unit[units_qry.ID]: unit for unit in units_qry.get_units(db=db)
+              if unit[units_qry.ACTIVE]}
+    # in the order of the settings, so equal units always get the same sites
+    units = [active[unit_id] for unit_id
+             in deployment[qry.SETTINGS][campaigns_qry.UNIT_IDS]
+             if unit_id in active]
     assignments, reasons = assign_sites(units, [
         {**site, candidates_qry.AVAILABILITY: hours.get(site[SITE_ID])}
         for site in chosen])

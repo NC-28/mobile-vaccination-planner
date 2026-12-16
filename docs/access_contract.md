@@ -21,9 +21,15 @@ functions. The mobile units share the picked sites, so max_sites limits how
 many are picked and mobile_units doesn't; but with no units, none are. A
 candidate with a capacity of 0 is never picked.
 
+A stored campaign has unit_ids, first_day and last_day instead of max_sites and
+mobile_units. deployments/optimize.py works those out: max_sites is the working
+days of its units between the two dates, added up, since each visits one site a
+day. available_doses is at most what those units carry together.
+
 A saved deployment has what optimize returned, with the name, address and
 location of each selected site, plus {id, settings, is_scenario}. Its settings
-are the ones the optimizer was run with, unavailable_site_ids included.
+are the campaign's, with a scenario's changes and unavailable_site_ids. Its
+doses_unused counts from the campaign's doses, not from what the units carry.
 
 simulate(campaign, areas, providers, candidates, changes) returns the same
 shape as optimize(...). `changes` can hold available_doses, mobile_units,

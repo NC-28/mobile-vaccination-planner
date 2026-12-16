@@ -12,25 +12,27 @@ collection. The campaign has the id of the current one.
 import areas.query as areas_qry
 import data.db_connect as dbc
 import deployments.query as deployments_qry
-from access.validation import check_valid_campaign
+import mobile_units.query as units_qry
+from access.validation import check_count, check_radius
 from campaigns.lifecycle import (DRAFT, OPTIMIZE, ConflictError, next_status,
                                  status_after_edit)
-from data.checks import check_fields
+from data.checks import check_date, check_fields
 
 CAMPAIGNS_COLLECTION = 'campaigns'
 ID = 'id'
 NAME = 'name'
 COUNTY_FIPS = 'county_fips'
 AVAILABLE_DOSES = 'available_doses'
-MOBILE_UNITS = 'mobile_units'
-MAX_SITES = 'max_sites'
+UNIT_IDS = 'unit_ids'  # the mobile units it sends out
+FIRST_DAY = 'first_day'  # they go out from this day
+LAST_DAY = 'last_day'  # to this one, both like 2027-01-11
 RADIUS_KM = 'radius_km'
 OBJECTIVE = 'objective'
 STATUS = 'status'
 DEPLOYMENT_ID = 'deployment_id'  # its current results, None for a draft
 # The fields a campaign's results depend on
-SETTINGS = (COUNTY_FIPS, AVAILABLE_DOSES, MOBILE_UNITS, MAX_SITES, RADIUS_KM,
-            OBJECTIVE)
+SETTINGS = (COUNTY_FIPS, AVAILABLE_DOSES, UNIT_IDS, FIRST_DAY, LAST_DAY,
+            RADIUS_KM, OBJECTIVE)
 FIELDS = (NAME, *SETTINGS)  # what a planner gives; the server sets the rest
 TEXT_FIELDS = (NAME, COUNTY_FIPS)
 
@@ -38,10 +40,16 @@ TEXT_FIELDS = (NAME, COUNTY_FIPS)
 MAX_COVERAGE = 'max_coverage'
 OBJECTIVES = (MAX_COVERAGE,)
 
+MAX_DAYS_APART = 366  # the last day is at most a year after the first
+
 # Why a campaign is rejected
 BLANK = "can't be blank"
 NOT_AN_OBJECTIVE = f'must be one of {OBJECTIVES}'
 NO_AREAS = 'is not a county with areas loaded'
+NOT_UNITS = 'must be a list of the ids of one or more mobile units, each once'
+CANNOT_GO = "has mobile units that don't exist or can't be sent out"
+NOT_A_LAST_DAY = (f"can't be before {FIRST_DAY}, or over {MAX_DAYS_APART} "
+                  'days after it')
 CHANGED = 'Someone changed or deleted this campaign after it was read'
 NO_RESULTS = "A campaign can't be optimized without its results"
 
@@ -69,6 +77,7 @@ def add_campaign(campaign, db=dbc.SE_DB):
     Raises ValueError, with the reason, if the campaign is invalid.
     """
     _check(campaign, db)
+    _units_to_send(campaign[UNIT_IDS], db)
     doc = {**campaign, STATUS: DRAFT, DEPLOYMENT_ID: None}
     return str(dbc.create(CAMPAIGNS_COLLECTION, doc, db=db).inserted_id)
 
@@ -78,11 +87,15 @@ def update_campaign(campaign, changes, db=dbc.SE_DB):
     Change some of the FIELDS of a campaign, given as it was read, and
     return it as it is now: a draft, if any of its SETTINGS changed.
     Raises ValueError, with the reason, if the changed campaign is invalid,
-    and ConflictError if it can't be edited now or has changed since.
+    and ConflictError if it can't be edited now or has changed since. Its
+    units are only checked if they change, so that it can still be renamed
+    once one of them has broken down or was deleted.
     """
     status = status_after_edit(campaign[STATUS])
     edited = {**{field: campaign[field] for field in FIELDS}, **changes}
     _check(edited, db)
+    if edited[UNIT_IDS] != campaign[UNIT_IDS]:
+        _units_to_send(edited[UNIT_IDS], db)
     if all(edited[field] == campaign[field] for field in SETTINGS):
         status = campaign[STATUS]
     return _save(campaign, {**edited, STATUS: status}, db)
@@ -124,14 +137,12 @@ def delete_campaign(campaign_id, db=dbc.SE_DB):
 
 def check_settings(campaign, db=dbc.SE_DB):
     """
-    Raise ValueError, with the reason, if the optimizer can't use a
-    campaign's settings: a limit is invalid, or its county has no areas.
+    Return the units a campaign sends out. Raise ValueError, with the reason,
+    if the optimizer can't use its settings: a limit or a day is invalid, its
+    county has no areas, or one of those units can't go.
     """
-    check_valid_campaign(campaign[RADIUS_KM], campaign[MAX_SITES],
-                         campaign[AVAILABLE_DOSES], campaign[MOBILE_UNITS])
-    county = {areas_qry.COUNTY_FIPS: campaign[COUNTY_FIPS]}
-    if not dbc.read_one(areas_qry.AREAS_COLLECTION, county, db=db):
-        raise ValueError(f'{COUNTY_FIPS} {campaign[COUNTY_FIPS]!r} {NO_AREAS}')
+    _check_limits(campaign, db)
+    return _units_to_send(campaign[UNIT_IDS], db)
 
 
 def _save(campaign, changes, db):
@@ -153,11 +164,45 @@ def _save(campaign, changes, db):
 
 
 def _check(campaign, db):
-    """Raise ValueError, with the reason, if a campaign is invalid."""
+    """
+    Raise ValueError, with the reason, if a campaign is invalid, but for its
+    units, which _units_to_send() checks.
+    """
     check_fields(campaign, FIELDS, TEXT_FIELDS)
     if not campaign[NAME].strip():
         raise ValueError(f'{NAME} {BLANK}')
     if campaign[OBJECTIVE] not in OBJECTIVES:
         raise ValueError(f'{OBJECTIVE} {NOT_AN_OBJECTIVE}: '
                          f'{campaign[OBJECTIVE]!r}')
-    check_settings(campaign, db)
+    _check_limits(campaign, db)
+
+
+def _check_limits(campaign, db):
+    """Check the settings that don't depend on the units."""
+    check_radius(campaign[RADIUS_KM])
+    check_count(AVAILABLE_DOSES, campaign[AVAILABLE_DOSES])
+    first = check_date(FIRST_DAY, campaign[FIRST_DAY])
+    last = check_date(LAST_DAY, campaign[LAST_DAY])
+    if not 0 <= (last - first).days <= MAX_DAYS_APART:
+        raise ValueError(f'{LAST_DAY} {NOT_A_LAST_DAY}: {campaign[LAST_DAY]}')
+    county = {areas_qry.COUNTY_FIPS: campaign[COUNTY_FIPS]}
+    if not dbc.read_one(areas_qry.AREAS_COLLECTION, county, db=db):
+        raise ValueError(f'{COUNTY_FIPS} {campaign[COUNTY_FIPS]!r} {NO_AREAS}')
+
+
+def _units_to_send(unit_ids, db):
+    """
+    Return the units with these ids. Raise ValueError, with the reason, if
+    there are none, one is listed twice, or one isn't stored or can't go.
+    """
+    if not (isinstance(unit_ids, list) and unit_ids
+            and all(isinstance(unit_id, str) for unit_id in unit_ids)
+            and len(set(unit_ids)) == len(unit_ids)):
+        raise ValueError(f'{UNIT_IDS} {NOT_UNITS}: {unit_ids!r}')
+    units = {unit[units_qry.ID]: unit for unit in units_qry.get_units(db=db)}
+    cannot_go = [units.get(unit_id, {}).get(units_qry.NAME, unit_id)
+                 for unit_id in unit_ids
+                 if not units.get(unit_id, {}).get(units_qry.ACTIVE)]
+    if cannot_go:
+        raise ValueError(f'{UNIT_IDS} {CANNOT_GO}: {cannot_go}')
+    return [units[unit_id] for unit_id in unit_ids]

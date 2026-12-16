@@ -138,21 +138,45 @@ it's invalid, 404 if what it asks for doesn't exist, and 409 if a campaign can't
 be changed right now. A body has to be sent as `application/json` (415 if not)
 and be at most 1 MB (413 if not).
 
+### Mobile units
+
+A mobile unit has the most doses it can give in a campaign, the days and hours it
+works, and the base it starts from. Set `active` to `false` while it can't be
+sent out. The routes of campaigns that have it then go without it, and those
+campaigns can't be optimized again until you take it out of them.
+
+```bash
+curl -X POST http://127.0.0.1:8000/mobile-units \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Van 1", "dose_capacity": 500, "active": true,
+       "operating_window": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                            "start": "09:00", "end": "17:00"},
+       "base_location": {"type": "Point", "coordinates": [-75.9121, 42.0965]}}'
+```
+
+Coordinates are longitude first. The days are `Mon` to `Sun`, and the times are on
+a 24-hour clock. A candidate site can have hours in the same format, as its
+`availability`.
+
 ### Campaigns
 
-A campaign holds the limits to plan within:
+A campaign says which mobile units go, from which day to which, and how many
+doses there are. It takes the ids of the units, so add those first:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/campaigns \
   -H 'Content-Type: application/json' \
   -d '{"name": "Broome flu clinics", "county_fips": "36007",
-       "available_doses": 1500, "mobile_units": 3, "max_sites": 6,
+       "available_doses": 1500, "unit_ids": ["<id>", "<id>", "<id>"],
+       "first_day": "2027-01-11", "last_day": "2027-01-12",
        "radius_km": 5, "objective": "max_coverage"}'
 ```
 
-Optimize it, with the `id` you get back, to choose the sites. The mobile units
-share them, so how many are chosen depends on `max_sites` and the doses, not on
-the number of units.
+Optimize it, with the `id` you get back, to choose the sites. Each unit visits
+one site on every day it works, so a plan has at most as many sites as the units'
+working days between the two dates, added up. Three units that work Monday to
+Friday can visit six sites here. The plan can't use more doses than the units
+carry together either.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/campaigns/<id>/optimize
@@ -181,28 +205,9 @@ curl -X POST http://127.0.0.1:8000/campaigns/<id>/simulate \
 ```
 
 This works whatever the campaign's status, and changes neither the campaign nor
-its results. Send any of `available_doses`, `mobile_units`, `max_sites`,
+its results. Send any of `available_doses`, `unit_ids`, `first_day`, `last_day`,
 `radius_km` and `unavailable_site_ids`, a list of candidate sites to leave out.
 `/campaigns/<id>/scenarios` lists every scenario with the settings it used.
-
-### Mobile units
-
-A mobile unit has the most doses it can give in a campaign, the days and hours it
-works, and the base it starts from. Set `active` to `false` while it can't be
-sent out.
-
-```bash
-curl -X POST http://127.0.0.1:8000/mobile-units \
-  -H 'Content-Type: application/json' \
-  -d '{"name": "Van 1", "dose_capacity": 500, "active": true,
-       "operating_window": {"days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
-                            "start": "09:00", "end": "17:00"},
-       "base_location": {"type": "Point", "coordinates": [-75.9121, 42.0965]}}'
-```
-
-Coordinates are longitude first. The days are `Mon` to `Sun`, and the times are on
-a 24-hour clock. A candidate site can have hours in the same format, as its
-`availability`.
 
 ### Routes
 

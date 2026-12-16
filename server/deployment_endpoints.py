@@ -64,8 +64,11 @@ metrics_model = ns.model('Metrics', {
 # What a scenario can change. deployments/optimize.py checks them.
 changes_model = ns.model('Changes', {
     cmqry.AVAILABLE_DOSES: fields.Integer(min=0),
-    cmqry.MOBILE_UNITS: fields.Integer(min=0),
-    cmqry.MAX_SITES: fields.Integer(min=0),
+    cmqry.UNIT_IDS: fields.List(
+        fields.String, min_items=1, unique=True,
+        description="Ids of the mobile units that go"),
+    cmqry.FIRST_DAY: fields.Date(example='2027-01-11'),
+    cmqry.LAST_DAY: fields.Date(example='2027-01-12'),
     cmqry.RADIUS_KM: fields.Float(description="Service radius in km"),
     optimizer.UNAVAILABLE_SITE_IDS: fields.List(
         fields.String,
@@ -120,8 +123,7 @@ route_model = ns.model('Route', {
     route.DEPLOYMENT_ID: fields.String,
     route.ROUTES: fields.List(
         fields.Nested(unit_route_model),
-        description="For each mobile unit sent out: up to as many "
-                    "active ones as the settings say"),
+        description="For each mobile unit in the settings that can still go"),
     route.UNASSIGNED: fields.List(
         fields.Nested(unassigned_site_model),
         description="The chosen sites that get no visit"),

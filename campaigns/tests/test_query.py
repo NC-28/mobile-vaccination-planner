@@ -15,17 +15,22 @@ import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import deployments.query as deployments_qry
+import mobile_units.query as units_qry
 from access.optimizer import CAMPAIGN_ID
 
 NOT_AN_ID = 'not an id'
 RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
 DEMO_COUNTY = '36007'
+# The mobile units, by their names. The last one can't be sent out.
+UNIT, OTHER_UNIT, BROKEN_UNIT = (str(ObjectId()) for _ in range(3))
+UNITS = {UNIT: 'Van 1', OTHER_UNIT: 'Van 2', BROKEN_UNIT: 'Van 3'}
 NEW = {
     qry.NAME: 'Broome flu clinics',
     qry.COUNTY_FIPS: DEMO_COUNTY,
     qry.AVAILABLE_DOSES: 1000,
-    qry.MOBILE_UNITS: 3,
-    qry.MAX_SITES: 4,
+    qry.UNIT_IDS: [UNIT],
+    qry.FIRST_DAY: '2027-01-11',
+    qry.LAST_DAY: '2027-01-12',
     qry.RADIUS_KM: 5,
     qry.OBJECTIVE: qry.MAX_COVERAGE,
 }
@@ -36,16 +41,22 @@ AS_DRAFT = {qry.STATUS: lc.DRAFT, qry.DEPLOYMENT_ID: None}  # no results
 NEW_SETTINGS = {
     qry.COUNTY_FIPS: '36001',
     qry.AVAILABLE_DOSES: 2000,
-    qry.MOBILE_UNITS: 5,
-    qry.MAX_SITES: 6,
+    qry.UNIT_IDS: [OTHER_UNIT, UNIT],
+    qry.FIRST_DAY: '2027-01-12',
+    qry.LAST_DAY: '2027-01-15',
     qry.RADIUS_KM: 2.5,
 }
 EDITABLE = (lc.DRAFT, lc.OPTIMIZED, lc.APPROVED)
 LOCKED = (lc.DEPLOYED, lc.ARCHIVED)
 
-COUNTS = (qry.AVAILABLE_DOSES, qry.MOBILE_UNITS, qry.MAX_SITES)
+A_YEAR_LATER = '2028-01-12'  # 366 days after the first day
 NOT_COUNTS = (-1, 1.5, True, '5', None, math.nan, math.inf, 2 ** 63)
 NOT_RADII = (0, -1, True, '5', None, math.nan, math.inf, 1e307)
+NOT_UNITS = (
+    [], None, {}, 3, UNIT, [None], [5], [[UNIT]], [{'$ne': ''}], [NOT_AN_ID],
+    [UNIT, str(ObjectId())], [UNIT, BROKEN_UNIT], [UNIT, UNIT],
+    [UNIT, UNIT.upper()])  # the same id to MongoDB
+NOT_DATES = ('20270111', '2027-02-30', '', None, 20270111, {'$gt': ''})
 # Changes that each make a campaign invalid
 BAD_CHANGES = [
     {qry.NAME: ' '},
@@ -54,16 +65,28 @@ BAD_CHANGES = [
     {qry.COUNTY_FIPS: {'$eq': DEMO_COUNTY}},  # a MongoDB query that matches
     {qry.OBJECTIVE: 'fewest_miles'},
     {qry.OBJECTIVE: [qry.MAX_COVERAGE]},
-    *({field: value} for field in COUNTS for value in NOT_COUNTS),
+    *({qry.AVAILABLE_DOSES: value} for value in NOT_COUNTS),
     *({qry.RADIUS_KM: value} for value in NOT_RADII),
-    # only the server sets these, and the last is no longer a field
+    *({qry.UNIT_IDS: value} for value in NOT_UNITS),
+    *({field: value} for field in (qry.FIRST_DAY, qry.LAST_DAY)
+      for value in NOT_DATES),
+    {qry.LAST_DAY: '2027-01-10'},  # before the first
+    {qry.FIRST_DAY: '2027-01-13'},  # after the last
+    {qry.LAST_DAY: '2028-01-13'},  # over a year later
+    # only the server sets these, and the last three are no longer fields
     {qry.STATUS: lc.APPROVED},
     {qry.DEPLOYMENT_ID: RESULTS},
     {qry.ID: NOT_AN_ID},
     {'radius': 5},
+    {'mobile_units': 3},
+    {'max_sites': 6},
 ]
 
-pytestmark = pytest.mark.usefixtures('no_campaigns')
+
+@pytest.fixture(autouse=True)
+def stored_units(store_unit):
+    for unit_id, name in UNITS.items():
+        store_unit(unit_id, name, active=unit_id != BROKEN_UNIT)
 
 
 def in_database():
@@ -113,11 +136,14 @@ def test_only_counties_with_areas_are_accepted():
         qry.add_campaign({**NEW, qry.COUNTY_FIPS: elsewhere}, db=dbc.TEST_DB)
 
 
-def test_counts_can_be_zero():
-    campaign = {**NEW, **{field: 0 for field in COUNTS}}
+@pytest.mark.parametrize('limit', [
+    {qry.AVAILABLE_DOSES: 0}, {qry.LAST_DAY: NEW[qry.FIRST_DAY]},
+    {qry.LAST_DAY: A_YEAR_LATER}], ids=str)
+def test_the_limits_themselves_are_allowed(limit):
+    campaign = {**NEW, **limit}
     campaign_id = qry.add_campaign(campaign, db=dbc.TEST_DB)
-    assert in_database()[campaign_id] == {
-        **campaign, **AS_DRAFT, qry.ID: campaign_id}
+    assert in_database() == {campaign_id: {
+        **campaign, **AS_DRAFT, qry.ID: campaign_id}}
 
 
 @pytest.mark.parametrize('field', qry.FIELDS)
@@ -162,6 +188,51 @@ def test_other_edits_keep_the_status_and_results(status, change):
     updated = qry.update_campaign(campaign, change, db=dbc.TEST_DB)
     assert updated == {**campaign, **change}
     assert in_database() == {campaign[qry.ID]: updated}
+
+
+def break_down(unit_id):
+    dbc.update(units_qry.UNITS_COLLECTION, dbc.id_filter(unit_id),
+               {units_qry.ACTIVE: False}, db=dbc.TEST_DB)
+    return UNITS[unit_id]
+
+
+def delete(unit_id):
+    dbc.delete(units_qry.UNITS_COLLECTION, dbc.id_filter(unit_id),
+               db=dbc.TEST_DB)
+    return unit_id  # nothing else is left to name it by
+
+
+@pytest.mark.parametrize('lose', [break_down, delete])
+def test_a_campaign_with_a_unit_that_cannot_go_anymore(lose):
+    """
+    It can be renamed, approved and edited. But the optimizer needs another
+    choice of units, and the reason says which one is the problem.
+    """
+    campaign = store(lc.OPTIMIZED)
+    name = lose(UNIT)
+    campaign = qry.update_campaign(campaign, RENAMED, db=dbc.TEST_DB)
+    campaign = qry.apply_action(campaign, lc.APPROVE, db=dbc.TEST_DB)
+    campaign = qry.update_campaign(campaign, {qry.AVAILABLE_DOSES: 2000},
+                                   db=dbc.TEST_DB)
+    with pytest.raises(ValueError, match=name):
+        qry.check_settings(campaign, db=dbc.TEST_DB)
+    with pytest.raises(ValueError, match=name):
+        qry.update_campaign(campaign, {qry.UNIT_IDS: [UNIT, OTHER_UNIT]},
+                            db=dbc.TEST_DB)
+    campaign = qry.update_campaign(campaign, {qry.UNIT_IDS: [OTHER_UNIT]},
+                                   db=dbc.TEST_DB)
+    assert in_database() == {campaign[qry.ID]: campaign}
+    unit, = qry.check_settings(campaign, db=dbc.TEST_DB)
+    assert unit[units_qry.ID] == OTHER_UNIT
+
+
+def test_the_units_of_a_campaign():
+    """In its own order, as the mobile units collection has them."""
+    units = qry.check_settings({**NEW, **NEW_SETTINGS}, db=dbc.TEST_DB)
+    stored = {unit[units_qry.ID]: unit
+              for unit in units_qry.get_units(db=dbc.TEST_DB)}
+    assert units == [stored[unit_id]
+                     for unit_id in NEW_SETTINGS[qry.UNIT_IDS]]
 
 
 @pytest.mark.parametrize('status', LOCKED)
@@ -254,7 +325,8 @@ def test_someone_else_changed_it_first(first):
     first(campaign)
     kept = in_database()
     with pytest.raises(lc.ConflictError):
-        qry.update_campaign(campaign, {qry.MAX_SITES: 9}, db=dbc.TEST_DB)
+        qry.update_campaign(campaign, {qry.LAST_DAY: A_YEAR_LATER},
+                            db=dbc.TEST_DB)
     with pytest.raises(lc.ConflictError):
         qry.apply_action(campaign, lc.ARCHIVE, db=dbc.TEST_DB)
     with pytest.raises(lc.ConflictError):

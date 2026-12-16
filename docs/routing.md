@@ -11,9 +11,8 @@ a site that was deleted since is still visited, as one without opening hours.
 
 ## Rules
 
-1. **Which units go.** A campaign says how many units it can use, not which.
-   Of the active ones, those that carry the most doses go. Between equals, it's
-   the one based nearest to a chosen site.
+1. **Which units go.** The ones the campaign names. One that was deleted or
+   can't be sent out since stays home, and its sites go to the others.
 2. **Who takes which site.** A unit can take a site if it has enough doses left
    and works at some time the site is open. The site that the fewest units can
    take goes first, then the one with the most doses. So a site that's hard to
@@ -66,12 +65,11 @@ open on Wednesdays, its unit would visit its other sites first.
   cases where the sites' doses differ. It can't happen when no site has opening
   hours and all get the same doses, or the last one fewer because they ran out.
   Plans with the loaded data are like that.
-- The units are picked before their hours are looked at. If a campaign uses only
-  some of the active ones, a site can be closed whenever those work, although
-  another unit could go.
 - The units drive about 16% farther than with the shortest split that gives
   them the same doses (30 New York counties, three units of 500 doses).
 - A site isn't shared: one that needs more doses than any unit carries is
   unassigned.
-- The optimizer doesn't know what the units can carry. Its coverage counts
-  every chosen site, even one that no unit visits.
+- The optimizer only knows how many days the units work and how many doses they
+  carry in all. It doesn't know which unit can take which site, and doesn't look
+  at opening hours. So it can choose a site that no unit visits, when the units
+  are uneven or the site is closed then. Its coverage counts that site too.

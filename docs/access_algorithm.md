@@ -26,8 +26,9 @@ Worked example from the test fixtures (16,000 people, 7 areas):
 - Only active providers count.
 - A site counts a whole area as covered, even if the doses only partly
   cover it.
-- The mobile units share the picked sites, so their number doesn't limit
-  how many are picked. With no units, none are.
+- A mobile unit visits one site on every day it works. `max_sites` is all
+  those days added up, worked out before the optimizer runs (see
+  `docs/access_contract.md`).
 
 ## Known limits
 

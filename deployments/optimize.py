@@ -8,11 +8,19 @@ import campaigns.query as campaigns_qry
 import candidate_sites.query as candidates_qry
 import data.db_connect as dbc
 import deployments.query as qry
+import mobile_units.query as units_qry
 import vaccination_sites.query as sites_qry
-from access.optimizer import (SELECTED_SITES, SIM_KEYS, SITE_ID,
+from access.optimizer import (DOSES_ALLOCATED, DOSES_UNUSED, MAX_SITES,
+                              METRICS, MOBILE_UNITS, SELECTED_SITES, SITE_ID,
                               UNAVAILABLE_SITE_IDS, simulate)
 from campaigns.lifecycle import OPTIMIZE, ConflictError, next_status
 from data.checks import check_fields
+from routing.schedule import working_days
+
+# The settings a scenario can change
+CAN_CHANGE = (campaigns_qry.AVAILABLE_DOSES, campaigns_qry.UNIT_IDS,
+              campaigns_qry.FIRST_DAY, campaigns_qry.LAST_DAY,
+              campaigns_qry.RADIUS_KM, UNAVAILABLE_SITE_IDS)
 
 # Why a scenario's changes are refused
 NOT_A_LIST = 'must be a list of site ids'
@@ -44,12 +52,12 @@ def optimize_campaign(campaign, db=dbc.SE_DB):
 def simulate_campaign(campaign, changes, db=dbc.SE_DB):
     """
     Run the optimizer on a campaign with some settings changed, any of
-    SIM_KEYS, save the results as a scenario, and return them. The campaign
+    CAN_CHANGE, save the results as a scenario, and return them. The campaign
     stays as it is, whatever its status. Raises ValueError, with the reason,
     if a change is invalid, and ConflictError if the campaign was deleted
     meanwhile. Either way, nothing is saved.
     """
-    check_fields(changes, (), (), optional=SIM_KEYS)
+    check_fields(changes, (), (), optional=CAN_CHANGE)
     scenario = _run(campaign, changes, is_scenario=True, db=db)
     # Deleting a campaign deletes the scenarios stored by then. This one was
     # stored before looking, so one of the two always deletes it.
@@ -67,7 +75,7 @@ def _run(campaign, changes, is_scenario, db):
     settings = {**{field: campaign[field] for field in campaigns_qry.SETTINGS},
                 UNAVAILABLE_SITE_IDS: [], **changes}
     # before the radius is used to look for sites
-    campaigns_qry.check_settings(settings, db=db)
+    units = campaigns_qry.check_settings(settings, db=db)
     county_fips = settings[campaigns_qry.COUNTY_FIPS]
     candidates = candidates_qry.get_access_candidates(county_fips, db=db)
     sites = {site[candidates_qry.ID]: site for site in candidates}
@@ -81,11 +89,29 @@ def _run(campaign, changes, is_scenario, db):
         # the changed radius can reach sites the campaign's own doesn't
         sites_qry.get_access_providers(
             county_fips, settings[campaigns_qry.RADIUS_KM], db=db),
-        candidates, settings)
+        candidates, {**settings, **_limits(settings, units)})
+    # the optimizer only knows of the doses the units carry
+    result[METRICS][DOSES_UNUSED] = (settings[campaigns_qry.AVAILABLE_DOSES]
+                                     - result[METRICS][DOSES_ALLOCATED])
     for pick in result[SELECTED_SITES]:
         site = sites[pick[SITE_ID]]
         pick.update({field: site[field] for field in SITE_FIELDS})
     return qry.add_deployment(result, settings, is_scenario, db=db)
+
+
+def _limits(settings, units):
+    """
+    What the optimizer can plan with: each unit visits one site on every day
+    it works, and together they can't give more doses than they carry.
+    """
+    visits = sum(len(working_days(unit[units_qry.OPERATING_WINDOW],
+                                  settings[campaigns_qry.FIRST_DAY],
+                                  settings[campaigns_qry.LAST_DAY]))
+                 for unit in units)
+    carried = sum(unit[units_qry.DOSE_CAPACITY] for unit in units)
+    doses = min(settings[campaigns_qry.AVAILABLE_DOSES], carried)
+    return {MAX_SITES: visits, MOBILE_UNITS: len(units),
+            campaigns_qry.AVAILABLE_DOSES: doses}
 
 
 def _check_unavailable(site_ids, sites):

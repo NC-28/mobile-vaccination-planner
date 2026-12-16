@@ -32,27 +32,23 @@ CAMPAIGN = {
     campaigns_qry.NAME: 'Broome flu clinics',
     campaigns_qry.COUNTY_FIPS: '36007',
     campaigns_qry.AVAILABLE_DOSES: 1500,
-    campaigns_qry.MOBILE_UNITS: 3,
-    campaigns_qry.MAX_SITES: 6,
+    campaigns_qry.FIRST_DAY: '2027-01-11',  # a Monday
+    campaigns_qry.LAST_DAY: '2027-01-12',
     campaigns_qry.RADIUS_KM: 5,
     campaigns_qry.OBJECTIVE: campaigns_qry.MAX_COVERAGE,
 }
 
-pytestmark = pytest.mark.usefixtures('no_campaigns', 'no_units')
+
+@pytest.fixture
+def unit_ids(store_unit):
+    """Three units, each enough for two of the campaign's six sites."""
+    return [store_unit() for _ in range(3)]
 
 
 @pytest.fixture
-def no_units():
-    """Start with no mobile units, and drop any the test stores."""
-    dbc.drop(units_qry.UNITS_COLLECTION, db=dbc.TEST_DB)
-    yield
-    dbc.drop(units_qry.UNITS_COLLECTION, db=dbc.TEST_DB)
-
-
-@pytest.fixture
-def campaign(no_campaigns):
-    doc = {**CAMPAIGN, campaigns_qry.STATUS: lc.DRAFT,
-           campaigns_qry.DEPLOYMENT_ID: None}
+def campaign(no_campaigns, unit_ids):
+    doc = {**CAMPAIGN, campaigns_qry.UNIT_IDS: unit_ids,
+           campaigns_qry.STATUS: lc.DRAFT, campaigns_qry.DEPLOYMENT_ID: None}
     campaign_id = dbc.create(campaigns_qry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
     return {**doc, campaigns_qry.ID: str(campaign_id)}
@@ -63,12 +59,9 @@ def results(campaign):
     return optimize_campaign(campaign, db=dbc.TEST_DB)
 
 
-def store_units(count, **changes):
-    """Store units directly. Return their ids."""
-    return [str(dbc.create(units_qry.UNITS_COLLECTION, {
-        units_qry.NAME: f'Van {number}', DOSE_CAPACITY: 500, ACTIVE: True,
-        OPERATING_WINDOW: WEEKDAYS, BASE_LOCATION: BINGHAMTON, **changes},
-        db=dbc.TEST_DB).inserted_id) for number in range(1, count + 1)]
+def change_unit(unit_id, changes):
+    dbc.update(units_qry.UNITS_COLLECTION, dbc.id_filter(unit_id), changes,
+               db=dbc.TEST_DB)
 
 
 def plan(deployment):
@@ -117,12 +110,11 @@ def mongo_km(start, site_id):
     return next(rows)['meters'] / km_to_meters(1)
 
 
-def test_every_site_is_visited(results):
+def test_every_site_is_visited(results, unit_ids):
     """
     Once, with what the results say about it. Each unit always goes to the
     nearest site it has left, and the sums add up.
     """
-    unit_ids = store_units(3)
     planned = plan(results)
     sites = {site[SITE_ID]: site for site in results[SELECTED_SITES]}
     assert sites
@@ -152,52 +144,70 @@ def test_every_site_is_visited(results):
     assert sorted(seen) == sorted(sites)
 
 
-def test_a_scenario_with_fewer_units(campaign, results):
-    """It uses as many as its own settings say. The results still use 3."""
-    store_units(3)
-    scenario = simulate_campaign(campaign, {campaigns_qry.MOBILE_UNITS: 2},
-                                 db=dbc.TEST_DB)
+def going(planned):
+    """The ids of the units that a route sends out."""
+    return [unit_route[route.UNIT][units_qry.ID]
+            for unit_route in planned[route.ROUTES]]
+
+
+def test_a_scenario_with_fewer_units(campaign, results, unit_ids):
+    """
+    Only its own go, in its order, and it has only as many sites as they can
+    visit. The results still send all three.
+    """
+    last_two = [unit_ids[2], unit_ids[1]]
+    scenario = simulate_campaign(
+        campaign, {campaigns_qry.UNIT_IDS: last_two}, db=dbc.TEST_DB)
     planned = plan(scenario)
-    assert len(planned[route.ROUTES]) == 2
-    visited = visits(planned)
-    left_out = [site for site in scenario[SELECTED_SITES]
-                if site[SITE_ID] not in visited]
-    assert left_out  # two units carry 1,000 of the 1,500 doses
-    assert planned[route.UNASSIGNED] == [
-        {**site, route.REASON: TOO_FEW_DOSES} for site in left_out]
-    assert len(plan(results)[route.ROUTES]) == 3
+    assert going(planned) == last_two
+    assert sorted(visits(planned)) == sorted(ids(scenario[SELECTED_SITES]))
+    assert planned[route.UNASSIGNED] == []
+    assert len(scenario[SELECTED_SITES]) < len(results[SELECTED_SITES])
+    assert going(plan(results)) == unit_ids
+
+
+def test_a_unit_that_is_not_in_the_campaign(results, unit_ids, store_unit):
+    """It stays home, although it carries more than the others."""
+    before = plan(results)
+    store_unit(**{DOSE_CAPACITY: 2000})
+    assert plan(results) == before
+    assert going(before) == unit_ids
 
 
 @pytest.mark.parametrize('changes', [
     {ACTIVE: False}, {BASE_LOCATION: DEPOSIT}, {OPERATING_WINDOW: SUNDAY}],
     ids=lambda changes: next(iter(changes)))
-def test_a_unit_that_changes(results, changes):
+def test_a_unit_that_changes(results, unit_ids, changes):
     """It shows at once. A breakdown leaves its sites to the others."""
-    unit_id, *others = store_units(3)
+    unit_id, *others = unit_ids
     before = plan(results)
-    dbc.update(units_qry.UNITS_COLLECTION, dbc.id_filter(unit_id), changes,
-               db=dbc.TEST_DB)
+    change_unit(unit_id, changes)
     after = plan(results)
     assert after != before
     units = {unit_route[route.UNIT][units_qry.ID]: unit_route
              for unit_route in after[route.ROUTES]}
     if changes == {ACTIVE: False}:
-        assert sorted(units) == sorted(others)
+        assert going(after) == others
     else:
         assert units[unit_id][route.UNIT].items() >= changes.items()
 
 
-def test_a_deleted_unit(results):
-    unit_id, other = store_units(2, **{DOSE_CAPACITY: 2000})
+def test_a_deleted_unit(results, unit_ids):
+    """The others take what they can, and the rest say why they can't."""
+    unit_id, *others = unit_ids
     units_qry.delete_unit(unit_id, db=dbc.TEST_DB)
     planned = plan(results)
-    assert {unit for unit, _, _ in visits(planned).values()} == {other}
-    assert planned[route.UNASSIGNED] == []
+    assert going(planned) == others
+    visited = visits(planned)
+    left_out = [site for site in results[SELECTED_SITES]
+                if site[SITE_ID] not in visited]
+    assert left_out  # two units carry 1,000 of the 1,500 doses
+    assert planned[route.UNASSIGNED] == [
+        {**site, route.REASON: TOO_FEW_DOSES} for site in left_out]
 
 
 def test_the_hours_of_a_site(results, set_hours):
     """As they are now, not when the campaign was optimized."""
-    store_units(3)
     first, second, *_ = ids(results[SELECTED_SITES])
     set_hours(first, WEDNESDAY)
     set_hours(second, SUNDAY)
@@ -219,7 +229,6 @@ def test_sites_that_are_gone(results):
     Deleting one doesn't change the route, and neither does loading them all
     again with new ids: the results say where they are.
     """
-    store_units(3)
     before = plan(results)
     gone = results[SELECTED_SITES][0][SITE_ID]
     assert candidates_qry.delete_site(gone, db=dbc.TEST_DB)
@@ -230,9 +239,10 @@ def test_sites_that_are_gone(results):
     assert plan(results) == before
 
 
-def test_no_active_units(results):
+def test_no_active_units(results, unit_ids):
     """Every site is listed, in the order it was chosen."""
-    store_units(2, **{ACTIVE: False})
+    for unit_id in unit_ids:
+        change_unit(unit_id, {ACTIVE: False})
     assert plan(results) == {
         route.DEPLOYMENT_ID: results[qry.ID], route.ROUTES: [],
         route.UNASSIGNED: [{**site, route.REASON: NO_UNITS}
@@ -241,11 +251,10 @@ def test_no_active_units(results):
 
 def test_no_sites_chosen(campaign):
     """The units have nothing to do."""
-    store_units(1)
-    scenario = simulate_campaign(campaign, {campaigns_qry.MAX_SITES: 0},
-                                 db=dbc.TEST_DB)
-    unit, = units_qry.get_units(db=dbc.TEST_DB)
+    scenario = simulate_campaign(
+        campaign, {campaigns_qry.AVAILABLE_DOSES: 0}, db=dbc.TEST_DB)
+    units = units_qry.get_units(db=dbc.TEST_DB)
     assert plan(scenario) == {
         route.DEPLOYMENT_ID: scenario[qry.ID], route.UNASSIGNED: [],
         route.ROUTES: [{route.UNIT: unit, DOSES: 0, route.DISTANCE_KM: 0,
-                        route.VISITS: []}]}
+                        route.VISITS: []} for unit in units]}

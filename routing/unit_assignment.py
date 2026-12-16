@@ -1,5 +1,5 @@
 """
-Which mobile units go out, and which of the chosen sites each one visits.
+Which of the chosen sites each mobile unit visits.
 
 Units are as mobile_units/query.py returns them, and sites as a deployment
 has them. It doesn't have their opening hours, so whoever calls this adds them,
@@ -9,7 +9,7 @@ from access.optimizer import DOSES, SITE_ID
 from candidate_sites.query import AVAILABILITY
 from data.db_connect import LOCATION
 from geo.distance import distance_km
-from mobile_units.query import (ACTIVE, BASE_LOCATION, DOSE_CAPACITY, ID,
+from mobile_units.query import (BASE_LOCATION, DOSE_CAPACITY, ID,
                                 OPERATING_WINDOW)
 from routing.schedule import shared_hours
 
@@ -22,22 +22,9 @@ TOO_FEW_DOSES = ('The mobile units that could go to this site have too few '
                  'doses left')
 
 
-def choose_units(units, count, sites):
-    """
-    Return the units to send to sites: up to count of the active ones, those
-    that carry the most doses first, and of equals, those based nearest to a
-    site. The id settles any tie left, whatever order the units come in.
-    """
-    def rank(unit):
-        nearest = min((distance_km(unit[BASE_LOCATION], site[LOCATION])
-                       for site in sites), default=0)
-        return -unit[DOSE_CAPACITY], nearest, unit[ID]
-    return sorted((unit for unit in units if unit[ACTIVE]), key=rank)[:count]
-
-
 def assign_sites(units, sites):
     """
-    Split sites among units, all of which can be sent: see choose_units().
+    Split sites among units, all of which can be sent out.
     A unit can take a site if it works at some time the site is open and has
     enough doses left. The site that the fewest units can take goes first,
     then the one with the most doses, to the unit with the most left to give.

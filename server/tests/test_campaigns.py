@@ -24,6 +24,7 @@ import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import examples.form_filler as ff
+import mobile_units.query as muqry
 import server.campaign_endpoints as ep
 import server.shared as shared
 from server.endpoints import app
@@ -34,16 +35,19 @@ MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
 NOT_AN_ID = 'not-an-id'
 RESULTS = str(ObjectId())  # the id of a deployment
+UNIT, OTHER_UNIT, BROKEN_UNIT = (str(ObjectId()) for _ in range(3))
 NEW = {
     cmqry.NAME: 'Broome flu clinics',
     cmqry.COUNTY_FIPS: '36007',
     cmqry.AVAILABLE_DOSES: 1000,
-    cmqry.MOBILE_UNITS: 3,
-    cmqry.MAX_SITES: 4,
+    cmqry.UNIT_IDS: [UNIT, OTHER_UNIT],
+    cmqry.FIRST_DAY: '2027-01-11',
+    cmqry.LAST_DAY: '2027-01-12',
     cmqry.RADIUS_KM: 2.5,
     cmqry.OBJECTIVE: cmqry.MAX_COVERAGE,
 }
 MORE_DOSES = {cmqry.AVAILABLE_DOSES: 2000}
+LONGER = {cmqry.LAST_DAY: '2027-01-15'}
 INVALID = {cmqry.AVAILABLE_DOSES: -1}
 AS_DRAFT = {cmqry.STATUS: lc.DRAFT, cmqry.DEPLOYMENT_ID: None}  # no results
 
@@ -60,10 +64,19 @@ def loaded_places():
 
 @pytest.fixture(autouse=True)
 def no_campaigns(endpoints_use_test_db):
-    """Start with no campaigns, and drop any the test stores."""
+    """
+    Start with no campaigns, and with the mobile units they can use. Drop
+    them, and any campaigns the test stores.
+    """
     dbc.drop(cmqry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB)
+    dbc.drop(muqry.UNITS_COLLECTION, db=dbc.TEST_DB)
+    for unit_id in (UNIT, OTHER_UNIT, BROKEN_UNIT):
+        dbc.create(muqry.UNITS_COLLECTION, {
+            dbc.MONGO_ID: ObjectId(unit_id), muqry.NAME: 'Van',
+            muqry.ACTIVE: unit_id != BROKEN_UNIT}, db=dbc.TEST_DB)
     yield
     dbc.drop(cmqry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB)
+    dbc.drop(muqry.UNITS_COLLECTION, db=dbc.TEST_DB)
 
 
 def in_database():
@@ -226,7 +239,8 @@ def test_an_id_with_no_campaign(campaign_id):
 
 
 @pytest.mark.parametrize('change', [
-    INVALID, {cmqry.STATUS: lc.APPROVED}, {cmqry.DEPLOYMENT_ID: RESULTS},
+    INVALID, {cmqry.UNIT_IDS: [UNIT, BROKEN_UNIT]},
+    {cmqry.STATUS: lc.APPROVED}, {cmqry.DEPLOYMENT_ID: RESULTS},
     {cmqry.ID: NOT_AN_ID}, {ep.ACTIONS: []}], ids=str)
 def test_an_invalid_campaign(change):
     """Also one that sets what only the server does."""
@@ -275,7 +289,7 @@ def test_a_campaign_that_cannot_be_edited(status):
 def test_someone_else_saves_first(monkeypatch, send):
     """Their edit lands after this one reads the campaign, and is kept."""
     campaign = store()
-    theirs = {cmqry.MAX_SITES: NEW[cmqry.MAX_SITES] + 1}
+    theirs = LONGER
     read = cmqry.get_campaign
 
     def read_before_their_edit(campaign_id):
@@ -298,8 +312,8 @@ def test_the_version_says_if_anything_changed():
     campaign = store(lc.OPTIMIZED)
     seen = [version_shown(campaign)]
     changes = [{**MORE_DOSES}, {cmqry.NAME: 'Renamed'},
-               {cmqry.COUNTY_FIPS: '36107'}, {cmqry.MOBILE_UNITS: 9},
-               {cmqry.MAX_SITES: 9}, {cmqry.RADIUS_KM: 9},
+               {cmqry.COUNTY_FIPS: '36107'}, {cmqry.UNIT_IDS: [UNIT]},
+               {cmqry.FIRST_DAY: '2027-01-12'}, LONGER, {cmqry.RADIUS_KM: 9},
                {cmqry.OBJECTIVE: 'other'}, {cmqry.STATUS: lc.APPROVED},
                {cmqry.DEPLOYMENT_ID: str(ObjectId())}]
     assert {field for change in changes for field in change} == (
@@ -328,7 +342,7 @@ def test_a_campaign_changed_since_it_was_shown(status, action, send):
     """
     campaign = store(status)
     older = version_shown(campaign)
-    theirs = {cmqry.MAX_SITES: NEW[cmqry.MAX_SITES] + 1}
+    theirs = LONGER
     dbc.update(cmqry.CAMPAIGNS_COLLECTION, dbc.id_filter(campaign[cmqry.ID]),
                theirs, db=dbc.TEST_DB)
     for version in (older, ''):
@@ -356,7 +370,10 @@ def test_each_answer_has_the_version_for_the_next_change():
 
 
 def test_a_campaign_filled_in_from_the_form():
-    """campaigns/tests checks that what the form says is true."""
+    """
+    Which has no units to choose from, and no dates. campaigns/tests checks
+    that what it says is true.
+    """
     resp = TEST_CLIENT.get(ep.FORM_EP)
     assert resp.status_code == OK
     fields = resp.get_json()[ep.FORM_RESP]
@@ -367,6 +384,8 @@ def test_a_campaign_filled_in_from_the_form():
                    field[ff.QSTN]]
         first = next(value for value in choices if value is not None)
         filled[field[ff.FLD_NM]] = field.get(ff.DEFAULT, first)
+    filled.update({field: NEW[field] for field in (
+        cmqry.UNIT_IDS, cmqry.FIRST_DAY, cmqry.LAST_DAY)})
     resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=filled)
     assert resp.status_code == CREATED
     campaign_id = resp.get_json()[cmqry.ID]

@@ -36,7 +36,7 @@ import server.mobile_unit_endpoints as unit_ep
 import server.shared as shared
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
-from access.optimizer import CAMPAIGN_ID, SELECTED_SITES, SIM_KEYS
+from access.optimizer import CAMPAIGN_ID, SELECTED_SITES
 from data.checks import DAYS, END, START
 from geo.points import make_point
 from server.endpoints import app
@@ -46,17 +46,20 @@ TEST_CLIENT = app.test_client()
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
 NOT_AN_ID = 'not-an-id'
+UNIT, OTHER_UNIT = str(ObjectId()), str(ObjectId())
 NEW = {
     cmqry.NAME: 'Broome flu clinics',
     cmqry.COUNTY_FIPS: '36007',
     cmqry.AVAILABLE_DOSES: 1500,
-    cmqry.MOBILE_UNITS: 3,
-    cmqry.MAX_SITES: 6,
+    cmqry.UNIT_IDS: [UNIT, OTHER_UNIT],
+    cmqry.FIRST_DAY: '2027-01-11',  # a Monday
+    cmqry.LAST_DAY: '2027-01-13',
     cmqry.RADIUS_KM: 5,
     cmqry.OBJECTIVE: cmqry.MAX_COVERAGE,
 }
 FEWER_DOSES = {cmqry.AVAILABLE_DOSES: 500}
-NEW_UNIT = {
+# Two of them can visit two sites each, on Monday and Tuesday
+UNIT_FIELDS = {
     muqry.NAME: 'Van 1',
     muqry.DOSE_CAPACITY: 500,
     muqry.ACTIVE: True,
@@ -83,9 +86,16 @@ def loaded_places():
 
 @pytest.fixture(autouse=True)
 def no_plans(endpoints_use_test_db):
-    """Start with no campaigns, deployments or units, and drop any stored."""
+    """
+    Start with no campaigns or deployments, and with two mobile units. Drop
+    them, and any the test stores.
+    """
     for collection in (*PLANS, muqry.UNITS_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
+    for unit_id in (UNIT, OTHER_UNIT):
+        dbc.create(muqry.UNITS_COLLECTION,
+                   {dbc.MONGO_ID: ObjectId(unit_id), **UNIT_FIELDS},
+                   db=dbc.TEST_DB)
     yield
     for collection in (*PLANS, muqry.UNITS_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
@@ -252,13 +262,14 @@ def test_scenarios():
         assert set(scenarios[-1][dpqry.SETTINGS]) == set(ep.settings_model)
     post_simulate(other_id)
     assert get_results(campaign_id).get_json() == results
-    TEST_CLIENT.put(path(campaign_id), json={cmqry.MAX_SITES: 1})
+    TEST_CLIENT.put(path(campaign_id), json={cmqry.UNIT_IDS: [UNIT]})
     assert get_scenarios(campaign_id).get_json() == {
         ep.SCENARIOS_RESP: scenarios}
 
 
 @pytest.mark.parametrize('changes', [
-    {'max_site': 1}, {cmqry.RADIUS_KM: 0},
+    {'max_sites': 1}, {cmqry.RADIUS_KM: 0}, {cmqry.UNIT_IDS: [NOT_AN_ID]},
+    {cmqry.LAST_DAY: '2027-01-10'},
     {cmqry.AVAILABLE_DOSES: 2 ** 63}, {ep.optimizer.UNAVAILABLE_SITE_IDS: 5}],
     ids=str)
 def test_a_change_that_cannot_be_made(changes):
@@ -285,12 +296,17 @@ def test_a_body_that_cannot_be_used(body, status, message):
 
 
 def test_the_routes_of_results_and_of_a_scenario():
-    """With the fields Swagger gives them. Asking for one saves nothing."""
-    assert TEST_CLIENT.post(unit_ep.UNITS_EP,
-                            json=NEW_UNIT).status_code == CREATED
+    """
+    With the fields Swagger gives them, also for sites left over once a unit
+    has broken down. Asking for one saves nothing.
+    """
     campaign_id = store()[cmqry.ID]
-    for deployment in (post_optimize(campaign_id).get_json(),
-                       post_simulate(campaign_id, {}).get_json()):
+    deployments = [post_optimize(campaign_id).get_json(),
+                   post_simulate(campaign_id, {}).get_json()]
+    resp = TEST_CLIENT.put(f'{unit_ep.UNITS_EP}/{OTHER_UNIT}',
+                           json={muqry.ACTIVE: False})
+    assert resp.status_code == OK
+    for deployment in deployments:
         before = in_database()
         resp = get_route(deployment[dpqry.ID])
         assert resp.status_code == OK
@@ -313,13 +329,11 @@ def test_the_route_of_older_results():
     It's the same after the campaign is edited, with fewer units, and
     optimized again: it uses the settings those results came from.
     """
-    for _ in range(2):
-        TEST_CLIENT.post(unit_ep.UNITS_EP, json=NEW_UNIT)
     campaign_id = store()[cmqry.ID]
     older = post_optimize(campaign_id).get_json()
     planned = get_route(older[dpqry.ID]).get_json()
     assert all(unit[route.VISITS] for unit in planned[route.ROUTES])
-    resp = TEST_CLIENT.put(path(campaign_id), json={cmqry.MOBILE_UNITS: 1})
+    resp = TEST_CLIENT.put(path(campaign_id), json={cmqry.UNIT_IDS: [UNIT]})
     assert resp.status_code == OK
     newer = post_optimize(campaign_id).get_json()
     assert len(get_route(newer[dpqry.ID]).get_json()[route.ROUTES]) == 1
@@ -374,7 +388,7 @@ def test_swagger_describes_a_scenario():
     """Every setting it can change, and none is needed."""
     spec = TEST_CLIENT.get(SWAGGER_EP).get_json()
     changes = spec['definitions'][ep.changes_model.name]
-    assert set(changes['properties']) == set(SIM_KEYS)
+    assert set(changes['properties']) == set(optimize.CAN_CHANGE)
     assert 'required' not in changes
     simulating = spec['paths']['/campaigns/{campaign_id}/simulate']['post']
     assert [param['schema'] for param in simulating['parameters']

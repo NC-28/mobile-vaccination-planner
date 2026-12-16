@@ -92,7 +92,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `areas` | name, county, population, target_population, location (center of population) | Yes | Population units; start with census tracts |
 | `vaccination_sites` | name, address, location, capacity, active | Yes | Existing permanent vaccination providers |
 | `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
-| `campaigns` | name, county_fips, available_doses, mobile_units, max_sites, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
+| `campaigns` | name, county_fips, available_doses, unit_ids (the mobile units that go), first_day, last_day, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
 | `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
 | `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario | No | Saved optimizer results. Their routes aren't saved: see [Routing and simulation](#routing-and-simulation) |
 
@@ -101,7 +101,7 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 1. **Baseline access.** For each population area, look for an existing vaccination site within the campaign's service radius. An area with none is marked underserved. Each area is measured from its center of population, and covered areas are tracked by ID.
 2. **Candidate coverage matrix.** For each candidate site, work out which underserved areas fall within the service radius. The result is cached because optimization and every simulation reuse it.
 3. **Unique-coverage scoring.** Score each candidate by how many still-uncovered people it would reach. Pick the best one, mark its areas covered, and score the rest again. Re-scoring after each pick is what stops overlapping sites from counting the same people twice.
-4. **Constraints.** Stop when the maximum number of sites is reached or the doses run out. The mobile units share the chosen sites, so their number doesn't limit how many are chosen, but with no units none are. Each site's doses are capped by its capacity and by the population it can reach.
+4. **Constraints.** Stop when the maximum number of sites is reached or the doses run out. Each mobile unit visits one site on every day it works, so the maximum is the units' working days between the campaign's first and last day, added up. The doses are the campaign's, or what its units carry together if that's less. Each site's doses are capped by its capacity and by the population it can reach.
 5. **Deployment metrics.** Record coverage before and after, how many more people now have access, the doses at each site, and each site's impact.
 6. **Operations layer.** Assign the chosen sites to mobile units, order the visits, enforce operating and site windows, and rerun when the constraints change.
 
@@ -111,7 +111,7 @@ Greedy maximum coverage comes first because it's simple to explain and test, and
 
 The routing layer starts simple:
 
-- **Unit assignment.** Chosen sites are split among as many active mobile units as the campaign allows, balancing doses against each unit's capacity. Between equals, the nearest goes.
+- **Unit assignment.** Chosen sites are split among the campaign's mobile units, balancing doses against each unit's capacity. A unit that was deleted or can't be sent out since stays home. Between equals, the nearest goes.
 - **Visit order.** Each unit visits its sites in nearest-next order, starting from its base.
 - **Schedule.** Visits are placed into each unit's operating window, one site a day. A site is skipped if it's unavailable that day, and waits for the next day it isn't. Campaigns have no start date, so a visit is on a day of week 1, 2 and so on.
 
@@ -119,7 +119,7 @@ A route isn't saved with the results. Each request works it out with the units a
 
 A distance-based route like this is enough for the class project. A more advanced routing solver is optional, and it shouldn't hold up the optimizer.
 
-**Simulation** reruns optimization and routing with changed inputs: fewer doses, fewer units, a different radius, or sites that become unavailable. Each run is saved as a scenario. Scenarios don't change the campaign itself and can be compared side by side.
+**Simulation** reruns optimization and routing with changed inputs: fewer doses, other units or days, a different radius, or sites that become unavailable. Each run is saved as a scenario. Scenarios don't change the campaign itself and can be compared side by side.
 
 ## Campaign lifecycle
 
@@ -179,7 +179,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
 | POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions`. These, `PUT` and `DELETE` take the campaign's `version` |
-| POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, radius or sites, and save it as a scenario |
+| POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, days, radius or sites, and save it as a scenario |
 | GET | `/campaigns/<id>/scenarios` | The campaign's scenarios, to compare them |
 | GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule, for a campaign's results or a scenario |
 | GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |
@@ -274,7 +274,7 @@ Each person needs at least 20 meaningful commits. Split each subsystem into smal
 The demo walks through one complete workflow:
 
 1. Load a county with its population and existing vaccination sites.
-2. Create a campaign with a set number of mobile units and doses.
+2. Create a campaign: which mobile units go, when, and with how many doses.
 3. Show current access.
 4. Run the optimizer.
 5. Show the recommended sites and dose allocation.

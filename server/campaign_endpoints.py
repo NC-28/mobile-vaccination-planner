@@ -42,10 +42,16 @@ new_campaign_model = ns.model('NewCampaign', {
         required=True, description="County FIPS code", example='36007'),
     cmqry.AVAILABLE_DOSES: fields.Integer(
         required=True, min=0, description="Available vaccine doses"),
-    cmqry.MOBILE_UNITS: fields.Integer(
-        required=True, min=0, description="Number of mobile units"),
-    cmqry.MAX_SITES: fields.Integer(
-        required=True, min=0, description="Maximum deployment sites"),
+    cmqry.UNIT_IDS: fields.List(
+        fields.String, required=True, min_items=1, unique=True,
+        description="Ids of the mobile units that go. Each visits one site on "
+                    "every day it works"),
+    cmqry.FIRST_DAY: fields.Date(
+        required=True, description="They go out from this day",
+        example='2027-01-11'),
+    cmqry.LAST_DAY: fields.Date(
+        required=True, description="To this one, at most a year later",
+        example='2027-01-12'),
     cmqry.RADIUS_KM: fields.Float(
         required=True, description="Service radius in km"),
     cmqry.OBJECTIVE: fields.String(
@@ -77,7 +83,10 @@ form_field_model = ns.model('FormField', {
         required=True, description="The campaign field it fills in"),
     ff.QSTN: fields.String(required=True, description="Its label"),
     ff.INPUT_TYPE: fields.String(
-        enum=[ff.NUMERIC], description="Given if it takes a number"),
+        enum=[ff.NUMERIC, ff.DATE],
+        description="Given if it takes a number or a date"),
+    ff.MULTI: fields.Boolean(
+        description="Given if it takes a list: of ids, for the mobile units"),
     ff.TYPECAST: fields.String(
         enum=[ff.INT], description="Given if the number has to be whole"),
     ff.LOW_VAL: fields.Integer(description="The lowest number allowed"),
