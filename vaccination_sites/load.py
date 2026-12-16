@@ -114,21 +114,17 @@ def _to_doc(row, counties, area_points):
 
 def load_sites(db=dbc.SE_DB):
     """
-    Replace the sites in the vaccination_sites collection that nobody owns
-    with the usable pharmacies.
-    Returns how many were loaded and the skipped (reason, row) pairs.
+    Make the sites in the vaccination_sites collection that nobody owns the
+    same as the usable pharmacies.
+    Returns the skipped (reason, row) pairs.
     """
     sites, skipped = read_sites()
-    dbc.delete_many(qry.SITES_COLLECTION, owned_by(None), db=db)
-    dbc.create_many(qry.SITES_COLLECTION, sites, db=db)
-    dbc.create_geo_index(qry.SITES_COLLECTION, db=db)
-    return len(sites), skipped
+    dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db)
+    return skipped
 
 
 def main():
-    count, skipped = load_sites()
-    print(f'Loaded {count} vaccination sites into {dbc.SE_DB}.')
-    for reason, n in collections.Counter(r for r, _ in skipped).items():
+    for reason, n in collections.Counter(r for r, _ in load_sites()).items():
         print(f'Skipped {n}: {reason}')
 
 

@@ -9,7 +9,9 @@ Environment variables:
         Required when CLOUD_MONGO is "1". Never commit it.
     See .env.example in the repo root.
 """
+import json
 import os
+from collections import defaultdict
 from functools import wraps
 
 import pymongo as pm
@@ -39,6 +41,8 @@ GEOMETRY = '$geometry'
 MAX_DISTANCE = '$maxDistance'
 
 NOT_STORABLE = "MongoDB can't store this"
+NO_DOCS = 'There is nothing to load, so nothing was changed, for'
+SAME_ID = 'Some have the same id, so nothing was changed, for'
 
 # What create() raises if a doc with the same _id is already stored
 DuplicateError = DuplicateKeyError
@@ -246,6 +250,55 @@ def create_geo_index(collection, db=SE_DB):
     Add the 2dsphere index on location that geo queries need.
     """
     client[db][collection].create_index([(LOCATION, pm.GEOSPHERE)])
+
+
+@require_db
+def load_docs(collection, docs, filt=None, db=SE_DB):
+    """
+    Make the docs in a collection that match filt the same as docs, writing
+    only what differs, and make sure it has its create_geo_index(). A doc
+    that's already stored keeps its _id. What's new is written before what's
+    gone is deleted, so whoever reads meanwhile never misses one that stays.
+    If this breaks off, doing it again puts it right.
+    Returns how many were written and deleted. Raises ValueError, before it
+    changes anything, if there are no docs, since a source file must be
+    missing then, or if two bring the same _id.
+    """
+    if not docs:
+        raise ValueError(f'{NO_DOCS} {collection}')
+    by_id = MONGO_ID in docs[0]  # otherwise MongoDB makes the ids
+    if by_id and len({doc[MONGO_ID] for doc in docs}) < len(docs):
+        raise ValueError(f'{SAME_ID} {collection}')
+    create_geo_index(collection, db=db)
+    to_write = defaultdict(list)  # several docs can be the same
+    for doc in docs:
+        to_write[_contents(doc, by_id)].append(doc)
+    gone = []
+    for doc in client[db][collection].find(filt or {}):
+        same = to_write[_contents(doc, by_id)]
+        if same:
+            same.pop()
+        else:
+            gone.append(doc[MONGO_ID])
+    new = [doc for same in to_write.values() for doc in same]
+    if new:
+        client[db][collection].bulk_write([
+            pm.ReplaceOne({MONGO_ID: doc[MONGO_ID]}, doc, upsert=True)
+            if by_id else pm.InsertOne(doc) for doc in new])
+    if by_id:
+        gone = list(set(gone) - {doc[MONGO_ID] for doc in new})
+    if gone:
+        client[db][collection].delete_many({MONGO_ID: {'$in': gone}})
+    print(f'{collection}: {len(docs)} in the source files, '
+          f'{len(new)} written, {len(gone)} deleted.')
+    return len(new), len(gone)
+
+
+def _contents(doc, with_id):
+    """A doc as text, to compare it with another."""
+    return json.dumps({field: value for field, value in doc.items()
+                       if with_id or field != MONGO_ID},
+                      sort_keys=True, default=str)
 
 
 def read_dict(collection, key, db=SE_DB, no_id=True) -> dict:

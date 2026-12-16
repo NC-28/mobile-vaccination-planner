@@ -69,20 +69,11 @@ def tract_name(tract_code):
 
 def load_areas(db=dbc.SE_DB):
     """
-    Replace the areas collection with the tracts in the Census files.
-    Returns how many were loaded.
+    Make the areas collection the same as the tracts in the Census files.
+    Returns how many were written and deleted.
     """
-    areas = read_areas()
-    dbc.drop(AREAS_COLLECTION, db=db)
-    dbc.create_many(AREAS_COLLECTION, areas, db=db)
-    dbc.create_geo_index(AREAS_COLLECTION, db=db)
-    return len(areas)
-
-
-def main():
-    count = load_areas()
-    print(f'Loaded {count} areas into {dbc.SE_DB}.')
+    return dbc.load_docs(AREAS_COLLECTION, read_areas(), db=db)
 
 
 if __name__ == '__main__':
-    main()
+    load_areas()

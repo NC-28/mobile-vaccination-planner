@@ -8,7 +8,6 @@ import pytest
 
 import data.db_connect as dbc
 import states.load as load
-import states.query as qry
 from geo.points import to_lat_lon
 
 
@@ -47,9 +46,3 @@ def test_state_missing_from_census_stops_the_load(tmp_path, csv_rows):
         writer.writerow(row)
     with pytest.raises(ValueError, match='Bad row'):
         load.read_states(path)
-
-
-def test_loading_again_replaces_the_states(loaded_states, csv_rows):
-    load.load_states(db=dbc.TEST_DB)
-    loaded = dbc.read(qry.STATES_COLLECTION, db=dbc.TEST_DB)
-    assert len(loaded) == len(csv_rows)

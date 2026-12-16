@@ -190,3 +190,141 @@ def test_read_nearest_matches_python_distances(geo_docs):
                             filt={INDEX: last[INDEX]}) == last
     assert dbc.read_nearest(GEO_COLLECTION, point, db=dbc.TEST_DB,
                             filt={INDEX: len(geo_docs)}) is None
+
+
+PLACES = [{'name': f'Place {n}', dbc.LOCATION: make_point(n, n)}
+          for n in range(6)]
+# One is gone, one has changed, and one is new
+LATER = [*PLACES[1:5], {**PLACES[5], 'capacity': 100},
+         {**PLACES[0], 'name': 'New'}]
+
+
+@pytest.fixture
+def no_places(monkeypatch, no_client):
+    """Start and end without the test collection."""
+    monkeypatch.setenv('CLOUD_MONGO', dbc.LOCAL)
+    dbc.drop(TEST_COLLECTION, db=dbc.TEST_DB)
+    yield
+    dbc.drop(TEST_COLLECTION, db=dbc.TEST_DB)
+
+
+@pytest.fixture(params=[False, True], ids=['made ids', 'own ids'])
+def load(request, no_places):
+    """
+    Loads places into the test collection. They get an _id from MongoDB or,
+    as a state does, bring their own.
+    """
+    def load_places(places, filt=None):
+        own_id = [{dbc.MONGO_ID: str(place[dbc.LOCATION])}
+                  if request.param else {} for place in places]
+        return dbc.load_docs(
+            TEST_COLLECTION, [{**place, **doc_id}
+                              for place, doc_id in zip(places, own_id)],
+            filt, db=dbc.TEST_DB)
+    return load_places
+
+
+def in_collection(no_id=True):
+    return dbc.read(TEST_COLLECTION, db=dbc.TEST_DB, no_id=no_id)
+
+
+def same(docs, others):
+    """Whether both have the same docs, as often, in any order."""
+    return sorted(map(str, docs)) == sorted(map(str, others))
+
+
+def test_load_docs_writes_only_what_differs(load):
+    assert load(PLACES) == (len(PLACES), 0)
+    before = in_collection(no_id=False)
+    assert load(PLACES) == (0, 0)
+    assert in_collection(no_id=False) == before
+    written, _ = load(LATER)
+    assert written == len([doc for doc in LATER if doc not in PLACES])
+    assert same(in_collection(), LATER)
+    after = in_collection(no_id=False)
+    unchanged = [doc for doc in before if doc['name'] in
+                 {place['name'] for place in PLACES if place in LATER}]
+    assert unchanged and all(doc in after for doc in unchanged)
+    assert load(LATER) == (0, 0)
+
+
+def test_load_docs_makes_the_index(load):
+    load(PLACES)
+    for place in PLACES:
+        assert dbc.read_nearest(TEST_COLLECTION, place[dbc.LOCATION],
+                                db=dbc.TEST_DB) == place
+
+
+def test_load_docs_leaves_the_others_alone(load):
+    """Those that the filter doesn't find, also one just like a place."""
+    other = {**PLACES[0], 'owner': 'someone'}
+    dbc.create(TEST_COLLECTION, dict(other), db=dbc.TEST_DB)
+    load(PLACES, {'owner': None})
+    load(LATER, {'owner': None})
+    assert same(in_collection(), [*LATER, other])
+
+
+def test_load_docs_keeps_places_that_are_the_same(no_places):
+    """Two pharmacies in the listing are."""
+    for places in ([PLACES[0]] * 3, [PLACES[0]] * 2):
+        dbc.load_docs(TEST_COLLECTION, [dict(place) for place in places],
+                      db=dbc.TEST_DB)
+        assert in_collection() == places
+
+
+def test_load_docs_goes_by_the_ids_that_docs_bring(no_places):
+    """Areas and counties are looked up by theirs."""
+    place = {**PLACES[0], dbc.MONGO_ID: 'its own'}
+    dbc.create(TEST_COLLECTION, {**place, dbc.MONGO_ID: 'another'},
+               db=dbc.TEST_DB)
+    dbc.load_docs(TEST_COLLECTION, [dict(place)], db=dbc.TEST_DB)
+    assert in_collection(no_id=False) == [place]
+
+
+def test_load_docs_refuses_two_docs_with_one_id(no_places):
+    """Otherwise each load would put the other one in its place."""
+    one, other = [{**place, dbc.MONGO_ID: 'the same'} for place in PLACES[:2]]
+    dbc.load_docs(TEST_COLLECTION, [dict(one)], db=dbc.TEST_DB)
+    with pytest.raises(ValueError, match=dbc.SAME_ID):
+        dbc.load_docs(TEST_COLLECTION, [other, one], db=dbc.TEST_DB)
+    assert in_collection(no_id=False) == [one]
+
+
+def test_nobody_misses_a_place_that_stays(load, monkeypatch):
+    """Look after every write of a load."""
+    load(PLACES)
+    seen = []
+
+    def then_look(write):
+        def wrapper(*args, **kwargs):
+            result = write(*args, **kwargs)
+            seen.append({doc['name'] for doc in in_collection()})
+            return result
+        return wrapper
+    for name in ('bulk_write', 'insert_many', 'insert_one', 'replace_one',
+                 'delete_many', 'delete_one', 'drop'):
+        monkeypatch.setattr(pm.collection.Collection, name,
+                            then_look(getattr(pm.collection.Collection, name)))
+    load(LATER)
+    stay = {doc['name'] for doc in PLACES} & {doc['name'] for doc in LATER}
+    assert seen and all(names >= stay for names in seen)
+
+
+def test_a_load_that_breaks_off(load):
+    """Nothing is deleted yet, and loading again puts it right."""
+    load(PLACES)
+    nowhere = {'name': 'Nowhere', dbc.LOCATION: {
+        'type': 'Point', 'coordinates': [500, 500]}}
+    with pytest.raises(pm.errors.BulkWriteError):
+        load([*LATER, nowhere])
+    assert {doc['name'] for doc in in_collection()} >= {
+        doc['name'] for doc in PLACES[1:]}
+    load(LATER)
+    assert same(in_collection(), LATER)
+
+
+def test_there_is_nothing_to_load(load):
+    load(PLACES)
+    with pytest.raises(ValueError, match=TEST_COLLECTION):
+        load([])
+    assert same(in_collection(), PLACES)

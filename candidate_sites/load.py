@@ -13,7 +13,6 @@ Run from the repo root: python -m candidate_sites.load
 """
 import bisect
 import collections
-import glob
 import json
 import math
 import os
@@ -35,10 +34,13 @@ from vaccination_sites.load import county_key as listing_county_key
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 ENCODING = 'utf-8'
 
-# Raw files, as glob patterns
-NYSED_FILES = {qry.LIBRARY: 'nysed_libraries.geojson',
-               qry.COLLEGE: 'nysed_colleges.geojson',
-               qry.SCHOOL: 'nysed_public_schools_*.geojson'}
+# Raw files, by name, so that a missing one is an error: the load would delete
+# its sites otherwise.
+NYSED_FILES = {'nysed_libraries.geojson': qry.LIBRARY,
+               'nysed_colleges.geojson': qry.COLLEGE,
+               'nysed_public_schools_1.geojson': qry.SCHOOL,
+               'nysed_public_schools_2.geojson': qry.SCHOOL,
+               'nysed_public_schools_3.geojson': qry.SCHOOL}
 USGS_TOWN_HALLS = 'usgs_townhalls.geojson'
 OSM_COMMUNITY_CENTRES = 'osm_community_centres.geojson'
 
@@ -87,8 +89,8 @@ Building = collections.namedtuple(
 def read_buildings():
     """Return a Building for every feature in the raw files."""
     buildings = []
-    for site_type, pattern in NYSED_FILES.items():
-        for props, location in _features(pattern):
+    for file_name, site_type in NYSED_FILES.items():
+        for props, location in _features(file_name):
             county = props[NYSED_COUNTY]
             buildings.append(Building(
                 site_type, props[NYSED_NAME],
@@ -114,13 +116,12 @@ def read_buildings():
     return buildings
 
 
-def _features(pattern):
-    """Yield (properties, location) for each feature in matching files."""
-    for file_path in sorted(glob.glob(os.path.join(RAW_DATA, pattern))):
-        with open(file_path, encoding=ENCODING) as raw_file:
-            for feature in json.load(raw_file)[FEATURES]:
-                lon, lat = feature[GEOMETRY][COORDINATES]
-                yield feature[PROPERTIES], make_point(lat, lon)
+def _features(file_name):
+    """Yield (properties, location) for each feature in a file."""
+    with open(os.path.join(RAW_DATA, file_name), encoding=ENCODING) as file:
+        for feature in json.load(file)[FEATURES]:
+            lon, lat = feature[GEOMETRY][COORDINATES]
+            yield feature[PROPERTIES], make_point(lat, lon)
 
 
 def _address(street, city, state, zip_code):
@@ -206,21 +207,18 @@ def _latitude(tract):
 
 def load_candidates(db=dbc.SE_DB):
     """
-    Replace the sites in the candidate_sites collection that nobody owns with
-    the usable buildings.
-    Returns how many were loaded and the skipped (reason, building) pairs.
+    Make the sites in the candidate_sites collection that nobody owns the
+    same as the usable buildings.
+    Returns the skipped (reason, building) pairs.
     """
     sites, skipped = read_candidates()
-    dbc.delete_many(qry.CANDIDATES_COLLECTION, owned_by(None), db=db)
-    dbc.create_many(qry.CANDIDATES_COLLECTION, sites, db=db)
-    dbc.create_geo_index(qry.CANDIDATES_COLLECTION, db=db)
-    return len(sites), skipped
+    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, owned_by(None), db=db)
+    return skipped
 
 
 def main():
-    count, skipped = load_candidates()
-    print(f'Loaded {count} candidate sites into {dbc.SE_DB}.')
-    for reason, n in collections.Counter(r for r, _ in skipped).items():
+    for reason, n in collections.Counter(
+            r for r, _ in load_candidates()).items():
         print(f'Skipped {n}: {reason}')
 
 

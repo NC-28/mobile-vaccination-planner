@@ -263,13 +263,14 @@ def test_a_unit_that_works_fewer_days_now(results, unit_ids):
 
 def test_sites_that_are_gone(results):
     """
-    Deleting one doesn't change the route, and neither does loading them all
-    again with new ids: the results say where they are.
+    Deleting one doesn't change the route, and neither does losing them all
+    and loading them with new ids: the results say where they are.
     """
     before = plan(results)
     gone = results[SELECTED_SITES][0][SITE_ID]
     assert candidates_qry.delete_site(gone, db=dbc.TEST_DB)
     assert plan(results) == before
+    dbc.drop(candidates_qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
     candidates_load.load_candidates(db=dbc.TEST_DB)
     assert not any(candidates_qry.get_site(site_id, db=dbc.TEST_DB)
                    for site_id in ids(results[SELECTED_SITES]))

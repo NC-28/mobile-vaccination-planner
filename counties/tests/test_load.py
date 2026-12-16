@@ -7,7 +7,6 @@ import csv
 import pytest
 
 import counties.load as load
-import counties.query as qry
 import data.db_connect as dbc
 import states.load as states_load
 from geo.points import to_lat_lon
@@ -35,9 +34,3 @@ def test_every_census_county_is_loaded(census_rows):
 def test_every_county_belongs_to_a_loaded_state():
     state_fips = {s['fips'] for s in states_load.read_states()}
     assert {c['state_fips'] for c in load.read_counties()} <= state_fips
-
-
-def test_loading_again_replaces_the_counties(loaded_counties, census_rows):
-    load.load_counties(db=dbc.TEST_DB)
-    loaded = dbc.read(qry.COUNTIES_COLLECTION, db=dbc.TEST_DB)
-    assert len(loaded) == len(census_rows)

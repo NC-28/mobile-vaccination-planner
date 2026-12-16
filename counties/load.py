@@ -49,20 +49,11 @@ def _to_doc(row):
 
 def load_counties(db=dbc.SE_DB):
     """
-    Replace the counties collection with the counties in the Census file.
-    Returns how many were loaded.
+    Make the counties collection the same as the counties in the Census file.
+    Returns how many were written and deleted.
     """
-    counties = read_counties()
-    dbc.drop(COUNTIES_COLLECTION, db=db)
-    dbc.create_many(COUNTIES_COLLECTION, counties, db=db)
-    dbc.create_geo_index(COUNTIES_COLLECTION, db=db)
-    return len(counties)
-
-
-def main():
-    count = load_counties()
-    print(f'Loaded {count} counties into {dbc.SE_DB}.')
+    return dbc.load_docs(COUNTIES_COLLECTION, read_counties(), db=db)
 
 
 if __name__ == '__main__':
-    main()
+    load_counties()

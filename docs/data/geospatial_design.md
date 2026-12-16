@@ -156,9 +156,9 @@ Analysis runs one county at a time. The access code compares every area with
 every provider, so a whole-state run would be slow.
 
 Every add, update or delete of a vaccination site or candidate site calls
-`access.cache.clear()`. Areas have no write functions; they change only when
-reloaded, and since the cache lives in the server's memory, the server then
-needs a restart.
+`access.cache.clear()`. Loading the data doesn't reach the cache, which lives in
+the server's memory. It doesn't have to: a result is found by the exact areas,
+sites and radius it was worked out from, so one for old data isn't used again.
 
 ## Loading
 
@@ -166,9 +166,19 @@ needs a restart.
   content exactly as downloaded, renamed after what they hold (for example
   `census_counties.txt`). The package README records each file's original
   name, source URL and download date. Loaders do any matching and filtering.
-- `make load_data` replaces what it loaded before with every raw file, then
-  builds the 2dsphere indexes. For both kinds of sites, it deletes only those
-  without an `owner`, so the ones people added keep their ids.
+- `make load_data` makes each collection the same as its raw files, and writes
+  only what differs. It says how much that was: nothing, if no file has
+  changed. What's new is written before what's gone is deleted, so the app keeps
+  working meanwhile, and a load that broke off is put right by the next one.
+  What stays the same keeps its id.
+- For both kinds of sites, it only looks at those without an `owner`, so the ones
+  people added stay as they are.
+- A missing raw file is an error, and changes nothing in its collection. Only
+  the areas take whatever files there are, one for each state, so there it's an
+  error if none is left.
+- While a changed file is loaded, the old and the new version of a site can both
+  be there for a moment. A plan's coverage doesn't change by that, since the
+  second one reaches nobody new.
 - To load the cloud database used by the Vercel deployment, set
   `MONGO_URI` and run `make load_data CLOUD_MONGO=1`. `CLOUD_MONGO` must be
   on the command line, because `common.mk` overrides it from the environment.
@@ -180,7 +190,7 @@ Loaders:
 - The Census loaders (states, counties, areas) stop at the first row they
   can't read, such as a population that isn't a whole number or coordinates
   out of range, and raise an error naming it. States, counties and areas use
-  their GEOID as `_id`, so MongoDB refuses duplicates.
+  their GEOID as `_id`, and two with the same one are refused.
 - The vaccination site loader skips rows it can't use and prints how many it
   skipped and why: Rite Aid rows (the chain closed all its stores in 2025),
   repeats of the same pharmacy at the same location (different pharmacies can

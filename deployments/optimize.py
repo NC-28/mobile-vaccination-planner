@@ -29,7 +29,7 @@ NOT_A_LIST = 'must be a list of site ids'
 NOT_CANDIDATES = "has ids that aren't of candidate sites in the county"
 
 # What results keep about each chosen site, so that they still say where to
-# go once it's deleted, or reloaded with a new id.
+# go once it's deleted, or has a new id since its source file changed.
 SITE_FIELDS = (candidates_qry.NAME, candidates_qry.ADDRESS, dbc.LOCATION)
 
 

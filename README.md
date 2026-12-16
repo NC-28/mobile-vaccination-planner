@@ -68,9 +68,9 @@ bash local.sh       # start the API
 The API runs at http://127.0.0.1:8000, and that page has interactive
 documentation for every endpoint.
 
-`make load_data` replaces the states, counties, areas and sites that it loaded
-before. It leaves alone what people with an account added: their own sites,
-campaigns, results and mobile units.
+`make load_data` can be run again at any time. It only writes what has changed in
+the source files, and leaves alone what people with an account added: their own
+sites, campaigns, results and mobile units.
 
 To sign up on your computer, the API needs a key that checks whether you're a
 person. Copy `.env.example` to `.env`, which has a test key that always says yes,
@@ -102,7 +102,7 @@ widget. Without one, nobody can sign up. Its site key goes in
 `frontend/.env.production`.
 
 To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
-It replaces the loaded sites there too. Never commit `.env`.
+Never commit `.env`.
 
 ## API
 

@@ -108,12 +108,6 @@ def test_out_of_state_sites_follow_the_border_rule(indexed_areas,
     assert not any(near_an_area(point) for point in too_far)
 
 
-def test_loading_again_replaces_the_sites(loaded_sites, read_result):
-    load.load_sites(db=dbc.TEST_DB)
-    loaded = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB)
-    assert len(loaded) == len(read_result[0])
-
-
 def test_loading_again_keeps_peoples_own_sites(read_result):
     """With their ids, also the ones that are just like a loaded one."""
     load.load_sites(db=dbc.TEST_DB)
@@ -124,11 +118,6 @@ def test_loading_again_keeps_peoples_own_sites(read_result):
     load.load_sites(db=dbc.TEST_DB)
     after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
     dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
-
-    def own(sites):
-        return [site for site in sites if site.get(OWNER)]
-    assert own(after) == own(before)
-    assert [site[dbc.MONGO_ID] for site in own(after)] == list(map(str, ids))
-    assert len(after) == len(before)
-    assert (len({site[dbc.MONGO_ID] for site in (*before, *after)})
-            == 2 * len(read_result[0]) + len(ids))  # the others are new
+    assert after == before
+    assert [site[dbc.MONGO_ID] for site in after
+            if site.get(OWNER)] == list(map(str, ids))

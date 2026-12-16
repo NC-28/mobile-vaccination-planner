@@ -57,20 +57,11 @@ def _to_doc(row, fips_by_name):
 
 def load_states(db=dbc.SE_DB):
     """
-    Replace the states collection with the states from raw_data.
-    Returns how many were loaded.
+    Make the states collection the same as the states from raw_data.
+    Returns how many were written and deleted.
     """
-    states = read_states()
-    dbc.drop(STATES_COLLECTION, db=db)
-    dbc.create_many(STATES_COLLECTION, states, db=db)
-    dbc.create_geo_index(STATES_COLLECTION, db=db)
-    return len(states)
-
-
-def main():
-    count = load_states()
-    print(f'Loaded {count} states into {dbc.SE_DB}.')
+    return dbc.load_docs(STATES_COLLECTION, read_states(), db=db)
 
 
 if __name__ == '__main__':
-    main()
+    load_states()

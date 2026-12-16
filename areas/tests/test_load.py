@@ -8,7 +8,6 @@ from collections import defaultdict
 import pytest
 
 import areas.load as load
-import areas.query as qry
 import counties.load as counties_load
 import data.db_connect as dbc
 from geo.points import to_lat_lon
@@ -45,9 +44,3 @@ def test_tract_populations_add_up_to_their_county():
     for area in load.read_areas():
         totals[area['county_fips']] += area['population']
     assert totals == {fips: county_population[fips] for fips in totals}
-
-
-def test_loading_again_replaces_the_areas(loaded_areas, tract_rows):
-    load.load_areas(db=dbc.TEST_DB)
-    loaded = dbc.read(qry.AREAS_COLLECTION, db=dbc.TEST_DB)
-    assert len(loaded) == len(tract_rows)

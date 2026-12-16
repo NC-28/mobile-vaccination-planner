@@ -3,7 +3,6 @@ Expected values come from the raw files, the Census files and MongoDB, so
 these tests check the loader against its sources rather than against
 copied numbers.
 """
-import glob
 import json
 import os
 from collections import Counter, defaultdict
@@ -33,13 +32,18 @@ def read_result():
     return load.read_candidates()
 
 
-def raw_features(pattern):
-    """The features of the raw files matching pattern, read directly."""
-    features = []
-    for file_path in glob.glob(os.path.join(load.RAW_DATA, pattern)):
-        with open(file_path, encoding=load.ENCODING) as raw_file:
-            features += json.load(raw_file)[load.FEATURES]
-    return features
+def raw_features(file_name):
+    """The features of a raw file, read directly."""
+    with open(os.path.join(load.RAW_DATA, file_name),
+              encoding=load.ENCODING) as raw_file:
+        return json.load(raw_file)[load.FEATURES]
+
+
+def test_every_raw_file_is_loaded():
+    assert {name for name in os.listdir(load.RAW_DATA)
+            if name.endswith('.geojson')} == {
+                *load.NYSED_FILES, load.USGS_TOWN_HALLS,
+                load.OSM_COMMUNITY_CENTRES}
 
 
 @pytest.fixture(scope='module')
@@ -54,8 +58,8 @@ def raw_buildings():
         lon, lat = feature[load.GEOMETRY][load.COORDINATES]
         buildings.append((site_type, name, lon, lat, county))
 
-    for site_type, pattern in load.NYSED_FILES.items():
-        for feature in raw_features(pattern):
+    for file_name, site_type in load.NYSED_FILES.items():
+        for feature in raw_features(file_name):
             props = feature[load.PROPERTIES]
             add(site_type, feature, props[load.NYSED_NAME],
                 props[load.NYSED_COUNTY])
@@ -162,12 +166,6 @@ def test_each_site_is_in_its_countys_state(read_result):
                for site in read_result[0])
 
 
-def test_loading_again_replaces_the_sites(loaded_candidates, read_result):
-    load.load_candidates(db=dbc.TEST_DB)
-    loaded = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
-    assert len(loaded) == len(read_result[0])
-
-
 def test_loading_again_keeps_peoples_own_sites(read_result):
     """With their ids, also the ones that are just like a loaded one."""
     load.load_candidates(db=dbc.TEST_DB)
@@ -178,11 +176,6 @@ def test_loading_again_keeps_peoples_own_sites(read_result):
     load.load_candidates(db=dbc.TEST_DB)
     after = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB, no_id=False)
     dbc.drop(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
-
-    def own(sites):
-        return [site for site in sites if site.get(OWNER)]
-    assert own(after) == own(before)
-    assert [site[dbc.MONGO_ID] for site in own(after)] == list(map(str, ids))
-    assert len(after) == len(before)
-    assert (len({site[dbc.MONGO_ID] for site in (*before, *after)})
-            == 2 * len(read_result[0]) + len(ids))  # the others are new
+    assert after == before
+    assert [site[dbc.MONGO_ID] for site in after
+            if site.get(OWNER)] == list(map(str, ids))
