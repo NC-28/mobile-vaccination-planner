@@ -7,6 +7,7 @@ from flask import Flask
 from flask_restx import Resource, Api
 from flask_cors import CORS
 
+from server.account_endpoints import ns as accounts_ns
 from server.area_endpoints import ns as areas_ns
 from server.campaign_endpoints import ns as campaigns_ns
 from server.deployment_endpoints import ns as deployments_ns
@@ -20,6 +21,7 @@ app.config['MAX_CONTENT_LENGTH'] = MAX_BODY_BYTES  # 413 for anything bigger
 # otherwise flask-restx adds route suggestions to our 404 messages
 app.config['RESTX_ERROR_404_HELP'] = False
 api = Api(app)
+api.add_namespace(accounts_ns)
 api.add_namespace(sites_ns)
 api.add_namespace(areas_ns)
 api.add_namespace(campaigns_ns)

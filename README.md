@@ -25,7 +25,7 @@ The project is still being built.
 | Routing: which mobile unit visits each site, and when | Working |
 | Mobile units: list, add, update and delete | Working |
 | Frontend | Working: campaigns with their results, what-if scenarios and routes, the map, both kinds of sites, and mobile units |
-| Logins and permissions | Not built yet: anyone who can reach the API can change its data |
+| Accounts | You can sign up and log in, but nothing asks for it yet: anyone who can reach the API can change its data |
 
 ## How it works
 
@@ -72,6 +72,14 @@ documentation for every endpoint.
 database, including any sites you added. It leaves campaigns, their results and
 mobile units alone.
 
+To sign up on your computer, the API needs a key that checks whether you're a
+person. Copy `.env.example` to `.env`, which has a test key that always says yes,
+and load the file before `bash local.sh`:
+
+```bash
+set -a; source .env; set +a
+```
+
 ### Frontend
 
 In a second terminal:
@@ -87,12 +95,10 @@ Then open http://localhost:5173.
 ### Using a cloud database
 
 The app uses local MongoDB unless you tell it otherwise. To use MongoDB Atlas,
-copy `.env.example` to `.env`, fill in `MONGO_URI`, set `CLOUD_MONGO='1'`, and
-load the file before starting the API:
-
-```bash
-set -a; source .env; set +a
-```
+fill in `MONGO_URI` in `.env`, set `CLOUD_MONGO='1'`, and load the file as above
+before starting the API. On a server, `TURNSTILE_SECRET` has to be the secret key
+of your own [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
+widget. Without one, nobody can sign up.
 
 To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
 It replaces the sites there too. Never commit `.env`.
@@ -101,6 +107,8 @@ It replaces the sites there too. Never commit `.env`.
 
 | Endpoint | Methods | What it does |
 | --- | --- | --- |
+| `/signup` | POST | Make an account, and log in |
+| `/login` | POST | Log in |
 | `/vaccination-sites` | GET, POST | List or add existing vaccination sites |
 | `/vaccination-sites/<id>` | GET, PUT, DELETE | Get, update or delete one |
 | `/candidate-sites` | GET, POST | List or add places that could host a clinic |
@@ -137,7 +145,27 @@ It replaces the sites there too. Never commit `.env`.
 A request that is refused gets the reason in `message`. The status is 400 if
 it's invalid, 404 if what it asks for doesn't exist, and 409 if a campaign can't
 be changed right now. A body has to be sent as `application/json` (415 if not)
-and be at most 1 MB (413 if not).
+and be at most 1 MB (413 if not). [Accounts](#accounts) have a few more.
+
+### Accounts
+
+Signing up takes a `username` of 3 to 30 letters, digits, dots, dashes or
+underscores, a `password` of 12 to 128 characters, and a `captcha_token`, which
+Cloudflare Turnstile gives people on the sign-up form:
+
+```bash
+curl -X POST http://127.0.0.1:8000/signup \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "nihaal", "password": "a long password", "captcha_token": "test"}'
+```
+
+With the test key in `.env.example`, any `captcha_token` will do. The status is 409
+if the username is taken, and 503 if there's no key or Cloudflare can't be reached.
+
+Both this and `/login`, which takes the other two, answer with a `token` that
+works for 7 days. A wrong username or password gets a 401. After 10 wrong
+passwords, the account takes no logins for 15 minutes (429). A forgotten password
+can't be reset.
 
 ### Mobile units
 
@@ -262,8 +290,9 @@ the files git already tracks and pushes to `master`.
 | `geo/` | Coordinates and distances |
 | `data/` | `db_connect.py`, the only code that talks to MongoDB, and the checks the packages share |
 | `frontend/` | The React app |
+| `security/` | Accounts, logins, and the rules for who can do what |
 | `docs/` | Design notes |
-| `examples/`, `data/manus/`, `security/` | Starter code from the course; campaigns use the form helpers in `examples/` |
+| `examples/`, `data/manus/` | Starter code from the course; campaigns use the form helpers in `examples/` |
 
 ## More documentation
 

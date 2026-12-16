@@ -1,6 +1,6 @@
 """
-What the endpoint modules share: the checks on every request body, and the
-county in the URL.
+What the endpoint modules share: the checks on every request body, the
+county in the URL, and who is asking.
 """
 import math
 from http import HTTPStatus
@@ -8,6 +8,8 @@ from http import HTTPStatus
 import werkzeug.exceptions as wz
 from flask import request
 from flask_restx import abort
+
+import security.accounts as accounts
 
 MAX_BODY_BYTES = 1_000_000  # a site takes about 300
 MAX_LEVELS = 10  # in a body; a site with its open hours has 3
@@ -18,6 +20,10 @@ NOT_AN_OBJECT = 'The request body must be a JSON object'
 TOO_BIG = 'The request body is over 1 MB'
 NOT_JSON = ('The request body must be JSON, with no NaN or Infinity, no field '
             f'name that starts with $, and at most {MAX_LEVELS} levels')
+
+AUTHORIZATION = 'Authorization'  # the header a login is sent in
+BEARER = 'Bearer'  # and what comes before it
+BAD_LOGIN = 'This login has ended or is not valid. Please log in again'
 
 
 def is_readable(value, levels):
@@ -61,3 +67,21 @@ def county_arg():
     if not county_fips:
         abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     return county_fips
+
+
+def current_account():
+    """
+    The username of whoever sends this request, or None for a visitor. If
+    they send a login that isn't valid anymore, a 401 response, whatever
+    they ask for.
+    """
+    header = request.headers.get(AUTHORIZATION)
+    if header is None:
+        return None
+    kind, _, login = header.partition(' ')
+    username = None
+    if kind.lower() == BEARER.lower():
+        username = accounts.read_login(login)
+    if not username:
+        abort(HTTPStatus.UNAUTHORIZED, BAD_LOGIN)
+    return username
