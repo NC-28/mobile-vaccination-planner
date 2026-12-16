@@ -5,7 +5,6 @@ import {
 } from '../api/client.js'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
-import { changedFields } from '../form.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading campaigns…'
@@ -74,8 +73,7 @@ function CampaignsPage({ form, county }) {
     }
   }
 
-  async function saveEdit(values) {
-    const changes = changedFields(editing, values)
+  async function saveEdit(_, changes) {
     if (Object.keys(changes).length > 0) {
       await change(() => updateCampaign(editing, changes))
     }
@@ -115,6 +113,7 @@ function CampaignsPage({ form, county }) {
             fields={form.data}
             values={{ county_fips: county }}
             submitLabel={CREATE_BUTTON}
+            disabled={waiting}
             onSubmit={(values) => change(() => addCampaign(values))}
           />
         </div>

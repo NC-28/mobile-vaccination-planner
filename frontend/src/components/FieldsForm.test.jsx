@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { FORM_KEY } from '../api/client.js'
 import formAnswer from '../testdata/form.json'
-import FieldsForm, { CANCEL_BUTTON } from './FieldsForm.jsx'
+import { HOURS, POINT, WEEK, YES_NO } from '../form.js'
+import FieldsForm, { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, TO } from './FieldsForm.jsx'
 
 const FIELDS = formAnswer[FORM_KEY]
 const SUBMIT = 'Send'
@@ -64,14 +65,15 @@ test('shows a value that is not one of the choices as it is', async () => {
   expect([...box('objective').options].map(({ text }) => text)).toEqual(
     Object.values(FIELDS.find((field) => field.fld_nm === 'objective').choices))
   await submit(user)
-  expect(onSubmit).toHaveBeenCalledWith({ ...TYPED, county_fips: '99999' })
+  expect(onSubmit).toHaveBeenCalledWith({ ...TYPED, county_fips: '99999' }, {})
 })
 
 test('passes what was typed, with numbers as numbers', async () => {
   const { onSubmit, user } = renderForm()
   await fill(user, TYPED)
   await submit(user)
-  expect(onSubmit.mock.calls).toEqual([[TYPED]])
+  const { objective: _, ...changed } = TYPED
+  expect(onSubmit.mock.calls).toEqual([[TYPED, changed]])
 })
 
 // the backend refuses these, or would take an empty box as 0
@@ -93,7 +95,7 @@ test('0 is allowed', async () => {
   const zeros = { available_doses: 0, mobile_units: 0, max_sites: 0 }
   await fill(user, { ...TYPED, ...zeros })
   await submit(user)
-  expect(onSubmit).toHaveBeenCalledWith({ ...TYPED, ...zeros })
+  expect(onSubmit.mock.calls[0][0]).toEqual({ ...TYPED, ...zeros })
 })
 
 test('starts again after sending', async () => {
@@ -145,4 +147,100 @@ test('has a cancel button only if it can be cancelled', async () => {
 test('has no cancel button otherwise', () => {
   renderForm()
   expect(screen.queryByRole('button', { name: CANCEL_BUTTON })).toBeNull()
+})
+
+// the fields that only the forms here have
+const SITE_FIELDS = [
+  { fld_nm: 'address', question: 'Address', optional: true },
+  { fld_nm: 'active', question: 'Open', input_type: YES_NO, default: true },
+  { fld_nm: 'location', question: 'Location', input_type: POINT },
+  { fld_nm: 'availability', question: 'Hours', input_type: HOURS, optional: true },
+]
+const SITE = {
+  address: '1 Main St',
+  active: false,
+  location: { type: 'Point', coordinates: [-75.90686241721995, 42.10024665691771] },
+  availability: { days: ['Mon', 'Sat'], start: '09:00', end: '17:00' },
+}
+
+function typeIn(label, value) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
+test('a place has its longitude first, and hours their days in order', async () => {
+  const { onSubmit, user } = renderForm({ fields: SITE_FIELDS })
+  await user.type(screen.getByLabelText('Address'), SITE.address)
+  await user.click(screen.getByLabelText('Open'))
+  typeIn(LATITUDE, SITE.location.coordinates[1])
+  typeIn(LONGITUDE, SITE.location.coordinates[0])
+  // ticked in another order, and one by mistake
+  for (const day of ['Sat', 'Wed', 'Mon', 'Wed']) {
+    await user.click(screen.getByLabelText(day))
+  }
+  typeIn(FROM, SITE.availability.start)
+  typeIn(TO, SITE.availability.end)
+  await submit(user)
+  expect(onSubmit).toHaveBeenCalledWith(SITE, SITE)
+})
+
+test('starts with a given place and hours, and nothing has changed', async () => {
+  const { onSubmit, user } = renderForm({ fields: SITE_FIELDS, values: SITE })
+  expect(screen.getByLabelText(LATITUDE).value).toBe(String(SITE.location.coordinates[1]))
+  expect(screen.getByLabelText(LONGITUDE).value).toBe(String(SITE.location.coordinates[0]))
+  expect(WEEK.filter((day) => screen.getByLabelText(day).checked)).toEqual(SITE.availability.days)
+  await submit(user)
+  expect(onSubmit).toHaveBeenCalledWith(SITE, {})
+})
+
+test('gives only what changed, and null for hours that were cleared', async () => {
+  const { onSubmit, user } = renderForm({ fields: SITE_FIELDS, values: SITE })
+  for (const day of SITE.availability.days) {
+    await user.click(screen.getByLabelText(day))
+  }
+  typeIn(FROM, '')
+  typeIn(TO, '')
+  await submit(user)
+  expect(onSubmit).toHaveBeenCalledWith({ ...SITE, availability: null }, { availability: null })
+})
+
+test('optional fields can be blank', async () => {
+  const { onSubmit, user } = renderForm({ fields: SITE_FIELDS })
+  typeIn(LATITUDE, 42)
+  typeIn(LONGITUDE, -75)
+  await submit(user)
+  expect(onSubmit.mock.calls[0][0]).toEqual({
+    address: '', active: true, location: { type: 'Point', coordinates: [-75, 42] }, availability: null })
+})
+
+test.each([
+  ['no place', () => {}],
+  ['a latitude over 90', () => { typeIn(LATITUDE, 91); typeIn(LONGITUDE, -75) }],
+  ['a longitude under -180', () => { typeIn(LATITUDE, 42); typeIn(LONGITUDE, -181) }],
+  ['hours without an end', () => { typeIn(LATITUDE, 42); typeIn(LONGITUDE, -75); typeIn(FROM, '09:00') }],
+  ['hours that end before they start', () => {
+    typeIn(LATITUDE, 42)
+    typeIn(LONGITUDE, -75)
+    fireEvent.click(screen.getByLabelText('Mon'))
+    typeIn(FROM, '17:00')
+    typeIn(TO, '09:00')
+  }],
+  ['days without hours', () => {
+    typeIn(LATITUDE, 42)
+    typeIn(LONGITUDE, -75)
+    fireEvent.click(screen.getByLabelText('Mon'))
+  }],
+])('does not send %s', async (_, fillIn) => {
+  const { onSubmit, user } = renderForm({ fields: SITE_FIELDS })
+  fillIn()
+  await submit(user)
+  expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test('hours that are not optional need both times', async () => {
+  const fields = [{ ...SITE_FIELDS.at(-1), optional: false }]
+  const { onSubmit, user } = renderForm({ fields })
+  const group = within(screen.getByRole('group', { name: 'Hours' }))
+  expect(group.getAllByRole('checkbox')).toHaveLength(WEEK.length)
+  await submit(user)
+  expect(onSubmit).not.toHaveBeenCalled()
 })

@@ -215,12 +215,16 @@ test('one thing at a time, until the list is read again', async () => {
   const allDisabled = () => CAMPAIGNS.every(
     (campaign) => within(rowOf(campaign)).getAllByRole('button').every(({ disabled }) => disabled))
   expect(allDisabled()).toBe(true)
+  // a new campaign has to wait too
+  const create = screen.getByRole('button', { name: CREATE_BUTTON })
+  expect(create.matches(':disabled')).toBe(true)
   fakeApi({ [LIST]: () => new Promise((resolve) => { finishList = resolve }) })
   await act(async () => finishAction(answer(200, {})))
   // the buttons still show the old status
   expect(allDisabled()).toBe(true)
   await act(async () => finishList(answer(200, { [CAMPAIGNS_KEY]: CAMPAIGNS })))
   expect(button(DRAFT, actionLabel('optimize')).disabled).toBe(false)
+  expect(create.matches(':disabled')).toBe(false)
 })
 
 test('no other button works while a new campaign is being sent', async () => {
