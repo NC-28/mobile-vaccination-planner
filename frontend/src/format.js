@@ -1,3 +1,6 @@
+import { formatDate } from './dates.js'
+import { DATE, NUMERIC } from './form.js'
+
 export const ANY_TIME = 'Any time'
 
 // numbers with commas, like 9,800
@@ -7,6 +10,24 @@ export function formatCount(n) {
 
 export function formatPercent(n) {
   return `${n}%`
+}
+
+// a campaign's setting in a table. field describes it, as in form.js
+export function formatSetting(field, value) {
+  // a campaign from before it had this one
+  if (value === undefined) {
+    return ''
+  }
+  if (field.multiple) {
+    return value.length
+  }
+  if (field.input_type === DATE) {
+    return formatDate(value)
+  }
+  if (field.input_type === NUMERIC) {
+    return formatCount(value)
+  }
+  return field.choices?.[value] ?? value
 }
 
 // opening hours, like Mon, Tue 09:00–17:00

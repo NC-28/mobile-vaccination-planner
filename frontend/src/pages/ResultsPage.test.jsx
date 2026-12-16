@@ -4,7 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import {
   API_URL, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG, DEPLOYMENTS_PATH, FORM_KEY, SCENARIOS_KEY,
-  SITES_KEY,
+  SITES_KEY, UNITS_KEY, UNITS_PATH,
 } from '../api/client.js'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
 import { NO_UNITS_MSG, NO_VISITS_MSG, ROUTE_HINT } from '../components/RouteView.jsx'
@@ -14,6 +14,7 @@ import {
 } from '../components/RunDetails.jsx'
 import { LEFT_OUT_HEADER, formatCoverage } from '../components/RunsTable.jsx'
 import { LEAVE_OUT_HEADER, NO_SITES_MSG } from '../components/SelectedSitesTable.jsx'
+import { formatDate } from '../dates.js'
 import { formatCount, formatPercent } from '../format.js'
 import campaign from '../testdata/campaign.json'
 import campaignsAnswer from '../testdata/campaigns.json'
@@ -27,6 +28,8 @@ import allVisited from '../testdata/route.json'
 import noUnits from '../testdata/routeNoUnits.json'
 import tooFewUnits from '../testdata/routeTooFew.json'
 import scenariosAnswer from '../testdata/scenarios.json'
+import unitsAnswer from '../testdata/units.json'
+import { CANNOT_GO, UNITS_ERROR, unitLabel } from '../units.js'
 import ResultsPage, {
   ERROR_MSG, FORM_ERROR, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
 } from './ResultsPage.jsx'
@@ -37,7 +40,8 @@ const SCENARIOS = scenariosAnswer[SCENARIOS_KEY]
 // the last one changes every setting, and leaves out a site
 const ALL_CHANGED = SCENARIOS.at(-1)
 const DRAFT = campaignsAnswer.Campaigns.find(({ status }) => status === 'Draft')
-const SETTINGS = ['available_doses', 'mobile_units', 'max_sites', 'radius_km']
+const UNITS = unitsAnswer[UNITS_KEY]
+const SETTINGS = ['available_doses', 'unit_ids', 'first_day', 'last_day', 'radius_km']
 const OTHER_LINK = 'Another campaign'
 const REASON = 'available_doses must be a whole number >= 0: 2.5'
 
@@ -53,11 +57,13 @@ async function open(shown = campaign, results = deployment, scenarios = SCENARIO
     ...(results && { [`GET ${path}/deployment`]: results }),
     [`GET ${path}/scenarios`]: { [SCENARIOS_KEY]: scenarios },
     [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${shown.county_fips}`]: candidatesAnswer,
+    [`GET ${UNITS_PATH}`]: unitsAnswer,
     ...Object.fromEntries([results, ...scenarios].filter(Boolean).map((run) => [routeOf(run), allVisited])),
     ...answers,
   })
   renderPage(shown.id)
   await screen.findByRole('heading', { name: shown.name })
+  await waitFor(() => expect(screen.queryByRole('button', { name: SIMULATE_BUTTON }) ?? screen.queryByText(new RegExp(UNITS_ERROR))).toBeTruthy())
   return userEvent.setup()
 }
 
@@ -80,6 +86,14 @@ function simulated() {
 
 function settingBox(name) {
   return screen.getByLabelText(FIELDS.find((field) => field.fld_nm === name).question)
+}
+
+const unitBox = (unit) => screen.getByLabelText(unitLabel(unit))
+
+// what the form has for each setting
+function formSettings() {
+  return SETTINGS.map((name) => (
+    name === 'unit_ids' ? UNITS.filter((unit) => unitBox(unit).checked).map(({ id }) => id) : settingBox(name).value))
 }
 
 // the numbers of the run on screen
@@ -115,7 +129,8 @@ function comparison() {
 
 function comparisonRow({ settings, metrics }, name) {
   return [
-    name, ...SETTINGS.map((setting) => formatCount(settings[setting])),
+    name, formatCount(settings.available_doses), String(settings.unit_ids.length),
+    formatDate(settings.first_day), formatDate(settings.last_day), String(settings.radius_km),
     String(settings.unavailable_site_ids.length), formatCoverage(metrics),
     formatCount(metrics.additional_population), formatCount(metrics.doses_allocated)]
 }
@@ -148,8 +163,8 @@ test('compares every run, and shows the one that is picked', async () => {
     expectShown(scenario)
     expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
     // the form starts from its settings
-    expect(SETTINGS.map((name) => settingBox(name).value)).toEqual(
-      SETTINGS.map((name) => String(scenario.settings[name])))
+    expect(formSettings()).toEqual(SETTINGS.map((name) => (
+      name === 'unit_ids' ? scenario.settings[name] : String(scenario.settings[name]))))
   }
 })
 
@@ -194,11 +209,13 @@ test('a simulation sends the settings and the ticked sites, and adds a row', asy
     // ticking it again takes it back
     await user.click(screen.getByRole('checkbox', { name: `${LEAVE_OUT_HEADER} ${name}` }))
   }
-  const changes = { available_doses: 1000, mobile_units: 2, max_sites: 3, radius_km: 2.5 }
-  for (const [name, value] of Object.entries(changes)) {
+  const typed = { available_doses: 1000, first_day: '2027-01-13', last_day: '2027-01-15', radius_km: 2.5 }
+  for (const [name, value] of Object.entries(typed)) {
     await user.clear(settingBox(name))
     await user.type(settingBox(name), String(value))
   }
+  await user.click(unitBox(UNITS[2]))
+  const changes = { ...typed, unit_ids: [UNITS[0].id, UNITS[1].id] }
   // nothing is saved before the button is pressed
   expect(simulated()).toEqual([])
   await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
@@ -238,6 +255,26 @@ test('a left out site that was deleted since is not sent, and the page says so',
   // the backend would refuse the whole simulation because of it
   await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
   expect(simulated()[0][1].unavailable_site_ids).toEqual(out)
+})
+
+test('a unit that cannot go anymore is still listed, so it can be unticked', async () => {
+  const broken = { ...UNITS[1], active: false }
+  const path = `${CAMPAIGNS_PATH}/${campaign.id}/simulate`
+  const user = await open(campaign, deployment, SCENARIOS, {
+    [`GET ${UNITS_PATH}`]: { [UNITS_KEY]: [UNITS[0], broken, UNITS[2]] },
+    [`POST ${path}`]: () => answer(201, { ...SCENARIOS[0], id: 'new' }) })
+  expect(unitBox(broken).checked).toBe(true)
+  expect(unitLabel(broken)).toContain(CANNOT_GO)
+  await user.click(unitBox(broken))
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  expect(simulated()[0][1].unit_ids).toEqual([UNITS[0].id, UNITS[2].id])
+})
+
+test('the results still show if the units cannot be loaded', async () => {
+  await open(campaign, deployment, SCENARIOS, { [`GET ${UNITS_PATH}`]: () => answer(500, { message: REASON }) })
+  expectShown(deployment)
+  expect(await screen.findByText(`${UNITS_ERROR}: ${REASON}`)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: SIMULATE_BUTTON })).toBeNull()
 })
 
 test('old scenarios of another county are not compared', async () => {
@@ -308,7 +345,7 @@ function expectedRoutes({ routes }) {
   return routes.map(({ unit, doses, distance_km: distance, visits }) => [
     `${unit.name} · ${formatCount(doses)} doses · ${distance.toFixed(1)} km`,
     ...visits.map((visit) => [
-      `Week ${visit.week}, ${visit.day}`, `${visit.start}–${visit.end}`, visit.name,
+      formatDate(visit.date), `${visit.start}–${visit.end}`, visit.name,
       formatCount(visit.doses), `${visit.distance_km.toFixed(1)} km`])])
 }
 

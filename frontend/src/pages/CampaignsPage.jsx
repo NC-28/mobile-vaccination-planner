@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  addCampaign, deleteCampaign, getCampaigns, runAction, updateCampaign,
+  addCampaign, deleteCampaign, getCampaigns, getUnits, runAction, updateCampaign,
 } from '../api/client.js'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
+import { formatSetting } from '../format.js'
+import { UNITS_ERROR, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading campaigns…'
 export const FORM_ERROR = 'Could not load the campaign form'
 export const CAMPAIGNS_ERROR = 'Could not load the campaigns'
 export const NO_CAMPAIGNS_MSG = 'No campaigns yet'
+export const NO_UNITS_MSG = 'A campaign needs at least one mobile unit that can be sent out.'
+export const UNITS_LINK = 'Go to the mobile units'
 export const CREATE_BUTTON = 'Create campaign'
 export const SAVE_BUTTON = 'Save changes'
 export const EDIT_BUTTON = 'Edit'
@@ -50,6 +54,8 @@ function resultsPath({ id }) {
 function CampaignsPage({ form, county }) {
   const navigate = useNavigate()
   const campaigns = useLoad(getCampaigns)
+  // read each time the page opens, so one that was just added is there
+  const units = useLoad(getUnits)
   // the campaign in the form, as it was when edit was pressed
   const [editing, setEditing] = useState(null)
   const [waiting, setWaiting] = useState(false)
@@ -61,7 +67,8 @@ function CampaignsPage({ form, county }) {
     return () => { open.current = false }
   }, [])
 
-  // make a change, then show the campaigns as they are now, even if it failed
+  // make a change, then show the campaigns and the units as they are now, even if
+  // it failed: a unit that can't go anymore can be why
   async function change(request) {
     setProblem(null)
     setWaiting(true)
@@ -70,6 +77,7 @@ function CampaignsPage({ form, county }) {
     } finally {
       setWaiting(false)
       campaigns.reload()
+      units.reload()
     }
   }
 
@@ -101,16 +109,25 @@ function CampaignsPage({ form, county }) {
   // one thing at a time, and never on campaigns that are out of date
   const disabled = waiting || campaigns.loading || campaigns.error !== null || editing !== null
   const columns = (form.data ?? []).filter((field) => field.fld_nm !== OBJECTIVE)
+  const ready = form.data && units.data
+  const canCreate = units.data?.some(({ active }) => active)
 
   return (
     <section>
       <h2>Campaigns</h2>
       {form.error && <LoadError what={FORM_ERROR} loaded={form} />}
-      {form.data && (
+      {units.error && <LoadError what={UNITS_ERROR} loaded={units} />}
+      {ready && !canCreate && (
+        <p>
+          {`${NO_UNITS_MSG} `}
+          <Link to="/units">{UNITS_LINK}</Link>
+        </p>
+      )}
+      {ready && canCreate && (
         // only hidden during an edit, so it keeps what was typed
         <div hidden={editing !== null}>
           <FieldsForm
-            fields={form.data}
+            fields={withUnits(form.data, units.data)}
             values={{ county_fips: county }}
             submitLabel={CREATE_BUTTON}
             disabled={waiting}
@@ -118,12 +135,12 @@ function CampaignsPage({ form, county }) {
           />
         </div>
       )}
-      {form.data && editing && (
+      {ready && editing && (
         <>
           <h3>{`${EDIT_BUTTON} ${editing.name}`}</h3>
           {editing.deployment_id && <p>{CLEARS_RESULTS_MSG}</p>}
           <FieldsForm
-            fields={form.data}
+            fields={withUnits(form.data, units.data, editing.unit_ids)}
             values={editing}
             submitLabel={SAVE_BUTTON}
             onSubmit={saveEdit}
@@ -133,9 +150,7 @@ function CampaignsPage({ form, county }) {
       )}
       {campaigns.error && <LoadError what={CAMPAIGNS_ERROR} loaded={campaigns} />}
       {problem && <p className="error" role="alert">{problem}</p>}
-      {((!campaigns.data && campaigns.loading) || (!form.data && form.loading)) && (
-        <p>{LOADING_MSG}</p>
-      )}
+      {[campaigns, form, units].some(({ data, loading }) => !data && loading) && <p>{LOADING_MSG}</p>}
       {campaigns.data?.length === 0 && <p>{NO_CAMPAIGNS_MSG}</p>}
       {campaigns.data?.length > 0 && form.data && (
         <table className="data-table">
@@ -149,8 +164,8 @@ function CampaignsPage({ form, county }) {
           <tbody>
             {campaigns.data.map((campaign) => (
               <tr key={campaign.id}>
-                {columns.map(({ fld_nm: name, choices }) => (
-                  <td key={name}>{choices?.[campaign[name]] ?? campaign[name]}</td>
+                {columns.map((field) => (
+                  <td key={field.fld_nm}>{formatSetting(field, campaign[field.fld_nm])}</td>
                 ))}
                 <td>{campaign.status}</td>
                 <td className="buttons">
@@ -166,7 +181,7 @@ function CampaignsPage({ form, county }) {
                     </button>
                   ))}
                   {!NOT_EDITABLE.includes(campaign.status) && (
-                    <button type="button" disabled={disabled} onClick={() => setEditing(campaign)}>
+                    <button type="button" disabled={disabled || !units.data} onClick={() => setEditing(campaign)}>
                       {EDIT_BUTTON}
                     </button>
                   )}

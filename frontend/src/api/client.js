@@ -28,6 +28,12 @@ export const FORM_KEY = 'Form'
 export const UNITS_KEY = 'Units'
 // SCENARIOS_RESP in server/deployment_endpoints.py
 export const SCENARIOS_KEY = 'Scenarios'
+// COUNTIES_RESP in server/area_endpoints.py
+export const COUNTIES_KEY = 'Counties'
+
+// the only state with areas and sites
+const STATE = 'NY'
+export const COUNTIES_PATH = `${STATES_PATH}/${STATE}/counties`
 
 const NO_CONTENT = 204
 
@@ -72,6 +78,12 @@ export function getStates() {
   return getJson(STATES_PATH)
 }
 
+// every county of the state, with the point in the middle of its population
+export async function getCounties() {
+  const data = await getJson(COUNTIES_PATH)
+  return data[COUNTIES_KEY]
+}
+
 // sites in one county, county is a 5 digit fips code like 36061
 export async function getSites(county) {
   const data = await getJson(`${SITES_PATH}?${COUNTY_ARG}=${county}`)
@@ -82,6 +94,15 @@ export async function getSites(county) {
 export async function getCandidateSites(county) {
   const data = await getJson(`${CANDIDATES_PATH}?${COUNTY_ARG}=${county}`)
   return data[SITES_KEY]
+}
+
+// every site of either kind in a county, to pick where a mobile unit starts: its
+// point by its name and address, since some share a name. the few that share the
+// address too are next to each other, so any of them will do
+export async function getPlaces(county) {
+  const sites = (await Promise.all([getCandidateSites(county), getSites(county)])).flat()
+  return new Map(sites.map(({ name, address, location }) => (
+    [[name, address].filter(Boolean).join(', '), location])).sort(([a], [b]) => a.localeCompare(b)))
 }
 
 // a county's areas, and if each has a vaccination site within the radius. query

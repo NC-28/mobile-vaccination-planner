@@ -1,9 +1,10 @@
+import { formatDate } from '../dates.js'
 import { formatCount, formatKm } from '../format.js'
 
 export const ROUTE_HINT =
   "Planned with the mobile units and opening hours as they are now. Distances are in a straight line from the last stop, or from the unit's base for the first one, without the trip home."
 export const NO_VISITS_MSG = 'No visits'
-export const NO_UNITS_MSG = 'No mobile unit can be sent out.'
+export const NO_UNITS_MSG = 'None of its mobile units can be sent out.'
 
 // the chosen sites that no mobile unit visits, which the coverage counts too.
 // another site may reach some of the same people, so their number is a limit
@@ -37,7 +38,7 @@ function RouteView({ routes }) {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Day</th>
+                  <th>Date</th>
                   <th>Hours</th>
                   <th>Site</th>
                   <th>Doses</th>
@@ -47,7 +48,7 @@ function RouteView({ routes }) {
               <tbody>
                 {visits.map((visit) => (
                   <tr key={visit.site_id}>
-                    <td>{`Week ${visit.week}, ${visit.day}`}</td>
+                    <td>{formatDate(visit.date)}</td>
                     <td>{`${visit.start}–${visit.end}`}</td>
                     <td>{visit.name}</td>
                     <td>{formatCount(visit.doses)}</td>

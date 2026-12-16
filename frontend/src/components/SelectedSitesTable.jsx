@@ -1,7 +1,7 @@
 import { formatCount } from '../format.js'
 
 export const NO_SITES_MSG =
-  'No site was chosen: either a limit is 0, or no clinic would give more people access.'
+  "No site was chosen: either no mobile unit works on those days, there are no doses, or no clinic would give more people access."
 export const LEAVE_OUT_HEADER = 'Leave out'
 
 // table of the sites the optimizer picked, with a box to leave each one out

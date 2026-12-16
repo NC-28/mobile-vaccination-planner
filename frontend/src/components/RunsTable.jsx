@@ -1,4 +1,4 @@
-import { formatCount, formatPercent } from '../format.js'
+import { formatCount, formatPercent, formatSetting } from '../format.js'
 
 export const LEFT_OUT_HEADER = 'Sites left out'
 
@@ -35,7 +35,9 @@ function RunsTable({ runs, fields, shown, disabled, onShow }) {
                 {run.name}
               </button>
             </td>
-            {fields.map(({ fld_nm: name }) => <td key={name}>{formatCount(run.settings[name])}</td>)}
+            {fields.map((field) => (
+              <td key={field.fld_nm}>{formatSetting(field, run.settings[field.fld_nm])}</td>
+            ))}
             <td>{run.settings.unavailable_site_ids.length}</td>
             <td>{formatCoverage(run.metrics)}</td>
             <td>{formatCount(run.metrics.additional_population)}</td>

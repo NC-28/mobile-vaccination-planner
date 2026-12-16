@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getResults, simulate } from '../api/client.js'
+import { getResults, getUnits, simulate } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
 import RunsTable from '../components/RunsTable.jsx'
@@ -15,13 +15,15 @@ export const RESULTS_NAME = 'Campaign results'
 export const MAP_LINK = 'Show on the map'
 export const SCENARIO_NAME = 'Scenario'
 
-// the settings a simulation can change, SIM_KEYS in access/optimizer.py. the
-// sites to leave out are the other one
-const CAN_CHANGE = ['available_doses', 'mobile_units', 'max_sites', 'radius_km']
+// the settings a simulation can change, CAN_CHANGE in deployments/optimize.py.
+// the sites to leave out are the other one
+const CAN_CHANGE = ['available_doses', 'unit_ids', 'first_day', 'last_day', 'radius_km']
 
 // what the optimizer picked for one campaign, and what-if scenarios of it
 function CampaignResults({ id, form }) {
   const loaded = useLoad(getResults, id)
+  // only the form needs them, so the results show without them too
+  const units = useLoad(getUnits)
   const [added, setAdded] = useState([])
   const [shownId, setShownId] = useState(null)
   const [waiting, setWaiting] = useState(false)
@@ -87,6 +89,7 @@ function CampaignResults({ id, form }) {
         settings={shown?.settings ?? { ...campaign, unavailable_site_ids: [] }}
         fields={fields}
         sites={sites}
+        units={units}
         onSimulate={runScenario}
       />
     </section>

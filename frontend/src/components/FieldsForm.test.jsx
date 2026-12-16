@@ -1,20 +1,25 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { FORM_KEY } from '../api/client.js'
+import { FORM_KEY, UNITS_KEY } from '../api/client.js'
 import formAnswer from '../testdata/form.json'
-import { HOURS, POINT, WEEK, YES_NO } from '../form.js'
+import unitsAnswer from '../testdata/units.json'
+import { CENTER, CUSTOM, HOURS, PLACE, POINT, START, WEEK, YES_NO } from '../form.js'
+import { withUnits } from '../units.js'
 import FieldsForm, {
-  CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, NO_DAY_MSG, TO,
+  CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, NOT_LISTED_MSG, NOT_LOADED_MSG, NO_DAY_MSG, PLACE_LABEL,
+  TO, WAY,
 } from './FieldsForm.jsx'
 
-const FIELDS = formAnswer[FORM_KEY]
+const UNITS = unitsAnswer[UNITS_KEY]
+const FIELDS = withUnits(formAnswer[FORM_KEY], UNITS)
+const UNIT_LABELS = FIELDS.find((field) => field.multiple).choices
 const SUBMIT = 'Send'
 const REASON = 'radius_km must be a number above 0, up to 20037.'
 // a value for each of the form's fields
 const TYPED = {
-  name: 'Flu clinics', county_fips: '36107', available_doses: 1000, mobile_units: 3,
-  max_sites: 5, radius_km: 2.5, objective: 'max_coverage',
+  name: 'Flu clinics', county_fips: '36107', available_doses: 1000, unit_ids: [UNITS[0].id, UNITS[2].id],
+  first_day: '2027-01-11', last_day: '2027-01-12', radius_km: 2.5, objective: 'max_coverage',
 }
 
 // the box of the field with this name
@@ -22,9 +27,29 @@ function box(name) {
   return screen.getByLabelText(FIELDS.find((field) => field.fld_nm === name).question)
 }
 
+// the ids of the ticked mobile units
+function ticked() {
+  return Object.keys(UNIT_LABELS).filter((id) => screen.getByLabelText(UNIT_LABELS[id]).checked)
+}
+
+// what a field shows
+function shown(name) {
+  return name === 'unit_ids' ? ticked() : box(name).value
+}
+
+async function tick(user, ids) {
+  for (const [id, label] of Object.entries(UNIT_LABELS)) {
+    if (ticked().includes(id) !== ids.includes(id)) {
+      await user.click(screen.getByLabelText(label))
+    }
+  }
+}
+
 async function fill(user, values) {
   for (const [name, value] of Object.entries(values)) {
-    if (box(name).tagName === 'SELECT') {
+    if (name === 'unit_ids') {
+      await tick(user, value)
+    } else if (box(name).tagName === 'SELECT') {
       await user.selectOptions(box(name), value)
     } else {
       await user.clear(box(name))
@@ -48,15 +73,17 @@ function renderForm(props) {
 test('has a box for every field, with its default or first choice', () => {
   renderForm()
   for (const field of FIELDS) {
-    const first = Object.keys(field.choices ?? { '': '' })[0]
-    expect(box(field.fld_nm).value).toBe(String(field.default ?? first))
+    const first = field.multiple ? [] : String(field.default ?? Object.keys(field.choices ?? { '': '' })[0])
+    expect(shown(field.fld_nm)).toEqual(first)
   }
+  // with a calendar to pick from
+  expect(box('first_day').type).toBe('date')
 })
 
 test('starts with the given values', () => {
   renderForm({ values: TYPED })
   for (const [name, value] of Object.entries(TYPED)) {
-    expect(box(name).value).toBe(String(value))
+    expect(shown(name)).toEqual(Array.isArray(value) ? value : String(value))
   }
 })
 
@@ -82,6 +109,8 @@ test('passes what was typed, with numbers as numbers', async () => {
 test.each([
   ['name', ''],
   ['radius_km', ''],
+  ['first_day', ''],
+  ['last_day', ''],
   ...FIELDS.filter((field) => field.typecast === 'int').flatMap(({ fld_nm: name }) => [
     [name, ''], [name, '2.5'], [name, '-1'],
   ]),
@@ -94,10 +123,9 @@ test.each([
 
 test('0 is allowed', async () => {
   const { onSubmit, user } = renderForm()
-  const zeros = { available_doses: 0, mobile_units: 0, max_sites: 0 }
-  await fill(user, { ...TYPED, ...zeros })
+  await fill(user, { ...TYPED, available_doses: 0 })
   await submit(user)
-  expect(onSubmit.mock.calls[0][0]).toEqual({ ...TYPED, ...zeros })
+  expect(onSubmit.mock.calls[0][0]).toEqual({ ...TYPED, available_doses: 0 })
 })
 
 test('starts again after sending', async () => {
@@ -115,7 +143,7 @@ test('shows why it was refused, and keeps what was typed', async () => {
   await submit(user)
   expect(screen.getByText(REASON)).toBeTruthy()
   for (const [name, value] of Object.entries(TYPED)) {
-    expect(box(name).value).toBe(String(value))
+    expect(shown(name)).toEqual(Array.isArray(value) ? value : String(value))
   }
   // the reason goes away once it works
   await submit(user)
@@ -149,6 +177,19 @@ test('has a cancel button only if it can be cancelled', async () => {
 test('has no cancel button otherwise', () => {
   renderForm()
   expect(screen.queryByRole('button', { name: CANCEL_BUTTON })).toBeNull()
+})
+
+test('the ticked ones are sent in the order of the list, so ticking again changes nothing', async () => {
+  const { onSubmit, user } = renderForm({ values: TYPED })
+  const first = screen.getByLabelText(UNIT_LABELS[UNITS[0].id])
+  await user.click(first)
+  expect(first.checked).toBe(false)
+  await user.click(first)
+  await submit(user)
+  expect(onSubmit).toHaveBeenLastCalledWith(TYPED, {})
+  await user.click(screen.getByLabelText(UNIT_LABELS[UNITS[1].id]))
+  await submit(user)
+  expect(onSubmit.mock.lastCall[1]).toEqual({ unit_ids: UNITS.map(({ id }) => id) })
 })
 
 // the fields that only the forms here have
@@ -212,6 +253,78 @@ test('optional fields can be blank', async () => {
   await submit(user)
   expect(onSubmit.mock.calls[0][0]).toEqual({
     address: '', active: true, location: { type: 'Point', coordinates: [-75, 42] }, availability: null })
+})
+
+// where a mobile unit starts, with two of the county's places
+const BASE = {
+  fld_nm: 'base_location', question: 'Base', input_type: START,
+  center: { type: 'Point', coordinates: [-75.936264, 42.120758] },
+  places: new Map([
+    ['Binghamton City Hall, 38 Hawley Street', { type: 'Point', coordinates: [-75.912, 42.096] }],
+    ['Whitney Point Library', { type: 'Point', coordinates: [-75.97, 42.329] }],
+  ]),
+}
+const [CITY_HALL] = BASE.places.keys()
+
+const pickWay = (user, way) => user.selectOptions(screen.getByLabelText(WAY), way)
+
+test('a unit starts from the center of the county, unless another place is picked', async () => {
+  const { onSubmit, user } = renderForm({ fields: [BASE] })
+  expect(screen.getByLabelText(WAY).value).toBe(CENTER)
+  expect(screen.queryByLabelText(LATITUDE)).toBeNull()
+  await submit(user)
+  expect(onSubmit.mock.lastCall[0]).toEqual({ base_location: BASE.center })
+  await pickWay(user, PLACE)
+  await user.type(screen.getByLabelText(PLACE_LABEL), CITY_HALL)
+  await submit(user)
+  expect(onSubmit.mock.lastCall[0]).toEqual({ base_location: BASE.places.get(CITY_HALL) })
+  await pickWay(user, CUSTOM)
+  typeIn(LATITUDE, 42.5)
+  typeIn(LONGITUDE, -75.5)
+  await submit(user)
+  expect(onSubmit.mock.lastCall[0]).toEqual({ base_location: { type: 'Point', coordinates: [-75.5, 42.5] } })
+})
+
+test('suggests the places, and only takes one of them', async () => {
+  const { onSubmit, user } = renderForm({ fields: [BASE] })
+  await pickWay(user, PLACE)
+  const place = screen.getByLabelText(PLACE_LABEL)
+  const list = document.getElementById(place.getAttribute('list'))
+  expect([...list.children].map(({ value }) => value)).toEqual([...BASE.places.keys()])
+  for (const text of ['', 'Binghamton City Hall']) {
+    typeIn(PLACE_LABEL, text)
+    await submit(user)
+    expect(place.validationMessage).toBe(NOT_LISTED_MSG)
+  }
+  expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test('a given start stays where it is until another is picked', async () => {
+  const values = { base_location: { type: 'Point', coordinates: [-75.5, 42.5] } }
+  const { onSubmit, user } = renderForm({ fields: [BASE], values })
+  expect(screen.getByLabelText(WAY).value).toBe(CUSTOM)
+  expect(screen.getByLabelText(LATITUDE).value).toBe('42.5')
+  await submit(user)
+  expect(onSubmit).toHaveBeenLastCalledWith(values, {})
+  await pickWay(user, CENTER)
+  await submit(user)
+  expect(onSubmit.mock.lastCall[1]).toEqual({ base_location: BASE.center })
+})
+
+test('custom works even without the center and the places', async () => {
+  const { onSubmit, user } = renderForm({ fields: [{ ...BASE, center: undefined, places: null }] })
+  await submit(user)
+  expect(screen.getByLabelText(WAY).validationMessage).toBe(NOT_LOADED_MSG)
+  await pickWay(user, PLACE)
+  await user.type(screen.getByLabelText(PLACE_LABEL), CITY_HALL)
+  await submit(user)
+  expect(screen.getByLabelText(PLACE_LABEL).validationMessage).toBe(NOT_LOADED_MSG)
+  expect(onSubmit).not.toHaveBeenCalled()
+  await pickWay(user, CUSTOM)
+  typeIn(LATITUDE, 42)
+  typeIn(LONGITUDE, -75)
+  await submit(user)
+  expect(onSubmit).toHaveBeenCalledTimes(1)
 })
 
 test.each([

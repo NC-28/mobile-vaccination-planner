@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getRoute } from '../api/client.js'
 import { formatCount, formatPercent } from '../format.js'
+import { UNITS_ERROR, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
 import LoadError from './LoadError.jsx'
@@ -67,8 +68,9 @@ function loadRoute(id) {
 
 // what the optimizer picked in one run and who goes there, if there is one, and
 // a form to run it again with other settings, starting from this run's. sites are the county's
-// candidate sites. give it the run's id as key, so each run starts fresh
-function RunDetails({ run, settings, fields, sites, onSimulate }) {
+// candidate sites, and units what useLoad(getUnits) gives. give it the run's id as
+// key, so each run starts fresh
+function RunDetails({ run, settings, fields, sites, units, onSimulate }) {
   const route = useLoad(loadRoute, run?.id)
   const exists = (id) => sites.some((site) => site.id === id)
   // the backend refuses to leave out a site that's gone
@@ -119,12 +121,15 @@ function RunDetails({ run, settings, fields, sites, onSimulate }) {
         </fieldset>
       )}
       {alreadyOut.length < settings.unavailable_site_ids.length && <p>{GONE_MSG}</p>}
-      <FieldsForm
-        fields={fields}
-        values={settings}
-        submitLabel={SIMULATE_BUTTON}
-        onSubmit={(values) => onSimulate({ ...values, unavailable_site_ids: leftOut })}
-      />
+      {units.error && <LoadError what={UNITS_ERROR} loaded={units} />}
+      {units.data && (
+        <FieldsForm
+          fields={withUnits(fields, units.data, settings.unit_ids)}
+          values={settings}
+          submitLabel={SIMULATE_BUTTON}
+          onSubmit={(values) => onSimulate({ ...values, unavailable_site_ids: leftOut })}
+        />
+      )}
     </>
   )
 }
