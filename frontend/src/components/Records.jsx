@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAccount } from '../account.js'
 import { addRecord, deleteRecord, updateRecord } from '../api/client.js'
 import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
@@ -9,12 +10,14 @@ export const SAVE_BUTTON = 'Save changes'
 export const EDIT_BUTTON = 'Edit'
 export const DELETE_BUTTON = 'Delete'
 
-// a list to add to, edit and delete from, like sites or mobile units.
+// a list to add to, edit and delete from, like sites or mobile units. a person can
+// only change their own, and a visitor nothing.
 // load(arg) gives the records, path is where to send changes, fields are for
 // the form, fixed are fields a new one has that aren't in the form, and columns
 // are for the table: [header, function that gives what to show]. onWaiting says
 // if a change is being sent, so the page can keep this open until it's answered
 function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) {
+  const account = useAccount()
   const records = useLoad(load, arg)
   // the record in the form, as it was when edit was pressed
   const [editing, setEditing] = useState(null)
@@ -58,15 +61,17 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
 
   return (
     <>
-      {/* only hidden during an edit, so it keeps what was typed */}
-      <div hidden={editing !== null}>
-        <FieldsForm
-          fields={fields}
-          submitLabel={texts.add}
-          disabled={waiting}
-          onSubmit={(values) => change(() => addRecord(path, { ...fixed, ...values }))}
-        />
-      </div>
+      {account && (
+        // only hidden during an edit, so it keeps what was typed
+        <div hidden={editing !== null}>
+          <FieldsForm
+            fields={fields}
+            submitLabel={texts.add}
+            disabled={waiting}
+            onSubmit={(values) => change(() => addRecord(path, { ...fixed, ...values }))}
+          />
+        </div>
+      )}
       {editing && (
         <>
           <h3>{`${EDIT_BUTTON} ${editing.name}`}</h3>
@@ -96,12 +101,16 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
               <tr key={record.id}>
                 {columns.map(([header, show]) => <td key={header}>{show(record)}</td>)}
                 <td className="buttons">
-                  <button type="button" disabled={disabled} onClick={() => setEditing(record)}>
-                    {EDIT_BUTTON}
-                  </button>
-                  <button type="button" disabled={disabled} onClick={() => remove(record)}>
-                    {DELETE_BUTTON}
-                  </button>
+                  {account && record.owner === account.username && (
+                    <>
+                      <button type="button" disabled={disabled} onClick={() => setEditing(record)}>
+                        {EDIT_BUTTON}
+                      </button>
+                      <button type="button" disabled={disabled} onClick={() => remove(record)}>
+                        {DELETE_BUTTON}
+                      </button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { setAccount } from '../account.js'
 import { API_URL, CANDIDATES_PATH, COUNTY_ARG, SITES_KEY, SITES_PATH } from '../api/client.js'
 import { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, TO } from '../components/FieldsForm.jsx'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
@@ -8,8 +9,11 @@ import { DELETE_BUTTON, EDIT_BUTTON, LOADING_MSG, SAVE_BUTTON } from '../compone
 import { ANY_TIME } from '../format.js'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
+import login from '../testdata/login.json'
+import ownCandidate from '../testdata/ownCandidateSite.json'
+import ownSite from '../testdata/ownVaccinationSite.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
-import SitesPage, { CLOSED, KINDS, OPEN, SITE_TYPES } from './SitesPage.jsx'
+import SitesPage, { ADDED_BY, CLOSED, KINDS, OPEN, SITE_TYPES, YOU } from './SitesPage.jsx'
 
 const COUNTY = '36007'
 const OTHER_COUNTY = '36107'
@@ -17,12 +21,16 @@ const PICKER = <input aria-label="County" />
 const REASON = 'location is over 100 km from the center of its county'
 const HOURS = { days: ['Mon', 'Wed'], start: '09:00', end: '17:00' }
 
-// the sites of each kind, one with something special
-const [firstSite, ...otherSites] = sitesAnswer[SITES_KEY]
-const [firstCandidate, ...otherCandidates] = candidatesAnswer[SITES_KEY]
+// the sites of each kind: my own, one of them with something special, and the
+// loaded ones
+const own = (site, id) => ({ ...site, id, name: `${site.name} ${id}`, address: `${id} Own Street` })
 const SITES = {
-  vaccination: [{ ...firstSite, name: 'A closed pharmacy', active: false }, ...otherSites],
-  candidate: [{ ...firstCandidate, name: 'A library with hours', availability: HOURS }, ...otherCandidates],
+  vaccination: [
+    { ...ownSite, name: 'A closed pharmacy', active: false }, own(ownSite, 'b'), own(ownSite, 'c'),
+    ...sitesAnswer[SITES_KEY]],
+  candidate: [
+    { ...ownCandidate, name: 'A library with hours', availability: HOURS }, own(ownCandidate, 'b'),
+    ...candidatesAnswer[SITES_KEY]],
 }
 // what a new site of each kind has in its form
 const NEW = {
@@ -100,6 +108,7 @@ function fillIn(site) {
 }
 
 beforeEach(() => {
+  setAccount(login)
   vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
@@ -120,8 +129,8 @@ test('lists the vaccination sites, with the ones that are closed', async () => {
   await open('vaccination')
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
-    SITES.vaccination.map(({ name, address, capacity, active }) => [
-      name, address, String(capacity), active ? OPEN : CLOSED]))
+    SITES.vaccination.map(({ name, address, capacity, active, owner }) => [
+      name, address, String(capacity), active ? OPEN : CLOSED, owner ? YOU : '']))
   expect(rows[0].textContent).toContain(CLOSED)
 })
 
@@ -129,8 +138,31 @@ test('lists the candidate sites, with their type and hours', async () => {
   await open('candidate')
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
-    SITES.candidate.map(({ name, address, site_type: type, capacity, availability }) => [
-      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed 09:00–17:00' : ANY_TIME]))
+    SITES.candidate.map(({ name, address, site_type: type, capacity, availability, owner }) => [
+      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed 09:00–17:00' : ANY_TIME,
+      owner ? YOU : '']))
+})
+
+test.each(BOTH)('only my own sites can be changed, the loaded ones have no buttons: %s', async (kind) => {
+  await open(kind)
+  const rows = screen.getAllByRole('row').slice(1)
+  expect(rows.map((row) => within(row).queryAllByRole('button').map((found) => found.textContent))).toEqual(
+    SITES[kind].map(({ owner }) => (owner ? [EDIT_BUTTON, DELETE_BUTTON] : [])))
+})
+
+test.each(BOTH)('a visitor sees the loaded sites, with nothing to change: %s', async (kind) => {
+  setAccount(null)
+  const loaded = { vaccination: sitesAnswer, candidate: candidatesAnswer }
+  fetchMock = fakeApi({
+    [list(SITES_PATH, COUNTY)]: sitesAnswer, [list(CANDIDATES_PATH, COUNTY)]: candidatesAnswer })
+  render(<SitesPage county={COUNTY} countyPicker={PICKER} />)
+  await userEvent.click(screen.getByRole('button', { name: KINDS[kind].title }))
+  await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(loaded[kind][SITES_KEY].length + 1))
+  // only the two kinds to pick from
+  expect(screen.getAllByRole('button').map((found) => found.textContent)).toEqual(
+    BOTH.map((name) => KINDS[name].title))
+  expect(screen.queryByLabelText('Name')).toBeNull()
+  expect(screen.queryByText(ADDED_BY)).toBeNull()
 })
 
 test.each(BOTH)('adds a site in the picked county: %s', async (kind) => {
@@ -141,7 +173,7 @@ test.each(BOTH)('adds a site in the picked county: %s', async (kind) => {
   await user.click(screen.getByRole('button', { name: texts.add }))
   // exactly the fields the backend takes
   expect(sent()).toEqual([[`POST ${path}`, { ...NEW[kind], county_fips: COUNTY, state_fips: '36' }]])
-  const { id: _, ...stored } = SITES[kind][0]
+  const { id: _, owner: __, ...stored } = SITES[kind][0]
   expect(Object.keys(sent()[0][1]).sort()).toEqual(Object.keys(stored).sort())
   // the two kinds, then this one again
   await waitFor(() => expect(listed()).toBe(kind === 'candidate' ? 3 : 2))

@@ -25,7 +25,7 @@ The project is still being built.
 | Routing: which mobile unit visits each site, and when | Working |
 | Mobile units: list, add, update and delete | Working |
 | Frontend | Working: campaigns with their results, what-if scenarios and routes, the map, both kinds of sites, and mobile units |
-| Accounts | Working in the API: everyone sees the map's data, and each account has its own campaigns, mobile units and sites |
+| Accounts | Working: anyone can sign up. Everyone sees the map's data, and each account has its own campaigns, mobile units and sites |
 
 ## How it works
 
@@ -98,7 +98,8 @@ The app uses local MongoDB unless you tell it otherwise. To use MongoDB Atlas,
 fill in `MONGO_URI` in `.env`, set `CLOUD_MONGO='1'`, and load the file as above
 before starting the API. On a server, `TURNSTILE_SECRET` has to be the secret key
 of your own [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
-widget. Without one, nobody can sign up.
+widget. Without one, nobody can sign up. Its site key goes in
+`frontend/.env.production`.
 
 To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
 It replaces the loaded sites there too. Never commit `.env`.

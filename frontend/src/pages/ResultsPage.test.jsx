@@ -31,7 +31,7 @@ import scenariosAnswer from '../testdata/scenarios.json'
 import unitsAnswer from '../testdata/units.json'
 import { CANNOT_GO, UNITS_ERROR, unitLabel } from '../units.js'
 import ResultsPage, {
-  ERROR_MSG, FORM_ERROR, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
+  ERROR_MSG, FORM_ERROR, KEPT_MSG, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
 } from './ResultsPage.jsx'
 
 const FIELDS = formAnswer[FORM_KEY]
@@ -281,6 +281,24 @@ test('old scenarios of another county are not compared', async () => {
   const elsewhere = { ...SCENARIOS[0], id: 'x', settings: { ...SCENARIOS[0].settings, county_fips: '36081' } }
   await open(campaign, deployment, [elsewhere, ...SCENARIOS])
   expect(comparison()).toEqual(EVERY_ROW)
+})
+
+test('one more than the backend keeps replaces the oldest', async () => {
+  // MAX_SCENARIOS in deployments/query.py
+  const kept = Array.from({ length: 20 }, (_, i) => ({
+    ...SCENARIOS[0], id: `s${i}`, settings: { ...SCENARIOS[0].settings, available_doses: 100 + i } }))
+  const added = { ...SCENARIOS[0], id: 'new', settings: { ...SCENARIOS[0].settings, available_doses: 999 } }
+  const doses = () => comparison().slice(1).map(([, cell]) => cell)
+  const user = await open(campaign, deployment, kept, {
+    [`POST ${CAMPAIGNS_PATH}/${campaign.id}/simulate`]: () => answer(201, added), [routeOf(added)]: allVisited })
+  expect(screen.getByText(KEPT_MSG)).toBeTruthy()
+  expect(doses()).toEqual(kept.map(({ settings }) => String(settings.available_doses)))
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  await waitFor(() => expect(doses()).toEqual(
+    [...kept.slice(1), added].map(({ settings }) => String(settings.available_doses))))
+  // named as they would be after a reload, and the new one is on screen
+  expect(comparison().at(-1)[0]).toBe(`${SCENARIO_NAME} 20`)
+  expect(screen.getByRole('heading', { level: 3, name: `${SCENARIO_NAME} 20` })).toBeTruthy()
 })
 
 test('stays on the run on screen until a simulation is answered', async () => {

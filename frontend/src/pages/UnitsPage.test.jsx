@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { setAccount } from '../account.js'
 import { API_URL, CANDIDATES_PATH, COUNTIES_KEY, COUNTY_ARG, SITES_KEY, SITES_PATH, UNITS_KEY } from '../api/client.js'
 import { FROM, LATITUDE, LONGITUDE, PLACE_LABEL, TO, WAY } from '../components/FieldsForm.jsx'
 import { CENTER, CUSTOM, PLACE } from '../form.js'
@@ -8,12 +9,13 @@ import { EDIT_BUTTON, SAVE_BUTTON } from '../components/Records.jsx'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import countiesAnswer from '../testdata/counties.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
+import login from '../testdata/login.json'
 import unitsAnswer from '../testdata/units.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import UnitsPage, { CENTERS_ERROR, NOT_READY, PLACES_ERROR, READY, TEXTS } from './UnitsPage.jsx'
 
 const UNITS = unitsAnswer[UNITS_KEY].map((unit, i) => ({ ...unit, active: i !== 1 }))
-const { id: _, ...NEW } = { ...UNITS[0], name: 'Van 4', dose_capacity: 750 }
+const { id: _, owner: __, ...NEW } = { ...UNITS[0], name: 'Van 4', dose_capacity: 750 }
 // UNITS_EP in server/mobile_unit_endpoints.py
 const UNITS_PATH = '/mobile-units'
 const LIST = `GET ${UNITS_PATH}`
@@ -72,6 +74,8 @@ function box(label) {
 function typeIn(label, value) {
   fireEvent.change(box(label), { target: { value } })
 }
+
+beforeEach(() => setAccount(login))
 
 afterEach(() => {
   vi.unstubAllGlobals()

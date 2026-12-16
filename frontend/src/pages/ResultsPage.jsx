@@ -14,6 +14,9 @@ export const NO_RESULTS_MSG =
 export const RESULTS_NAME = 'Campaign results'
 export const MAP_LINK = 'Show on the map'
 export const SCENARIO_NAME = 'Scenario'
+// MAX_SCENARIOS in deployments/query.py, the backend deletes the older ones
+const MAX_SCENARIOS = 20
+export const KEPT_MSG = `Only the newest ${MAX_SCENARIOS} scenarios of a campaign are kept.`
 
 // the settings a simulation can change, CAN_CHANGE in deployments/optimize.py.
 // the sites to leave out are the other one
@@ -42,7 +45,7 @@ function CampaignResults({ id, form }) {
   const fields = form.data.filter((field) => CAN_CHANGE.includes(field.fld_nm))
   const counties = form.data.find((field) => field.fld_nm === 'county_fips').choices
   // ones from before the campaign moved to another county can't be compared
-  const runs = [...scenarios, ...added]
+  const runs = [...scenarios, ...added].slice(-MAX_SCENARIOS)
     .filter(({ settings }) => settings.county_fips === campaign.county_fips)
     .map((scenario, i) => ({ ...scenario, name: `${SCENARIO_NAME} ${i + 1}` }))
   if (results) {
@@ -50,7 +53,7 @@ function CampaignResults({ id, form }) {
   }
   const shown = runs.find((run) => run.id === shownId) ?? (results ? runs[0] : null)
 
-  // each one is saved for good, so this only runs when the button is pressed
+  // each one is saved, so this only runs when the button is pressed
   async function runScenario(changes) {
     setWaiting(true)
     try {
@@ -73,14 +76,17 @@ function CampaignResults({ id, form }) {
         </p>
       )}
       {runs.length > (results ? 1 : 0) && (
-        // the form goes away with its run, so stay on it until the answer comes
-        <RunsTable
-          runs={runs}
-          fields={fields}
-          shown={shown}
-          disabled={waiting}
-          onShow={setShownId}
-        />
+        <>
+          {/* the form goes away with its run, so stay on it until the answer comes */}
+          <RunsTable
+            runs={runs}
+            fields={fields}
+            shown={shown}
+            disabled={waiting}
+            onShow={setShownId}
+          />
+          <p>{KEPT_MSG}</p>
+        </>
       )}
       {shown && <h3>{shown.name}</h3>}
       <RunDetails

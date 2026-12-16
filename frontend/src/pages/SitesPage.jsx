@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAccount } from '../account.js'
 import { CANDIDATES_PATH, SITES_PATH, getCandidateSites, getSites } from '../api/client.js'
 import Records from '../components/Records.jsx'
 import { HOURS, INT, NUMERIC, POINT, YES_NO } from '../form.js'
@@ -6,6 +7,8 @@ import { formatCount, formatHours } from '../format.js'
 
 export const OPEN = 'Open'
 export const CLOSED = 'Closed'
+export const ADDED_BY = 'Added by'
+export const YOU = 'You'
 
 // SITE_TYPES in candidate_sites/query.py
 export const SITE_TYPES = {
@@ -25,6 +28,9 @@ const CAPACITY = {
 const LOCATION = { fld_nm: 'location', question: 'Location', input_type: POINT }
 
 const FIRST_COLUMNS = [[NAME.question, (site) => site.name], [ADDRESS.question, (site) => site.address]]
+// only with an account. nobody sees a site that someone else added, and the loaded
+// ones have no owner
+const OWNER_COLUMN = [ADDED_BY, (site) => (site.owner ? YOU : '')]
 const CAPACITY_COLUMN = [CAPACITY.question, (site) => formatCount(site.capacity)]
 
 // the two kinds of sites, each with its form and table
@@ -75,6 +81,7 @@ const STATE_DIGITS = 2
 // the existing vaccination sites of a county, and the places that could host a
 // clinic
 function SitesPage({ county, countyPicker }) {
+  const account = useAccount()
   const [kind, setKind] = useState('vaccination')
   const [waiting, setWaiting] = useState(false)
   const { path, load, fields, columns, texts } = KINDS[kind]
@@ -101,7 +108,7 @@ function SitesPage({ county, countyPicker }) {
         path={path}
         fields={fields}
         fixed={{ county_fips: county, state_fips: county.slice(0, STATE_DIGITS) }}
-        columns={columns}
+        columns={account ? [...columns, OWNER_COLUMN] : columns}
         texts={texts}
         onWaiting={setWaiting}
       />
