@@ -108,7 +108,7 @@ Each package's `query.py` also has these lookups:
 | Query | Function | Used by |
 | --- | --- | --- |
 | Counties in a state | `counties.get_counties` | `GET /states/<code>/counties` |
-| Areas in a county | `areas.get_areas`, `areas.get_access_areas` | Data for access and optimization |
+| Areas in a county | `areas.get_areas`, `areas.get_access_areas` | `GET /areas`, data for access and optimization |
 | One area by GEOID | `areas.get_access_area` | `GET /areas/<id>/access`, `GET /areas/<id>/nearest-provider` |
 | Vaccination sites within reach of a county | `vaccination_sites.get_access_providers` | Data for access and optimization |
 | Vaccination sites within a radius of a point | `vaccination_sites.get_providers_within` | `GET /areas/<id>/access` |

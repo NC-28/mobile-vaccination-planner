@@ -14,7 +14,8 @@ import counties.query as cqry
 import data.db_connect as dbc
 import states.query as sqry
 import vaccination_sites.query as vsqry
-from access.baseline import area_access, nearest_provider, underserved_areas
+from access.baseline import (area_access, area_has_access, nearest_provider,
+                             underserved_areas)
 from access.coverage import candidate_coverage
 from access.validation import DEFAULT_RADIUS_KM
 from geo.distance import MAX_DISTANCE_KM
@@ -31,7 +32,9 @@ NO_STATE = 'No state has this code'
 COVERAGE = '/coverage'
 AREA_ID = 'area_id'
 AREA_ID_DOC = 'Census tract GEOID, e.g. 36007000100'
-AREA_EP = f'/areas/<{AREA_ID}>'
+AREAS_EP = '/areas'
+AREA_EP = f'{AREAS_EP}/<{AREA_ID}>'
+HAS_ACCESS = 'has_access'
 ACCESS = '/access'
 NEAREST_PROVIDER = '/nearest-provider'
 NO_AREA = 'No area has this id'
@@ -43,6 +46,10 @@ RADIUS_ARG = 'radius'
 RADIUS_DOC = f'Service radius in km, {DEFAULT_RADIUS_KM} by default'
 BAD_RADIUS = (f'{RADIUS_ARG} must be a number above 0, up to '
               f'{MAX_DISTANCE_KM:.0f}')
+COUNTY_AND_RADIUS_DOC = {
+    COUNTY_ARG: {'description': 'County FIPS code, e.g. 36007',
+                 'required': True},
+    RADIUS_ARG: RADIUS_DOC}
 
 ns = Namespace('areas', description='States, counties and access', path='/')
 
@@ -63,7 +70,7 @@ counties_model = ns.model('Counties', {
 # What the access package's reports hold
 area_access_model = ns.model('AreaAccess', {
     'area_id': fields.String,
-    'has_access': fields.Boolean(
+    HAS_ACCESS: fields.Boolean(
         description="Whether an active vaccination site is in range"),
     'providers_in_range': fields.List(
         fields.String, description="Vaccination site ids, nearest first"),
@@ -84,6 +91,14 @@ access_area_model = ns.model('AccessArea', {
 AREAS_RESP = 'Areas'
 underserved_model = ns.model('UnderservedAreas', {
     AREAS_RESP: fields.List(fields.Nested(access_area_model)),
+})
+
+area_with_access_model = ns.clone('AreaWithAccess', access_area_model, {
+    HAS_ACCESS: area_access_model[HAS_ACCESS],
+})
+
+areas_model = ns.model('Areas', {
+    AREAS_RESP: fields.List(fields.Nested(area_with_access_model)),
 })
 
 candidate_coverage_model = ns.model('CandidateCoverage', {
@@ -115,15 +130,29 @@ def get_area(area_id):
     return area
 
 
-def underserved_in(county_fips, radius_km):
+def county_and_radius():
+    """The county and the radius in the URL, or a 400 response."""
+    county_fips = request.args.get(COUNTY_ARG)
+    if not county_fips:
+        abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
+    return county_fips, radius_arg()
+
+
+def areas_and_providers(county_fips, radius_km):
     """
-    The county's areas with no active vaccination site in range, or a 404
-    response if it has no areas: an empty list would mean all have access.
+    The county's areas, and the vaccination sites that could be in range of
+    one, or a 404 response if it has no areas: an empty list of underserved
+    ones would mean all have access.
     """
     areas = aqry.get_access_areas(county_fips)
     if not areas:
         abort(HTTPStatus.NOT_FOUND, NO_AREAS)
-    providers = vsqry.get_access_providers(county_fips, radius_km)
+    return areas, vsqry.get_access_providers(county_fips, radius_km)
+
+
+def underserved_in(county_fips, radius_km):
+    """The county's areas with no active vaccination site in range."""
+    areas, providers = areas_and_providers(county_fips, radius_km)
     return underserved_areas(areas, providers, radius_km)
 
 
@@ -178,6 +207,26 @@ class CandidateCoverage(Resource):
         return candidate_coverage(site, areas, radius_km)
 
 
+@ns.route(AREAS_EP)
+class Areas(Resource):
+    """
+    The areas of a county.
+    """
+    @ns.doc(params=COUNTY_AND_RADIUS_DOC)
+    @ns.response(HTTPStatus.OK, 'The areas', areas_model)
+    @ns.response(HTTPStatus.BAD_REQUEST, f'{NO_COUNTY}, or {BAD_RADIUS}')
+    @ns.response(HTTPStatus.NOT_FOUND, NO_AREAS)
+    def get(self):
+        """
+        Returns every area of a county, and whether it has access.
+        """
+        county_fips, radius_km = county_and_radius()
+        areas, providers = areas_and_providers(county_fips, radius_km)
+        return {AREAS_RESP: [
+            {**area, HAS_ACCESS: area_has_access(area, providers, radius_km)}
+            for area in areas]}
+
+
 @ns.route(AREA_EP + ACCESS)
 @ns.doc(params={AREA_ID: AREA_ID_DOC})
 class AreaAccess(Resource):
@@ -223,10 +272,7 @@ class UnderservedAreas(Resource):
     """
     The areas of a county that have no access to vaccination.
     """
-    @ns.doc(params={
-        COUNTY_ARG: {'description': 'County FIPS code, e.g. 36007',
-                     'required': True},
-        RADIUS_ARG: RADIUS_DOC})
+    @ns.doc(params=COUNTY_AND_RADIUS_DOC)
     @ns.response(HTTPStatus.OK, 'The underserved areas', underserved_model)
     @ns.response(HTTPStatus.BAD_REQUEST, f'{NO_COUNTY}, or {BAD_RADIUS}')
     @ns.response(HTTPStatus.NOT_FOUND, NO_AREAS)
@@ -234,9 +280,6 @@ class UnderservedAreas(Resource):
         """
         Returns a county's underserved areas, biggest population first.
         """
-        county_fips = request.args.get(COUNTY_ARG)
-        if not county_fips:
-            abort(HTTPStatus.BAD_REQUEST, NO_COUNTY)
-        areas = underserved_in(county_fips, radius_arg())
+        areas = underserved_in(*county_and_radius())
         return {AREAS_RESP: sorted(
             areas, key=lambda area: (-area[aqry.POPULATION], area[aqry.ID]))}

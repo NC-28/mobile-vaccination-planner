@@ -106,6 +106,7 @@ It replaces the sites there too. Never commit `.env`.
 | `/candidate-sites` | GET, POST | List or add places that could host a clinic |
 | `/candidate-sites/<id>` | GET, PUT, DELETE | Get, update or delete one |
 | `/candidate-sites/<id>/coverage` | GET | The people without access that one would reach |
+| `/areas` | GET | A county's census tracts, and whether each has access |
 | `/areas/<id>/access` | GET | Whether a census tract has access, and to which sites |
 | `/areas/<id>/nearest-provider` | GET | The vaccination site nearest a tract |
 | `/access/underserved` | GET | A county's tracts without access, biggest population first |
@@ -126,8 +127,8 @@ It replaces the sites there too. Never commit `.env`.
 
 - **County:** add `?county=` and a county FIPS code to list one county's sites,
   for example `/candidate-sites?county=36007` for Broome County.
-  `/access/underserved` always needs one.
-- **Radius:** the access and coverage endpoints take `?radius=` in km. The
+  `/areas` and `/access/underserved` always need one.
+- **Radius:** `/areas` and the access and coverage endpoints take `?radius=` in km. The
   default is 5.
 - **Tracts:** a tract's id is its 11-digit GEOID, such as `36007000100`.
 - **Updates:** a `PUT` takes only the fields to change.

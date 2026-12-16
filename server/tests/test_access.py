@@ -258,6 +258,33 @@ def underserved(county, radius=None):
     return areas
 
 
+@pytest.mark.parametrize('radius', [1, None, 10])
+def test_areas_with_their_access(small_counties, radius):
+    """
+    Every area is listed once. MongoDB finds a site around those that have
+    access, and /access/underserved lists the others.
+    """
+    radius_km = radius or ep.DEFAULT_RADIUS_KM
+    outcomes = set()
+    for county, areas in small_counties.items():
+        listed = found(get(ep.AREAS_EP, radius, county),
+                       ep.areas_model)[ep.AREAS_RESP]
+        assert sorted(listed, key=itemgetter(areas_qry.ID)) == [
+            {areas_qry.ID: area[areas_qry.GEOID],
+             areas_qry.POPULATION: area[areas_qry.TARGET_POPULATION],
+             dbc.LOCATION: area[dbc.LOCATION],
+             ep.HAS_ACCESS: bool(sites_around(area, radius_km))}
+            for area in sorted(areas, key=itemgetter(areas_qry.GEOID))]
+        without = {area[areas_qry.ID] for area in listed
+                   if not area[ep.HAS_ACCESS]}
+        assert without == {area[areas_qry.ID]
+                           for area in underserved(county, radius)}
+        assert all(set(area) == set(ep.area_with_access_model)
+                   for area in listed)
+        outcomes.update(area[ep.HAS_ACCESS] for area in listed)
+    assert outcomes == {True, False}
+
+
 def expected_underserved(areas, radius_km):
     """The raw areas MongoDB finds no active site around, in id order."""
     return [{areas_qry.ID: area[areas_qry.GEOID],
@@ -293,14 +320,16 @@ def test_an_area_is_underserved_once_its_sites_close(small_counties,
             == expected_underserved(areas, ep.DEFAULT_RADIUS_KM))
 
 
+@pytest.mark.parametrize('path', [ep.AREAS_EP, ep.UNDERSERVED_EP])
 @pytest.mark.parametrize('county', [None, ''])
-def test_underserved_needs_a_county(county):
-    resp = get(ep.UNDERSERVED_EP, county=county)
+def test_a_county_is_required(path, county):
+    resp = get(path, county=county)
     assert resp.status_code == BAD_REQUEST
     assert resp.get_json() == {MESSAGE: ep.NO_COUNTY}
 
 
-def test_a_county_with_no_areas_loaded():
+@pytest.mark.parametrize('path', [ep.AREAS_EP, ep.UNDERSERVED_EP])
+def test_a_county_with_no_areas_loaded(path):
     """A real county in another state, and a code no county has."""
     with_areas = {area[areas_qry.COUNTY_FIPS]
                   for area in areas_load.read_areas()}
@@ -308,7 +337,7 @@ def test_a_county_with_no_areas_loaded():
                      for county in counties_load.read_counties()
                      if county[counties_qry.FIPS] not in with_areas)
     for county in (elsewhere, NOT_A_COUNTY):
-        resp = get(ep.UNDERSERVED_EP, county=county)
+        resp = get(path, county=county)
         assert resp.status_code == NOT_FOUND
         assert resp.get_json() == {MESSAGE: ep.NO_AREAS}
 
@@ -351,6 +380,7 @@ def test_coverage_of_an_unknown_candidate(site_id):
 def test_a_bad_radius(an_area_per_county, demo_candidates, radius):
     area = an_area_per_county[0]
     for resp in (get(area_path(area[areas_qry.GEOID], ep.ACCESS), radius),
+                 get(ep.AREAS_EP, radius, area[areas_qry.COUNTY_FIPS]),
                  get(ep.UNDERSERVED_EP, radius, area[areas_qry.COUNTY_FIPS]),
                  get(coverage_path(demo_candidates[0][csqry.ID]), radius)):
         assert resp.status_code == BAD_REQUEST

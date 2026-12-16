@@ -175,6 +175,7 @@ The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core o
 | PUT, DELETE | `/candidate-sites/<id>`, `/campaigns/<id>` | Update or remove |
 | GET | `/campaigns` | List campaigns |
 | GET | `/candidate-sites/<id>/coverage` | The underserved population a candidate site would reach |
+| GET | `/areas?county=&radius=` | Every area in a county, and whether it has access, for the map |
 | GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
 | GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
 | POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions`. These, `PUT` and `DELETE` take the campaign's `version` |
