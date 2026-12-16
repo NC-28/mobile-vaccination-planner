@@ -11,8 +11,9 @@ import data.db_connect as dbc
 import vaccination_sites.query as vsqry
 from data.checks import DAYS, END, MAX_TEXT, START, WEEK
 from geo.points import POINT
+from security.security import OWNER
 from server.shared import (COUNTY_ARG, NO_COUNTY, TOO_BIG, county_arg,
-                           json_object)
+                           current_account, json_object)
 
 SITES_EP = '/vaccination-sites'
 CANDIDATES_EP = '/candidate-sites'
@@ -58,6 +59,14 @@ SITE_FIELDS = {  # the ones both site types have
         required=True, min=0, description="Vaccine doses"),
 }
 
+# What the server adds to both
+ADDED_FIELDS = {
+    vsqry.ID: fields.String(description="Site id"),
+    OWNER: fields.String(
+        description="Username of whoever added it. The loaded sites have "
+                    "none"),
+}
+
 new_vaccination_site_model = ns.model('NewVaccinationSite', {
     **SITE_FIELDS,
     vsqry.ACTIVE: fields.Boolean(
@@ -65,8 +74,7 @@ new_vaccination_site_model = ns.model('NewVaccinationSite', {
 })
 
 vaccination_site_model = ns.clone(
-    'VaccinationSite', new_vaccination_site_model,
-    {vsqry.ID: fields.String(description="Site id")})
+    'VaccinationSite', new_vaccination_site_model, ADDED_FIELDS)
 
 new_candidate_site_model = ns.model('NewCandidateSite', {
     **SITE_FIELDS,
@@ -77,8 +85,7 @@ new_candidate_site_model = ns.model('NewCandidateSite', {
 })
 
 candidate_site_model = ns.clone(
-    'CandidateSite', new_candidate_site_model,
-    {csqry.ID: fields.String(description="Site id")})
+    'CandidateSite', new_candidate_site_model, ADDED_FIELDS)
 
 
 # The steps both site types share. qry is the site type's query module.
@@ -91,9 +98,10 @@ def get_site(qry, site_id):
 
 
 def add_site(qry):
+    owner = current_account()
     site = json_object()
     try:
-        site_id = qry.add_site(site)
+        site_id = qry.add_site(site, owner)
     except ValueError as err:
         abort(HTTPStatus.BAD_REQUEST, str(err))
     return get_site(qry, site_id), HTTPStatus.CREATED
@@ -123,9 +131,9 @@ class VaccinationSites(Resource):
     @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
-        Returns every vaccination site in a county.
+        Returns every loaded vaccination site in a county, and your own.
         """
-        return {SITES_RESP: vsqry.get_sites(county_arg())}
+        return {SITES_RESP: vsqry.get_sites(county_arg(), current_account())}
 
     @ns.expect(new_vaccination_site_model)
     @ns.response(HTTPStatus.CREATED, 'The new site', vaccination_site_model)
@@ -178,9 +186,9 @@ class CandidateSites(Resource):
     @ns.response(HTTPStatus.BAD_REQUEST, NO_COUNTY)
     def get(self):
         """
-        Returns every candidate site in a county.
+        Returns every loaded candidate site in a county, and your own.
         """
-        return {SITES_RESP: csqry.get_sites(county_arg())}
+        return {SITES_RESP: csqry.get_sites(county_arg(), current_account())}
 
     @ns.expect(new_candidate_site_model)
     @ns.response(HTTPStatus.CREATED, 'The new site', candidate_site_model)

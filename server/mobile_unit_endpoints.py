@@ -8,7 +8,8 @@ from flask_restx import Namespace, Resource, abort, fields
 
 import mobile_units.query as muqry
 from data.checks import MAX_TEXT
-from server.shared import TOO_BIG, json_object
+from security.security import OWNER
+from server.shared import TOO_BIG, current_account, json_object
 from server.site_endpoints import hours_model, point_model
 
 UNITS_EP = '/mobile-units'
@@ -34,7 +35,8 @@ new_unit_model = ns.model('NewMobileUnit', {
 })
 
 unit_model = ns.clone('MobileUnit', new_unit_model, {
-    muqry.ID: fields.String(description="Mobile unit id")})
+    muqry.ID: fields.String(description="Mobile unit id"),
+    OWNER: fields.String(description="Username of whoever added it")})
 
 UNITS_RESP = 'Units'
 units_model = ns.model('MobileUnits', {
@@ -57,9 +59,9 @@ class MobileUnits(Resource):
     @ns.response(HTTPStatus.OK, 'The mobile units', units_model)
     def get(self):
         """
-        Returns every mobile unit, active or not.
+        Returns every mobile unit of yours, active or not.
         """
-        return {UNITS_RESP: muqry.get_units()}
+        return {UNITS_RESP: muqry.get_units(current_account())}
 
     @ns.expect(new_unit_model)
     @ns.response(HTTPStatus.CREATED, 'The new mobile unit', unit_model)
@@ -69,9 +71,10 @@ class MobileUnits(Resource):
         """
         Adds a mobile unit and returns it with its id.
         """
+        owner = current_account()
         unit = json_object()
         try:
-            unit_id = muqry.add_unit(unit)
+            unit_id = muqry.add_unit(unit, owner)
         except ValueError as err:
             abort(HTTPStatus.BAD_REQUEST, str(err))
         return get_unit(unit_id), HTTPStatus.CREATED

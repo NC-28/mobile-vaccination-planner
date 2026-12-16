@@ -27,6 +27,7 @@ import examples.form_filler as ff
 import mobile_units.query as muqry
 import server.campaign_endpoints as ep
 import server.shared as shared
+from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
@@ -405,6 +406,6 @@ def test_swagger_describes_a_campaign():
     shown = models[ep.campaign_model.name]
     assert set(shown['properties']) == {*cmqry.FIELDS, cmqry.ID, cmqry.STATUS,
                                         cmqry.DEPLOYMENT_ID, ep.ACTIONS,
-                                        ep.VERSION}
+                                        ep.VERSION, OWNER}
     action = spec['paths']['/campaigns/{campaign_id}/{action}']['parameters']
     assert list(ep.PUBLIC_ACTIONS) in [param.get('enum') for param in action]

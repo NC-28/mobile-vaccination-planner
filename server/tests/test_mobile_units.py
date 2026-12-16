@@ -23,6 +23,7 @@ import server.mobile_unit_endpoints as ep
 import server.shared as shared
 from data.checks import DAYS, END, START
 from geo.points import make_point
+from security.security import OWNER
 from server.endpoints import app
 from server.site_endpoints import hours_model, point_model
 
@@ -177,7 +178,7 @@ def test_swagger_describes_a_unit():
     assert set(given['properties']) == set(muqry.FIELDS)
     assert set(given['required']) == set(muqry.FIELDS)
     shown = models[ep.unit_model.name]
-    assert set(shown['properties']) == {*muqry.FIELDS, muqry.ID}
+    assert set(shown['properties']) == {*muqry.FIELDS, muqry.ID, OWNER}
     for field, model in ((muqry.OPERATING_WINDOW, hours_model),
                          (muqry.BASE_LOCATION, point_model)):
         assert model.name in str(given['properties'][field])

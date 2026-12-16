@@ -15,7 +15,8 @@ import examples.form_filler as ff
 from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, OPTIMIZE, REOPEN,
                                  STATE_TABLE, ConflictError)
 from data.checks import MAX_TEXT
-from server.shared import TOO_BIG, json_object
+from security.security import OWNER
+from server.shared import TOO_BIG, current_account, json_object
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
@@ -63,6 +64,7 @@ new_campaign_model = ns.model('NewCampaign', {
 
 campaign_model = ns.clone('Campaign', new_campaign_model, {
     cmqry.ID: fields.String(description="Campaign id"),
+    OWNER: fields.String(description="Username of whoever added it"),
     cmqry.STATUS: fields.String(
         enum=list(STATE_TABLE), description="Set by the server"),
     cmqry.DEPLOYMENT_ID: fields.String(
@@ -169,10 +171,10 @@ class Campaigns(Resource):
     @ns.response(HTTPStatus.OK, 'The campaigns', campaigns_model)
     def get(self):
         """
-        Returns every campaign.
+        Returns every campaign of yours.
         """
-        return {CAMPAIGNS_RESP: [as_shown(campaign)
-                                 for campaign in cmqry.get_campaigns()]}
+        campaigns = cmqry.get_campaigns(current_account())
+        return {CAMPAIGNS_RESP: [as_shown(campaign) for campaign in campaigns]}
 
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.CREATED, 'The new campaign', campaign_model)
@@ -182,7 +184,8 @@ class Campaigns(Resource):
         """
         Creates a campaign, as a draft, and returns it with its id.
         """
-        campaign_id = try_change(cmqry.add_campaign, json_object())
+        owner = current_account()
+        campaign_id = try_change(cmqry.add_campaign, json_object(), owner)
         return as_shown(get_campaign(campaign_id)), HTTPStatus.CREATED
 
 
