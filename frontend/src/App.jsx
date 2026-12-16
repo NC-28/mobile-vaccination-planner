@@ -38,7 +38,7 @@ function App() {
           <Route path="/sites" element={<SitesPage county={county} countyPicker={countyPicker} />} />
           <Route path="/map" element={<MapPage form={form} county={county} countyPicker={countyPicker} />} />
           <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
-          <Route path="/units" element={<UnitsPage />} />
+          <Route path="/units" element={<UnitsPage county={county} countyPicker={countyPicker} />} />
           <Route path="*" element={<Navigate to="/campaigns" replace />} />
         </Routes>
       </main>
