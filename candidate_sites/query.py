@@ -1,6 +1,9 @@
 """
 Queries for the candidate_sites collection.
 
+A site that someone added has them as its owner, and only counts for them.
+The loaded ones have no owner, and count for everyone.
+
 Adding, updating or deleting a site clears the access cache, whose saved
 results depend on the candidate sites.
 """
@@ -11,6 +14,8 @@ import data.db_connect as dbc
 import vaccination_sites.query as sites_qry
 from data.checks import check_hours
 from geo.distance import distance_km
+from security.owners import add, seen_by
+from security.security import OWNER
 
 CANDIDATES_COLLECTION = 'candidate_sites'
 ID = 'id'
@@ -44,9 +49,14 @@ TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from every area '
            'in its county')
 
 
-def get_sites(county_fips=None, db=dbc.SE_DB):
-    """Return every site, or only the sites in one county."""
-    filt = {COUNTY_FIPS: county_fips} if county_fips else None
+def get_sites(county_fips=None, owner=None, db=dbc.SE_DB):
+    """
+    Return the loaded sites and the owner's, all of them or only those in one
+    county.
+    """
+    filt = seen_by(owner)
+    if county_fips:
+        filt[COUNTY_FIPS] = county_fips
     sites = dbc.read(CANDIDATES_COLLECTION, db=db, no_id=False, filt=filt)
     for site in sites:
         site[ID] = site.pop(dbc.MONGO_ID)
@@ -73,15 +83,17 @@ def get_hours(site_ids, db=dbc.SE_DB):
             if site.get(AVAILABILITY)}
 
 
-def add_site(site, db=dbc.SE_DB):
+def add_site(site, owner=None, db=dbc.SE_DB):
     """
-    Add a site, with every one of FIELDS and optionally AVAILABILITY, and
-    return its id. Raises ValueError, with the reason, if it's invalid.
+    Add a site, with every one of FIELDS and optionally AVAILABILITY, for its
+    owner, and return its id. Raises ValueError, with the reason, if it's
+    invalid or they have as many as an account can have.
     """
     _check(site, db)
-    site_id = dbc.create(CANDIDATES_COLLECTION, dict(site), db=db).inserted_id
+    site_id = add(CANDIDATES_COLLECTION, site, owner, sites_qry.MAX_OWN_SITES,
+                  db=db)
     cache.clear()
-    return str(site_id)
+    return site_id
 
 
 def update_site(site_id, changes, db=dbc.SE_DB):
@@ -93,6 +105,7 @@ def update_site(site_id, changes, db=dbc.SE_DB):
     if not site:
         return False
     del site[ID]
+    site.pop(OWNER, None)  # so that changes can't name one either
     _check({**site, **changes}, db)
     if changes:
         dbc.update(CANDIDATES_COLLECTION, dbc.id_filter(site_id), changes,
@@ -128,17 +141,12 @@ def _check(site, db):
         raise ValueError(f'{dbc.LOCATION} {TOO_FAR}')
 
 
-def get_access_candidates(county_fips, db=dbc.SE_DB):
+def get_access_candidates(county_fips, owner=None, db=dbc.SE_DB):
     """
-    Return the county's candidate sites as docs/access_contract.md
-    candidates, {id, capacity, location}, each with the name and address
-    that saved results keep.
+    Return the county's loaded candidate sites and the owner's, as
+    docs/access_contract.md candidates, {id, capacity, location}, each with
+    the name and address that saved results keep.
     """
-    sites = dbc.read(CANDIDATES_COLLECTION, db=db, no_id=False,
-                     filt={COUNTY_FIPS: county_fips})
-    return [{ID: site[dbc.MONGO_ID],
-             NAME: site[NAME],
-             ADDRESS: site[ADDRESS],
-             CAPACITY: site[CAPACITY],
-             dbc.LOCATION: site[dbc.LOCATION]}
-            for site in sites]
+    return [{field: site[field]
+             for field in (ID, NAME, ADDRESS, CAPACITY, dbc.LOCATION)}
+            for site in get_sites(county_fips, owner, db=db)]

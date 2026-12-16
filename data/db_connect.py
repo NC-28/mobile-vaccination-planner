@@ -151,6 +151,14 @@ def read_one(collection, filt, db=SE_DB):
 
 
 @require_db
+def count(collection, filt, db=SE_DB):
+    """
+    Returns how many docs match a filter.
+    """
+    return client[db][collection].count_documents(filt)
+
+
+@require_db
 def delete(collection: str, filt: dict, db=SE_DB):
     """
     Find with a filter and return on the first doc found.
@@ -208,13 +216,16 @@ def read_distinct(collection, field, db=SE_DB) -> list:
     return client[db][collection].distinct(field)
 
 
-def read_within(collection, point, radius_km, db=SE_DB, no_id=True) -> list:
+def read_within(collection, point, radius_km, db=SE_DB, no_id=True,
+                filt=None) -> list:
     """
-    Returns the docs whose location is within radius_km of point (a GeoJSON
-    point), nearest first. The collection needs create_geo_index().
+    Returns the docs matching filt whose location is within radius_km of
+    point (a GeoJSON point), nearest first. The collection needs
+    create_geo_index().
     """
     near = {NEAR: {GEOMETRY: point, MAX_DISTANCE: km_to_meters(radius_km)}}
-    return read(collection, db=db, no_id=no_id, filt={LOCATION: near})
+    return read(collection, db=db, no_id=no_id,
+                filt={**(filt or {}), LOCATION: near})
 
 
 @require_db

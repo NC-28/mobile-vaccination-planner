@@ -1,6 +1,9 @@
 """
 Queries for the vaccination_sites collection.
 
+A site that someone added has them as its owner, and only counts for them.
+The loaded ones have no owner, and count for everyone.
+
 Adding, updating or deleting a site clears the access cache, whose saved
 results depend on the sites.
 """
@@ -11,6 +14,8 @@ import data.db_connect as dbc
 from data.checks import check_fields
 from geo.distance import distance_km
 from geo.points import validate_point
+from security.owners import add, seen_by
+from security.security import OWNER
 
 SITES_COLLECTION = 'vaccination_sites'
 ID = 'id'
@@ -23,6 +28,7 @@ ACTIVE = 'active'
 FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS, dbc.LOCATION, CAPACITY,
           ACTIVE)
 TEXT_FIELDS = (NAME, ADDRESS, STATE_FIPS, COUNTY_FIPS)
+MAX_OWN_SITES = 100  # for each account, and as many candidate sites
 
 # Why a site is rejected
 BLANK = "can't be blank"
@@ -33,9 +39,14 @@ TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from the center '
            'of its county')
 
 
-def get_sites(county_fips=None, db=dbc.SE_DB):
-    """Return every site, or only the sites in one county."""
-    filt = {COUNTY_FIPS: county_fips} if county_fips else None
+def get_sites(county_fips=None, owner=None, db=dbc.SE_DB):
+    """
+    Return the loaded sites and the owner's, all of them or only those in one
+    county.
+    """
+    filt = seen_by(owner)
+    if county_fips:
+        filt[COUNTY_FIPS] = county_fips
     sites = dbc.read(SITES_COLLECTION, db=db, no_id=False, filt=filt)
     # the frontend needs an id for each site, so rename mongo's _id
     for site in sites:
@@ -51,15 +62,16 @@ def get_site(site_id, db=dbc.SE_DB):
     return site
 
 
-def add_site(site, db=dbc.SE_DB):
+def add_site(site, owner=None, db=dbc.SE_DB):
     """
-    Add a site, with every one of FIELDS, and return its id.
-    Raises ValueError, with the reason, if the site is invalid.
+    Add a site, with every one of FIELDS, for its owner, and return its id.
+    Raises ValueError, with the reason, if the site is invalid or they have
+    MAX_OWN_SITES already.
     """
     _check(site, db)
-    site_id = dbc.create(SITES_COLLECTION, dict(site), db=db).inserted_id
+    site_id = add(SITES_COLLECTION, site, owner, MAX_OWN_SITES, db=db)
     cache.clear()
-    return str(site_id)
+    return site_id
 
 
 def update_site(site_id, changes, db=dbc.SE_DB):
@@ -71,6 +83,7 @@ def update_site(site_id, changes, db=dbc.SE_DB):
     if not site:
         return False
     del site[ID]
+    site.pop(OWNER, None)  # so that changes can't name one either
     _check({**site, **changes}, db)
     if changes:
         dbc.update(SITES_COLLECTION, dbc.id_filter(site_id), changes, db=db)
@@ -119,12 +132,13 @@ def _check(site, db):
         raise ValueError(f'{dbc.LOCATION} {TOO_FAR}')
 
 
-def get_access_providers(county_fips, radius_km, db=dbc.SE_DB):
+def get_access_providers(county_fips, radius_km, owner=None, db=dbc.SE_DB):
     """
     Return, as docs/access_contract.md providers {id, active, location},
-    every site within radius_km of one of the county's areas. One radius
-    query around the county's center finds them, so a few farther sites
-    come back too; the access code checks each area's radius itself.
+    every loaded site and every one of the owner's within radius_km of one of
+    the county's areas. One radius query around the county's center finds
+    them, so a few farther sites come back too; the access code checks each
+    area's radius itself.
     """
     areas = areas_qry.get_areas(county_fips, db=db)
     if not areas:
@@ -134,27 +148,28 @@ def get_access_providers(county_fips, radius_km, db=dbc.SE_DB):
     center = county[dbc.LOCATION]
     reach = radius_km + max(distance_km(center, area[dbc.LOCATION])
                             for area in areas)
-    return get_providers_within(center, reach, db=db)
+    return get_providers_within(center, reach, owner, db=db)
 
 
-def get_providers_within(location, radius_km, db=dbc.SE_DB):
+def get_providers_within(location, radius_km, owner=None, db=dbc.SE_DB):
     """
-    Return, as docs/access_contract.md providers, every site within
-    radius_km of location, nearest first. Inactive sites are included;
-    the access code skips them itself.
+    Return, as docs/access_contract.md providers, every loaded site and every
+    one of the owner's within radius_km of location, nearest first. Inactive
+    sites are included; the access code skips them itself.
     """
-    return [_provider(site)
-            for site in dbc.read_within(SITES_COLLECTION, location,
-                                        radius_km, db=db, no_id=False)]
+    return [_provider(site) for site in dbc.read_within(
+        SITES_COLLECTION, location, radius_km, db=db, no_id=False,
+        filt=seen_by(owner))]
 
 
-def get_nearest_provider(location, db=dbc.SE_DB):
+def get_nearest_provider(location, owner=None, db=dbc.SE_DB):
     """
-    Return the active site nearest location, at any distance, as a
-    docs/access_contract.md provider, or None if no site is active.
+    Return the nearest to location of the active loaded sites and the owner's,
+    at any distance, as a docs/access_contract.md provider, or None if none
+    is active.
     """
     site = dbc.read_nearest(SITES_COLLECTION, location, db=db, no_id=False,
-                            filt={ACTIVE: True})
+                            filt={ACTIVE: True, **seen_by(owner)})
     return _provider(site) if site else None
 
 

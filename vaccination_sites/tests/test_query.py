@@ -10,9 +10,11 @@ import data.db_connect as dbc
 import vaccination_sites.query as qry
 from data.checks import MAX_TEXT
 from geo.distance import distance_km
+from security.security import OWNER
 
 RADIUS_KM = 5  # the default service radius
 NOT_AN_ID = 'not an id'
+ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
 
 
 # every site comes back with a string id and no _id
@@ -149,6 +151,36 @@ def test_with_no_active_site_there_is_no_nearest_provider(loaded_sites):
     assert qry.get_nearest_provider(site[dbc.LOCATION], db=dbc.TEST_DB) is None
 
 
+def test_own_sites_only_give_their_owner_access(new_site, indexed_areas):
+    """
+    For everyone else, they aren't in range and aren't the nearest, though
+    they are right on the spot.
+    """
+    county = new_site[qry.COUNTY_FIPS]
+    # the spot farthest from any loaded site
+    spot = max((area[dbc.LOCATION] for area in areas_qry.get_areas(
+        county, db=dbc.TEST_DB)), key=lambda point: distance_km(
+            point, qry.get_nearest_provider(point, db=dbc.TEST_DB)
+            [dbc.LOCATION]))
+
+    def found(owner):
+        """The ids that each lookup gives."""
+        return [{site[qry.ID] for site in sites} for sites in (
+            [qry.get_nearest_provider(spot, owner, db=dbc.TEST_DB)],
+            qry.get_providers_within(spot, RADIUS_KM, owner, db=dbc.TEST_DB),
+            qry.get_access_providers(county, RADIUS_KM, owner,
+                                     db=dbc.TEST_DB))]
+    before = found(None)
+    own = {owner: qry.add_site({**new_site, dbc.LOCATION: spot}, owner,
+                               db=dbc.TEST_DB) for owner in (ME, SOMEONE_ELSE)}
+    for owner, site_id in own.items():
+        nearest, within, reachable = found(owner)
+        assert nearest == {site_id}
+        assert within == before[1] | {site_id}
+        assert reachable == before[2] | {site_id}
+    assert found(None) == found('nobody yet') == before
+
+
 def fill_cache():
     cache.put(cache.make_key([], [], RADIUS_KM), [])
 
@@ -173,6 +205,8 @@ def bad_changes(new_site):
                if distance_km(c[dbc.LOCATION], own[dbc.LOCATION])
                > counties_qry.MAX_KM_FROM_COUNTY)
     return [{qry.ID: NOT_AN_ID},
+            {OWNER: SOMEONE_ELSE},
+            {OWNER: None},
             {dbc.LOCATION: None},
             {qry.CAPACITY: -1},
             {qry.CAPACITY: True},
@@ -204,6 +238,45 @@ def test_the_longest_text(new_site, field):
     for site_id in (added, changed):
         assert qry.get_site(site_id, db=dbc.TEST_DB) == {
             **new_site, **longest, qry.ID: site_id}
+
+
+def test_own_sites(new_site):
+    """
+    Each has its owner, who sees it next to the loaded ones. Nobody else does.
+    """
+    county = new_site[qry.COUNTY_FIPS]
+    loaded = {place: qry.get_sites(place, db=dbc.TEST_DB)
+              for place in (None, county)}
+    mine, theirs = ({**new_site, OWNER: owner, qry.ID: qry.add_site(
+        new_site, owner, db=dbc.TEST_DB)} for owner in (ME, SOMEONE_ELSE))
+    for place, sites in loaded.items():
+        for owner, own in ((ME, [mine]), (SOMEONE_ELSE, [theirs]),
+                           ('nobody yet', []), (None, [])):
+            assert qry.get_sites(place, owner, db=dbc.TEST_DB) == sites + own
+
+
+def test_an_edit_keeps_the_owner(new_site):
+    """And can't change it, not even to the same one."""
+    site_id = qry.add_site(new_site, ME, db=dbc.TEST_DB)
+    changes = {qry.CAPACITY: new_site[qry.CAPACITY] + 1}
+    assert qry.update_site(site_id, changes, db=dbc.TEST_DB)
+    for owner in (ME, SOMEONE_ELSE, None):
+        with pytest.raises(ValueError):
+            qry.update_site(site_id, {OWNER: owner}, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {
+        **new_site, **changes, OWNER: ME, qry.ID: site_id}
+
+
+def test_how_many_sites_an_account_can_have(new_site):
+    ids = [qry.add_site(new_site, ME, db=dbc.TEST_DB)
+           for _ in range(qry.MAX_OWN_SITES)]
+    stored = qry.get_sites(owner=ME, db=dbc.TEST_DB)
+    with pytest.raises(ValueError, match=str(qry.MAX_OWN_SITES)):
+        qry.add_site(new_site, ME, db=dbc.TEST_DB)
+    assert qry.get_sites(owner=ME, db=dbc.TEST_DB) == stored
+    assert qry.add_site(new_site, SOMEONE_ELSE, db=dbc.TEST_DB)
+    assert qry.delete_site(ids[0], db=dbc.TEST_DB)
+    assert qry.add_site(new_site, ME, db=dbc.TEST_DB)
 
 
 def test_update_site_changes_only_those_fields(new_site):

@@ -16,7 +16,9 @@ import mobile_units.query as qry
 from data.checks import DAYS, END, MAX_TEXT, START
 from geo.distance import distance_km
 from geo.points import make_point, to_lat_lon
+from security.security import OWNER
 
+ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
 NOT_AN_ID = 'not an id'
 BINGHAMTON, ALBANY = make_point(42.0965, -75.9121), make_point(42.65, -73.75)
 NEW = {
@@ -53,6 +55,8 @@ BAD_CHANGES = [
     *({qry.BASE_LOCATION: value} for value in (
         None, '38 Hawley Street', swapped(BINGHAMTON), make_point(0, 0))),
     {qry.ID: NOT_AN_ID},
+    {OWNER: SOMEONE_ELSE},
+    {OWNER: None},
     {'county_fips': '36007'},
 ]
 
@@ -88,6 +92,40 @@ def test_get_units():
     assert qry.get_units(db=dbc.TEST_DB) == []
     stored = [store(), store(**CHANGES)]
     assert qry.get_units(db=dbc.TEST_DB) == stored
+
+
+def test_the_units_of_each_person():
+    """Each has its owner, and the ones from before have none."""
+    before = store()
+    mine, theirs = (qry.add_unit(NEW, owner, db=dbc.TEST_DB)
+                    for owner in (ME, SOMEONE_ELSE))
+    for owner, unit in ((ME, {**NEW, OWNER: ME, qry.ID: mine}),
+                        (SOMEONE_ELSE, {**NEW, OWNER: SOMEONE_ELSE,
+                                        qry.ID: theirs}), (None, before)):
+        assert in_database()[unit[qry.ID]] == unit
+        assert qry.get_units(owner, db=dbc.TEST_DB) == [unit]
+
+
+def test_an_edit_keeps_the_owner():
+    """And can't change it, not even to the same one."""
+    unit = store(**{OWNER: ME})
+    assert qry.update_unit(unit[qry.ID], CHANGES, db=dbc.TEST_DB)
+    updated = {unit[qry.ID]: {**unit, **CHANGES}}
+    assert in_database() == updated
+    for owner in (ME, SOMEONE_ELSE, None):
+        with pytest.raises(ValueError):
+            qry.update_unit(unit[qry.ID], {OWNER: owner}, db=dbc.TEST_DB)
+    assert in_database() == updated
+
+
+def test_how_many_units_an_account_can_have():
+    for _ in range(qry.MAX_UNITS):
+        qry.add_unit(NEW, ME, db=dbc.TEST_DB)
+    stored = in_database()
+    with pytest.raises(ValueError, match=str(qry.MAX_UNITS)):
+        qry.add_unit(NEW, ME, db=dbc.TEST_DB)
+    assert in_database() == stored
+    assert qry.add_unit(NEW, SOMEONE_ELSE, db=dbc.TEST_DB)
 
 
 def test_the_base_can_be_anywhere_in_new_york():

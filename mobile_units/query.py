@@ -1,6 +1,7 @@
 """
 Queries for the mobile_units collection: the vehicles and teams that run
-clinics at the sites a campaign chooses.
+clinics at the sites a campaign chooses. Each has an owner, the person who
+added it.
 """
 import counties.query as counties_qry
 import data.db_connect as dbc
@@ -8,6 +9,8 @@ from access.validation import is_whole
 from data.checks import check_fields, check_hours
 from geo.distance import distance_km
 from geo.points import validate_point
+from security.owners import add, owned_by
+from security.security import OWNER
 
 UNITS_COLLECTION = 'mobile_units'
 ID = 'id'
@@ -18,6 +21,7 @@ OPERATING_WINDOW = 'operating_window'  # its working hours
 BASE_LOCATION = 'base_location'  # where its routes start
 FIELDS = (NAME, DOSE_CAPACITY, ACTIVE, OPERATING_WINDOW, BASE_LOCATION)
 TEXT_FIELDS = (NAME,)
+MAX_UNITS = 20  # for each account
 
 # Why a unit is rejected
 BLANK = "can't be blank"
@@ -27,9 +31,10 @@ TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from the center '
            'of every county')
 
 
-def get_units(db=dbc.SE_DB):
-    """Return every mobile unit."""
-    units = dbc.read(UNITS_COLLECTION, db=db, no_id=False)
+def get_units(owner=None, db=dbc.SE_DB):
+    """Return every mobile unit of one person, or those nobody owns."""
+    units = dbc.read(UNITS_COLLECTION, db=db, no_id=False,
+                     filt=owned_by(owner))
     for unit in units:
         unit[ID] = unit.pop(dbc.MONGO_ID)
     return units
@@ -43,13 +48,14 @@ def get_unit(unit_id, db=dbc.SE_DB):
     return unit
 
 
-def add_unit(unit, db=dbc.SE_DB):
+def add_unit(unit, owner=None, db=dbc.SE_DB):
     """
-    Add a unit, with every one of FIELDS, and return its id.
-    Raises ValueError, with the reason, if the unit is invalid.
+    Add a unit, with every one of FIELDS, for its owner, and return its id.
+    Raises ValueError, with the reason, if the unit is invalid or they have
+    MAX_UNITS already.
     """
     _check(unit, db)
-    return str(dbc.create(UNITS_COLLECTION, dict(unit), db=db).inserted_id)
+    return add(UNITS_COLLECTION, unit, owner, MAX_UNITS, db=db)
 
 
 def update_unit(unit_id, changes, db=dbc.SE_DB):
@@ -61,6 +67,7 @@ def update_unit(unit_id, changes, db=dbc.SE_DB):
     if not unit:
         return False
     del unit[ID]
+    unit.pop(OWNER, None)  # so that changes can't name one either
     _check({**unit, **changes}, db)
     if changes:
         dbc.update(UNITS_COLLECTION, dbc.id_filter(unit_id), changes, db=db)
