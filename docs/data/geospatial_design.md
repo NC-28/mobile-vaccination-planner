@@ -67,6 +67,9 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 Retail pharmacies stand in for existing vaccination sites. The Medicaid
 listing is updated weekly and gives each pharmacy's street address and location.
 
+A site that a person added through the app also has an `owner`, their username. The
+loaded ones have none. The same goes for both kinds of sites.
+
 Field meanings:
 
 - `location` (counties, areas): the center of population, where residents
@@ -144,6 +147,11 @@ MongoDB:
   `{id, capacity, location}`, with the `name` and `address` that saved results
   keep
 
+Both take the owner of the campaign, or whoever is looking at the map, and give
+the loaded sites and that person's own. The database leaves out everyone else's,
+so a stranger's site can't be the nearest one either. Without an owner, they give
+the loaded sites only.
+
 Analysis runs one county at a time. The access code compares every area with
 every provider, so a whole-state run would be slow.
 
@@ -158,8 +166,9 @@ needs a restart.
   content exactly as downloaded, renamed after what they hold (for example
   `census_counties.txt`). The package README records each file's original
   name, source URL and download date. Loaders do any matching and filtering.
-- `make load_data` drops these collections, loads every raw file, then builds
-  the 2dsphere indexes. Running it resets the database to the demo data.
+- `make load_data` replaces what it loaded before with every raw file, then
+  builds the 2dsphere indexes. For both kinds of sites, it deletes only those
+  without an `owner`, so the ones people added keep their ids.
 - To load the cloud database used by the Vercel deployment, set
   `MONGO_URI` and run `make load_data CLOUD_MONGO=1`. `CLOUD_MONGO` must be
   on the command line, because `common.mk` overrides it from the environment.

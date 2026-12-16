@@ -4,7 +4,8 @@ Load pharmacies into the vaccination_sites collection.
 
 raw_data/medicaid_pharmacies.csv holds the pharmacy rows of the NYS Medicaid
 Enrolled Provider Listing, with its content kept exactly as downloaded.
-Rows that can't be used are skipped and counted by reason.
+Rows that can't be used are skipped and counted by reason. The sites that
+people added stay as they are.
 
 Run from the repo root: python -m vaccination_sites.load
 """
@@ -21,6 +22,7 @@ from counties.load import read_counties
 from counties.query import MAX_KM_FROM_COUNTY
 from geo.distance import distance_km
 from geo.points import make_point
+from security.owners import owned_by
 from states.load import read_states
 
 MEDICAID_PHARMACIES = os.path.join(os.path.dirname(__file__), 'raw_data',
@@ -112,11 +114,12 @@ def _to_doc(row, counties, area_points):
 
 def load_sites(db=dbc.SE_DB):
     """
-    Replace the vaccination_sites collection with the usable pharmacies.
+    Replace the sites in the vaccination_sites collection that nobody owns
+    with the usable pharmacies.
     Returns how many were loaded and the skipped (reason, row) pairs.
     """
     sites, skipped = read_sites()
-    dbc.drop(qry.SITES_COLLECTION, db=db)
+    dbc.delete_many(qry.SITES_COLLECTION, owned_by(None), db=db)
     dbc.create_many(qry.SITES_COLLECTION, sites, db=db)
     dbc.create_geo_index(qry.SITES_COLLECTION, db=db)
     return len(sites), skipped

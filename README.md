@@ -68,9 +68,9 @@ bash local.sh       # start the API
 The API runs at http://127.0.0.1:8000, and that page has interactive
 documentation for every endpoint.
 
-`make load_data` replaces the states, counties, areas and sites already in the
-database, including any sites you added. It leaves campaigns, their results and
-mobile units alone.
+`make load_data` replaces the states, counties, areas and sites that it loaded
+before. It leaves alone what people with an account added: their own sites,
+campaigns, results and mobile units.
 
 To sign up on your computer, the API needs a key that checks whether you're a
 person. Copy `.env.example` to `.env`, which has a test key that always says yes,
@@ -101,7 +101,7 @@ of your own [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
 widget. Without one, nobody can sign up.
 
 To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
-It replaces the sites there too. Never commit `.env`.
+It replaces the loaded sites there too. Never commit `.env`.
 
 ## API
 
@@ -166,6 +166,17 @@ Both this and `/login`, which takes the other two, answer with a `token` that
 works for 7 days. A wrong username or password gets a 401. After 10 wrong
 passwords, the account takes no logins for 15 minutes (429). A forgotten password
 can't be reset.
+
+Send the token with a request to say who you are:
+
+```bash
+curl http://127.0.0.1:8000/mobile-units -H 'Authorization: Bearer <token>'
+```
+
+Then you're the `owner` of what you add. Your own sites are in your lists, and your
+campaigns use them along with the loaded ones. They use only your own mobile
+units. An account can have 100 sites of each kind, 20 mobile units and 20
+campaigns.
 
 ### Mobile units
 
@@ -236,7 +247,8 @@ curl -X POST http://127.0.0.1:8000/campaigns/<id>/simulate \
 This works whatever the campaign's status, and changes neither the campaign nor
 its results. Send any of `available_doses`, `unit_ids`, `first_day`, `last_day`,
 `radius_km` and `unavailable_site_ids`, a list of candidate sites to leave out.
-`/campaigns/<id>/scenarios` lists every scenario with the settings it used.
+`/campaigns/<id>/scenarios` lists the scenarios with the settings they used. Only
+the newest 20 are kept.
 
 ### Routes
 

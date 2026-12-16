@@ -21,6 +21,7 @@ import vaccination_sites.query as sites_qry
 from data.checks import check_fields
 from geo.distance import distance_km
 from geo.points import make_point
+from security.security import OWNER
 
 # Radii to search for a site's nearest tract, smallest first: the first one
 # that finds any tract finds the nearest.
@@ -165,3 +166,23 @@ def test_loading_again_replaces_the_sites(loaded_candidates, read_result):
     load.load_candidates(db=dbc.TEST_DB)
     loaded = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
     assert len(loaded) == len(read_result[0])
+
+
+def test_loading_again_keeps_peoples_own_sites(read_result):
+    """With their ids, also the ones that are just like a loaded one."""
+    load.load_candidates(db=dbc.TEST_DB)
+    ids = [dbc.create(
+        qry.CANDIDATES_COLLECTION, {**read_result[0][0], OWNER: owner},
+        db=dbc.TEST_DB).inserted_id for owner in ('nihaal', 'nihaa')]
+    before = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_candidates(db=dbc.TEST_DB)
+    after = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.drop(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
+
+    def own(sites):
+        return [site for site in sites if site.get(OWNER)]
+    assert own(after) == own(before)
+    assert [site[dbc.MONGO_ID] for site in own(after)] == list(map(str, ids))
+    assert len(after) == len(before)
+    assert (len({site[dbc.MONGO_ID] for site in (*before, *after)})
+            == 2 * len(read_result[0]) + len(ids))  # the others are new

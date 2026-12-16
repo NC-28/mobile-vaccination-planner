@@ -7,7 +7,7 @@ downloaded; README.md records where each one came from. A site's county is
 the one its source names. Where the source names none, or names a county
 with no area within MAX_KM_FROM_COUNTY of the building (a wrong label), it is
 the county of the nearest census tract. Buildings without a name are skipped
-and counted.
+and counted. The sites that people added stay as they are.
 
 Run from the repo root: python -m candidate_sites.load
 """
@@ -28,6 +28,7 @@ from counties.load import read_counties
 from geo.distance import distance_km, haversine_km
 from geo.points import make_point, to_lat_lon
 from counties.query import MAX_KM_FROM_COUNTY
+from security.owners import owned_by
 from states.load import read_states
 from vaccination_sites.load import county_key as listing_county_key
 
@@ -205,11 +206,12 @@ def _latitude(tract):
 
 def load_candidates(db=dbc.SE_DB):
     """
-    Replace the candidate_sites collection with the usable buildings.
+    Replace the sites in the candidate_sites collection that nobody owns with
+    the usable buildings.
     Returns how many were loaded and the skipped (reason, building) pairs.
     """
     sites, skipped = read_candidates()
-    dbc.drop(qry.CANDIDATES_COLLECTION, db=db)
+    dbc.delete_many(qry.CANDIDATES_COLLECTION, owned_by(None), db=db)
     dbc.create_many(qry.CANDIDATES_COLLECTION, sites, db=db)
     dbc.create_geo_index(qry.CANDIDATES_COLLECTION, db=db)
     return len(sites), skipped
