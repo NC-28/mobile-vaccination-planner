@@ -3,12 +3,24 @@ When a mobile unit visits each of its sites: one site a day, on the days it
 works, while the site is open. Hours are {days, start, end}, as checked by
 data/checks.py. docs/routing.md explains the rules.
 """
+from datetime import date, timedelta
+
 from access.optimizer import SITE_ID
 from data.checks import DAYS, END, START, WEEK
 
 # When a visit is. Campaigns have no start date, so weeks are counted from 1.
 VISIT_WEEK = 'week'
 VISIT_DAY = 'day'
+
+
+def working_days(window, first_day, last_day):
+    """
+    Return the dates on which a unit that works in this window can go out,
+    from first_day to last_day, both given as text like 2027-01-11.
+    """
+    first, last = date.fromisoformat(first_day), date.fromisoformat(last_day)
+    days = (first + timedelta(n) for n in range((last - first).days + 1))
+    return [day for day in days if WEEK[day.weekday()] in window[DAYS]]
 
 
 def shared_hours(window, hours):

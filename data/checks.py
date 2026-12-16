@@ -2,6 +2,7 @@
 Checks on a document's fields that the collections' writes share.
 """
 import re
+from datetime import date
 
 # Working hours: the days, and the time each of them starts and ends
 DAYS = 'days'
@@ -17,6 +18,7 @@ NOT_TEXT = 'must be text'
 NOT_HOURS = (f'must be like {{"{DAYS}": ["Mon", "Tue"], "{START}": "09:00", '
              f'"{END}": "17:00"}}, with at least one day, none of them twice, '
              'and the start before the end')
+NOT_A_DATE = 'must be a real date like 2027-01-11'
 
 
 def check_fields(doc, fields, text_fields, optional=()):
@@ -50,6 +52,21 @@ def check_hours(field, hours):
             and _is_time(hours[START]) and _is_time(hours[END])
             and hours[START] < hours[END]):
         raise ValueError(f'{field} {NOT_HOURS}: {hours!r}')
+
+
+def check_date(field, value):
+    """
+    Return the date that a document has in this field, as YYYY-MM-DD. Raise
+    ValueError, with the reason, if it isn't one.
+    """
+    try:
+        day = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        day = None
+    # it reads other formats too, such as 20270111
+    if not day or day.isoformat() != value:
+        raise ValueError(f'{field} {NOT_A_DATE}: {value!r}')
+    return day
 
 
 def _is_time(value):

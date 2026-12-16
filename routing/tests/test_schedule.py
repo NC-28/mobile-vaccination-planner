@@ -3,11 +3,12 @@ Tests for scheduling visits. The random ones compare the results with every
 day and hour worked out one by one.
 """
 import random
+from datetime import date, timedelta
 
 from access.optimizer import SITE_ID
 from data.checks import DAYS, END, START, WEEK
 from routing.schedule import (VISIT_DAY, VISIT_WEEK, schedule_visits,
-                              shared_hours)
+                              shared_hours, working_days)
 
 SITE_A = "site-a"
 SITE_B = "site-b"
@@ -32,6 +33,19 @@ def every_hour(hours):
 def visit(site_id, week, day, hours):
     return {SITE_ID: site_id, VISIT_WEEK: week, VISIT_DAY: day,
             START: hours[START], END: hours[END]}
+
+
+def test_working_days():
+    """Over weeks, the new year and a leap day, the last day included."""
+    rng = random.Random(3)
+    new_year = date(2028, 1, 1)
+    for _ in range(2000):
+        window = random_hours(rng)
+        first = new_year + timedelta(rng.randint(-400, 400))
+        length = rng.choice((1, 2, 7, 30, 367))
+        days = [first + timedelta(n) for n in range(length)]
+        assert working_days(window, str(first), str(days[-1])) == [
+            day for day in days if f'{day:%a}' in window[DAYS]]
 
 
 def test_shared_hours():

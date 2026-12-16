@@ -1,14 +1,14 @@
 """
-Tests for the working hours check in data/checks.py. The tests of the
-collections that use them cover the other checks.
+Tests for the checks on working hours and dates in data/checks.py. The tests
+of the collections that use them cover the other checks.
 """
 import calendar
-from datetime import time
+from datetime import date, time, timedelta
 from itertools import combinations, product
 
 import pytest
 
-from data.checks import DAYS, END, START, WEEK, check_hours
+from data.checks import DAYS, END, START, WEEK, check_date, check_hours
 
 FIELD = 'open_hours'
 HOURS = {DAYS: ['Mon', 'Wed', 'Sat'], START: '09:00', END: '17:00'}
@@ -26,6 +26,11 @@ BAD_HOURS = [
     *({**HOURS, field: value} for field in (START, END)
       for value in BAD_TIMES),
 ]
+# The first three are dates too, and Python reads them
+BAD_DATES = ('20270111', '2027-W02-1', '2027W021', '2027-1-11', '27-01-11',
+             '01/11/2027', '2027-02-29', '2027-13-01', '2027-01-11\n',
+             ' 2027-01-11', '2027-01-11T00:00', '٢٠٢٧-٠١-١١', 'Monday', '',
+             None, 20270111, True, ['2027-01-11'], {'$gt': ''})
 
 
 def as_text(clock_time):
@@ -69,3 +74,16 @@ def test_the_start_is_before_the_end():
 @pytest.mark.parametrize('hours', BAD_HOURS, ids=str)
 def test_hours_in_another_format(hours):
     assert is_refused(hours)
+
+
+def test_any_day_of_the_year():
+    """In a leap year, so with a 29 February."""
+    for number in range(366):
+        day = date(2028, 1, 1) + timedelta(number)
+        assert check_date(FIELD, f'{day:%Y-%m-%d}') == day
+
+
+@pytest.mark.parametrize('value', BAD_DATES, ids=repr)
+def test_a_date_in_another_format(value):
+    with pytest.raises(ValueError, match=FIELD):
+        check_date(FIELD, value)
