@@ -176,6 +176,22 @@ fieldset.fields-form {
   border-radius: 6px;
 }
 
+/* the label goes after the box, one to a line */
+.fields-form .tick {
+  flex-direction: row;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+}
+
+.fields-form .tick input[type='checkbox'] {
+  align-self: center;
+}
+
+.fields-form .wide {
+  flex: 1 1 360px;
+}
+
 .field-group legend {
   font-size: 14px;
 }

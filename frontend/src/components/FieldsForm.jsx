@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
-  HOURS, INT, NUMERIC, POINT, WEEK, YES_NO, noHours, toTyped, toValue,
+  CENTER, CUSTOM, DATE, HOURS, INT, NUMERIC, PLACE, POINT, START, WEEK, YES_NO, noHours, toTyped,
+  toValue,
 } from '../form.js'
 
 export const CANCEL_BUTTON = 'Cancel'
@@ -9,6 +10,13 @@ export const LONGITUDE = 'Longitude'
 export const FROM = 'From'
 export const TO = 'To'
 export const NO_DAY_MSG = 'Tick at least one day'
+export const WAY = 'Starts from'
+export const WAYS = {
+  [CENTER]: 'The center of the county', [PLACE]: 'A place from a list', [CUSTOM]: 'Custom',
+}
+export const PLACE_LABEL = 'Place'
+export const NOT_LOADED_MSG = "The places of this county aren't loaded yet"
+export const NOT_LISTED_MSG = 'Pick a place from the list'
 
 // the box for a field with one value. the browser checks the simple limits
 // before sending
@@ -34,7 +42,22 @@ function FieldInput({ field, value, onChange }) {
     const step = field.typecast === INT ? 1 : 'any'
     return <input {...props} type="number" min={field.low_value} step={step} />
   }
-  return <input {...props} />
+  return <input {...props} type={field.input_type === DATE ? 'date' : undefined} />
+}
+
+// a list to tick any number of
+function TickList({ field, value, onChange }) {
+  return Object.entries(field.choices).map(([choice, text]) => (
+    <label key={choice} className="tick">
+      <input
+        type="checkbox"
+        checked={value.includes(choice)}
+        onChange={() => onChange(
+          value.includes(choice) ? value.filter((other) => other !== choice) : [...value, choice])}
+      />
+      {text}
+    </label>
+  ))
 }
 
 function PointInputs({ value, onChange }) {
@@ -53,6 +76,45 @@ function PointInputs({ value, onChange }) {
       />
     </label>
   ))
+}
+
+// where a mobile unit starts. field.center is the point in the middle of the
+// county, and field.places the points of its places by name, once they're loaded
+function StartInputs({ field, value, onChange }) {
+  const list = useId()
+  const known = value.way !== CENTER || field.center
+  return (
+    <>
+      <label>
+        {WAY}
+        <select
+          value={value.way}
+          onChange={(e) => onChange({ ...value, way: e.target.value })}
+          // the browser shows this and doesn't send the form
+          ref={(box) => box?.setCustomValidity(known ? '' : NOT_LOADED_MSG)}
+        >
+          {Object.entries(WAYS).map(([way, text]) => <option key={way} value={way}>{text}</option>)}
+        </select>
+      </label>
+      {value.way === PLACE && (
+        <label className="wide">
+          {PLACE_LABEL}
+          <input
+            list={list}
+            required
+            value={value.place}
+            onChange={(e) => onChange({ ...value, place: e.target.value })}
+            ref={(box) => box?.setCustomValidity(
+              !field.places ? NOT_LOADED_MSG : field.places.has(value.place) ? '' : NOT_LISTED_MSG)}
+          />
+          <datalist id={list}>
+            {[...(field.places?.keys() ?? [])].map((name) => <option key={name} value={name} />)}
+          </datalist>
+        </label>
+      )}
+      {value.way === CUSTOM && <PointInputs value={value} onChange={onChange} />}
+    </>
+  )
 }
 
 function HoursInputs({ field, value, onChange }) {
@@ -96,7 +158,7 @@ function HoursInputs({ field, value, onChange }) {
 }
 
 // the fields that take several boxes
-const GROUPS = { [POINT]: PointInputs, [HOURS]: HoursInputs }
+const GROUPS = { [POINT]: PointInputs, [START]: StartInputs, [HOURS]: HoursInputs }
 
 // a form for any fields, described as in form.js. onSubmit gets their values,
 // and the ones that aren't what the form started with, and returns a promise:
@@ -136,7 +198,7 @@ function FieldsForm({ fields, values = {}, submitLabel, disabled, onSubmit, onCa
     <form onSubmit={handleSubmit}>
       <fieldset className="fields-form" disabled={sending || disabled}>
         {fields.map((field) => {
-          const Group = GROUPS[field.input_type]
+          const Group = field.multiple ? TickList : GROUPS[field.input_type]
           const props = {
             field,
             value: typed[field.fld_nm],

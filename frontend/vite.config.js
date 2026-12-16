@@ -11,5 +11,8 @@ export default defineConfig({
     globals: true,
     // ms, for slow computers
     testTimeout: 30000,
+    // west of utc, where a date can be read as the day before. ci runs in utc,
+    // where that mistake wouldn't show
+    env: { TZ: 'America/New_York' },
   },
 })
