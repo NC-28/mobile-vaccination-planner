@@ -8,6 +8,11 @@ SELECTED_SITES = "selected_sites"
 SITE_ID = "site_id"
 DOSES = "doses"
 UNAVAILABLE_SITE_IDS = "unavailable_site_ids"
+MOBILE_UNITS = "mobile_units"
+MAX_SITES = "max_sites"
+METRICS = "metrics"
+DOSES_ALLOCATED = "doses_allocated"
+DOSES_UNUSED = "doses_unused"
 
 
 def marginal_gain(reach_ids, covered_ids, pop_by_area):
@@ -61,8 +66,8 @@ def impact_metrics(baseline, allocated, available_doses, doses_left):
         "baseline_coverage_pct": baseline["coverage_pct"],
         "post_coverage_pct": round(100 * after / total, 2) if total else 0.0,
         "additional_population": extra,
-        "doses_allocated": available_doses - doses_left,
-        "doses_unused": doses_left,
+        DOSES_ALLOCATED: available_doses - doses_left,
+        DOSES_UNUSED: doses_left,
         "sites_selected": len(allocated),
     }
 
@@ -71,8 +76,8 @@ def optimize(campaign, areas, providers, candidates):
     """Pick sites and doses for a campaign and report the impact."""
     radius = campaign.get("radius_km")
     doses = campaign.get("available_doses")
-    units = campaign.get("mobile_units")
-    check_valid_campaign(radius, campaign.get("max_sites"), doses, units)
+    units = campaign.get(MOBILE_UNITS)
+    check_valid_campaign(radius, campaign.get(MAX_SITES), doses, units)
     under = underserved_areas(areas, providers, radius)
     matrix = cached_coverage_matrix(candidates, under, radius)
     caps = {c["id"]: c["capacity"] for c in candidates}
@@ -82,17 +87,17 @@ def optimize(campaign, areas, providers, candidates):
               if cid not in blocked and caps[cid]}
     pop = {a["id"]: a["population"] for a in under}
     # the units share the sites, so their number only matters if it's 0
-    picks = select_sites(matrix, pop, campaign["max_sites"] if units else 0)
+    picks = select_sites(matrix, pop, campaign[MAX_SITES] if units else 0)
     allocated, left = allocate_doses(picks, doses, caps)
     baseline = baseline_coverage(areas, providers, radius)
     return {
         CAMPAIGN_ID: campaign.get("id"),
         SELECTED_SITES: allocated,
-        "metrics": impact_metrics(baseline, allocated, doses, left),
+        METRICS: impact_metrics(baseline, allocated, doses, left),
     }
 
 
-SIM_KEYS = ("available_doses", "mobile_units", "max_sites", "radius_km",
+SIM_KEYS = ("available_doses", MOBILE_UNITS, MAX_SITES, "radius_km",
             UNAVAILABLE_SITE_IDS)
 
 
