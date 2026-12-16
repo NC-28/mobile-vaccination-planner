@@ -109,7 +109,7 @@ Anyone can look around without an account. With one, a person works in a private
 | `mobile_units` | With an account | Its owner | Its owner | Its owner |
 | `campaigns`, with their results, scenarios and routes | With an account | Its owner | Its owner | Its owner |
 
-A person's own sites count only on their own map and in their own plans. The rules are in `security/security.py`, and the tests compare it with this table. [security/security.md](security/security.md) says why they're in the code.
+What a person adds has their username as its `owner`, which the server takes from their login. Their own sites count only on their own map and in their own plans, and their campaigns send out only their own mobile units. An account can have 100 sites of each kind, 20 mobile units and 20 campaigns, so nobody can fill the database. The rules are in `security/security.py`, and the tests compare it with this table. [security/security.md](security/security.md) says why they're in the code.
 
 ## Core analysis and optimization flow
 
@@ -153,7 +153,7 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses stay in the database until it's deleted, which deletes its scenarios too. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. Each campaign also has a `version`, worked out from its contents. A page sends back the one it showed, so a change to a campaign that someone else has changed since is refused instead of overwriting theirs. Without one, only the first check applies. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses are deleted, and of its scenarios only the newest 20 are kept. Deleting a campaign deletes them all. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. Each campaign also has a `version`, worked out from its contents. A page sends back the one it showed, so a change to a campaign that someone else has changed since is refused instead of overwriting theirs. Without one, only the first check applies. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
 
 ## Caching
 

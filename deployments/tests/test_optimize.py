@@ -25,7 +25,9 @@ from campaigns.query import (AVAILABLE_DOSES, COUNTY_FIPS, DEPLOYMENT_ID,
                              FIRST_DAY, LAST_DAY, NAME, OBJECTIVE, RADIUS_KM,
                              STATUS, UNIT_IDS)
 from data.checks import DAYS, END, START
+from security.security import OWNER
 
+ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
 DEMO_COUNTY, OTHER_COUNTY = '36007', '36001'
 NOT_A_COUNTY = '00000'
 (VAN_1, VAN_2, VAN_3, WEEKEND_VAN, SMALL_VAN, BROKEN_VAN) = (
@@ -103,11 +105,15 @@ def check(result, campaign):
     """
     Work the results out again, and check that each chosen site reached the
     most people still without access, and that it didn't stop too soon.
-    For a scenario, the campaign has its changes.
+    For a scenario, the campaign has its changes. Of the sites people added,
+    only its owner's count.
     """
     def within(collection, doc):
         return dbc.read_within(collection, doc[dbc.LOCATION],
                                campaign[RADIUS_KM], db=dbc.TEST_DB)
+
+    def counts(site):
+        return site.get(OWNER) in (None, campaign.get(OWNER))
 
     def count(area_ids):
         return sum(people[area_id] for area_id in area_ids)
@@ -121,11 +127,13 @@ def check(result, campaign):
     people = {area[areas_qry.GEOID]: area[areas_qry.TARGET_POPULATION]
               for area in areas}
     covered = {area[areas_qry.GEOID] for area in areas
-               if any(site[sites_qry.ACTIVE]
+               if any(site[sites_qry.ACTIVE] and counts(site)
                       for site in within(sites_qry.SITES_COLLECTION, area))}
     reach, stored = {}, {}
     for site in dbc.read(candidates_qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB,
                          no_id=False, filt=in_county):
+        if not counts(site):
+            continue
         nearby = within(areas_qry.AREAS_COLLECTION, site)
         reach[site[dbc.MONGO_ID]] = set(people) & {
             area[areas_qry.GEOID] for area in nearby}
@@ -242,7 +250,7 @@ def close_the_countys_sites():
 
 
 def test_optimizing_again(close_the_countys_sites):
-    """It uses the sites as they are now. The older results are kept."""
+    """It uses the sites as they are now, and replaces the older results."""
     campaign = store()
     older = opt.optimize_campaign(campaign, db=dbc.TEST_DB)
     close_the_countys_sites()
@@ -252,8 +260,7 @@ def test_optimizing_again(close_the_countys_sites):
     check(newer, campaign)
     assert newer['metrics'] != older['metrics']
     assert in_database() == [
-        by_id({**campaign, DEPLOYMENT_ID: newer[qry.ID]}),
-        by_id(older, newer)]
+        by_id({**campaign, DEPLOYMENT_ID: newer[qry.ID]}), by_id(newer)]
 
 
 def someone_renames(campaign):
@@ -358,6 +365,100 @@ def test_a_scenario_is_all_that_is_saved(status):
     assert scenario[qry.IS_SCENARIO] is True
     assert scenario[qry.SETTINGS] == {**SETTINGS, AVAILABLE_DOSES: 500}
     assert in_database() == [others[0], {**others[1], **by_id(scenario)}]
+
+
+def test_the_oldest_scenario_makes_room():
+    """The current results always stay."""
+    campaign = store()
+    results = opt.optimize_campaign(campaign, db=dbc.TEST_DB)
+    scenarios = [opt.simulate_campaign(campaign, {}, db=dbc.TEST_DB)
+                 for _ in range(qry.MAX_SCENARIOS + 2)]
+    _, deployments = in_database()
+    assert deployments == by_id(results, *scenarios[-qry.MAX_SCENARIOS:])
+
+
+@pytest.fixture
+def add_site():
+    """
+    A function that stores someone's own site, of either kind, right at an
+    area of the demo county. They are dropped afterwards.
+    """
+    collections = (sites_qry.SITES_COLLECTION,
+                   candidates_qry.CANDIDATES_COLLECTION)
+
+    def add(collection, owner, area):
+        like = dbc.read_one(collection, {COUNTY_FIPS: DEMO_COUNTY},
+                            db=dbc.TEST_DB)
+        del like[dbc.MONGO_ID]
+        dbc.create(collection, {**like, dbc.LOCATION: area[dbc.LOCATION],
+                                OWNER: owner}, db=dbc.TEST_DB)
+    yield add
+    for collection in collections:
+        dbc.delete_many(collection, {OWNER: {'$ne': None}}, db=dbc.TEST_DB)
+
+
+@pytest.fixture
+def two_campaigns(store_unit):
+    """The same campaign for me and for someone else, each with three vans."""
+    return [store(**{OWNER: owner, UNIT_IDS: [
+        store_unit(**{OWNER: owner}) for _ in range(3)]})
+        for owner in (ME, SOMEONE_ELSE)]
+
+
+@pytest.mark.parametrize('collection', [
+    sites_qry.SITES_COLLECTION, candidates_qry.CANDIDATES_COLLECTION])
+def test_own_sites_count_only_for_their_owner(two_campaigns, add_site,
+                                              collection):
+    """
+    My sites, on every spot where they could be, change my plan for the
+    better. Someone else with the same campaign gets the same plan as before,
+    also right after me.
+    """
+    def plans():
+        results = [opt.simulate_campaign(campaign, {}, db=dbc.TEST_DB)
+                   for campaign in two_campaigns]
+        for result, campaign in zip(results, two_campaigns):
+            check(result, campaign)
+        return [(result[SELECTED_SITES], result['metrics'])
+                for result in results]
+    mine, theirs = plans()
+    assert mine == theirs
+    for area in areas_qry.get_areas(DEMO_COUNTY, db=dbc.TEST_DB):
+        add_site(collection, ME, area)
+    mine_now, theirs_now = plans()
+    assert theirs_now == theirs
+    assert (mine_now[1]['post_coverage_pct'] > mine[1]['post_coverage_pct'])
+
+
+@pytest.mark.parametrize('run', [
+    lambda campaign, unit_ids: opt.optimize_campaign(
+        {**campaign, UNIT_IDS: unit_ids}, db=dbc.TEST_DB),
+    lambda campaign, unit_ids: opt.simulate_campaign(
+        campaign, {UNIT_IDS: unit_ids}, db=dbc.TEST_DB)],
+    ids=['optimize', 'simulate'])
+def test_someone_elses_unit(two_campaigns, run):
+    """It's refused like one that isn't stored."""
+    mine, theirs = two_campaigns
+    before = in_database()
+    for unit_id in (theirs[UNIT_IDS][0], VAN_1, str(ObjectId())):
+        with pytest.raises(ValueError) as error:
+            run(mine, [mine[UNIT_IDS][0], unit_id])
+        assert str(error.value) == (f'{UNIT_IDS} {campaigns_qry.CANNOT_GO}: '
+                                    f'{[unit_id]}')
+    assert in_database() == before
+
+
+def test_someone_elses_site_cannot_be_left_out(two_campaigns, add_site):
+    """It couldn't be chosen anyway, so it's refused like an unknown one."""
+    mine, theirs = two_campaigns
+    area = areas_qry.get_areas(DEMO_COUNTY, db=dbc.TEST_DB)[0]
+    add_site(candidates_qry.CANDIDATES_COLLECTION, SOMEONE_ELSE, area)
+    site_id = candidates_qry.get_sites(
+        owner=SOMEONE_ELSE, db=dbc.TEST_DB)[-1][candidates_qry.ID]
+    changes = {UNAVAILABLE_SITE_IDS: [site_id]}
+    assert opt.simulate_campaign(theirs, changes, db=dbc.TEST_DB)
+    with pytest.raises(ValueError, match=opt.NOT_CANDIDATES):
+        opt.simulate_campaign(mine, changes, db=dbc.TEST_DB)
 
 
 @pytest.mark.parametrize('changes', [

@@ -72,6 +72,21 @@ def test_get_scenarios(typed):
     assert qry.get_scenarios(typed(CAMPAIGN), db=dbc.TEST_DB) == stored[::-1]
 
 
+@pytest.mark.parametrize('typed', AS_TYPED)
+def test_delete_old_scenarios(typed):
+    """Only this campaign's, but for the newest. Its results stay."""
+    results = store(RESULT)
+    others = [store(SCENARIO, **{CAMPAIGN_ID: OTHER_CAMPAIGN})
+              for _ in range(qry.MAX_SCENARIOS + 2)]
+    kept = [results, *others]
+    scenarios = [store(SCENARIO) for _ in range(qry.MAX_SCENARIOS)]
+    for oldest in range(3):
+        qry.delete_old_scenarios(typed(CAMPAIGN), db=dbc.TEST_DB)
+        assert in_database() == {
+            doc[qry.ID]: doc for doc in (*kept, *scenarios[oldest:])}
+        scenarios.append(store(SCENARIO))
+
+
 def test_delete_a_deployment():
     kept, deleted = store(RESULT), store(RESULT)
     assert qry.delete_deployment(deleted[qry.ID], db=dbc.TEST_DB) is True

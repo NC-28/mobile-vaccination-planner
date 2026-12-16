@@ -3,8 +3,8 @@ Queries for the deployments collection: what the optimizer recommends for a
 campaign, or for a what-if scenario of it.
 
 A deployment isn't changed once it's stored. The campaign names the one with
-its current results (see campaigns/query.py). Older ones are kept until the
-campaign is deleted.
+its current results, and deletes it once it no longer does (see
+campaigns/query.py). Of its scenarios, the newest MAX_SCENARIOS are kept.
 """
 from operator import itemgetter
 
@@ -15,6 +15,7 @@ DEPLOYMENTS_COLLECTION = 'deployments'
 ID = 'id'
 SETTINGS = 'settings'
 IS_SCENARIO = 'is_scenario'
+MAX_SCENARIOS = 20  # for each campaign
 
 
 def get_deployment(deployment_id, db=dbc.SE_DB):
@@ -51,6 +52,12 @@ def delete_deployment(deployment_id, db=dbc.SE_DB):
     """Delete a deployment. Returns False if there's no such deployment."""
     return bool(dbc.delete(DEPLOYMENTS_COLLECTION,
                            dbc.id_filter(deployment_id), db=db))
+
+
+def delete_old_scenarios(campaign_id, db=dbc.SE_DB):
+    """Delete a campaign's scenarios, but not the newest MAX_SCENARIOS."""
+    for scenario in get_scenarios(campaign_id, db=db)[:-MAX_SCENARIOS]:
+        delete_deployment(scenario[ID], db=db)
 
 
 def delete_deployments(campaign_id, db=dbc.SE_DB):

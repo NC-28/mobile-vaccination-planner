@@ -16,6 +16,7 @@ from campaigns.lifecycle import OPTIMIZE
 from data.checks import END, START
 from deployments.optimize import optimize_campaign, simulate_campaign
 from routing.schedule import VISIT_DATE
+from security.security import OWNER
 from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
                                        VERSION, VERSION_DOC, get_campaign,
                                        get_campaign_to_change,
@@ -219,4 +220,5 @@ class DeploymentRoute(Resource):
         deployment = dpqry.get_deployment(deployment_id)
         if not deployment:
             abort(HTTPStatus.NOT_FOUND, NO_DEPLOYMENT)
-        return route.plan_route(deployment)
+        campaign = get_campaign(deployment[optimizer.CAMPAIGN_ID])
+        return route.plan_route(deployment, campaign.get(OWNER))

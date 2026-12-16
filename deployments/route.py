@@ -24,17 +24,19 @@ DISTANCE_KM = 'distance_km'
 REASON = 'reason'
 
 
-def plan_route(deployment, db=dbc.SE_DB):
+def plan_route(deployment, owner=None, db=dbc.SE_DB):
     """
-    Return the route of each unit that a deployment, results or a scenario,
-    sends out, and the sites that none of them visits, each with the reason.
+    Return the route of each unit that a deployment, results or a scenario of
+    the owner's campaign, sends out, and the sites that none of them visits,
+    each with the reason.
     A unit that was deleted or broke down since stays home. A site that was
     deleted since is visited, as one without opening hours.
     """
     chosen, settings = deployment[SELECTED_SITES], deployment[qry.SETTINGS]
     hours = candidates_qry.get_hours([site[SITE_ID] for site in chosen],
                                      db=db)
-    active = {unit[units_qry.ID]: unit for unit in units_qry.get_units(db=db)
+    active = {unit[units_qry.ID]: unit
+              for unit in units_qry.get_units(owner, db=db)
               if unit[units_qry.ACTIVE]}
     # in the order of the settings, so equal units always get the same sites
     units = [active[unit_id] for unit_id in settings[campaigns_qry.UNIT_IDS]

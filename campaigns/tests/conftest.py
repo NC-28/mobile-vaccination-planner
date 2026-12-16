@@ -7,6 +7,7 @@ import campaigns.query as qry
 import data.db_connect as dbc
 import deployments.query as deployments_qry
 import mobile_units.query as units_qry
+from security.security import OWNER
 
 
 @pytest.fixture(scope='module')
@@ -33,8 +34,8 @@ def no_campaigns(loaded_areas):
 @pytest.fixture
 def store_unit(no_campaigns):
     """A function that stores a mobile unit, as far as campaigns use it."""
-    def store(unit_id, name, active=True):
+    def store(unit_id, name, active=True, owner=None):
         dbc.create(units_qry.UNITS_COLLECTION, {
             dbc.MONGO_ID: ObjectId(unit_id), units_qry.NAME: name,
-            units_qry.ACTIVE: active}, db=dbc.TEST_DB)
+            units_qry.ACTIVE: active, OWNER: owner}, db=dbc.TEST_DB)
     return store

@@ -18,7 +18,9 @@ import deployments.query as deployments_qry
 import mobile_units.query as units_qry
 from access.optimizer import CAMPAIGN_ID
 from data.checks import MAX_TEXT
+from security.security import OWNER
 
+ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
 NOT_AN_ID = 'not an id'
 RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
 DEMO_COUNTY = '36007'
@@ -79,6 +81,8 @@ BAD_CHANGES = [
     {qry.STATUS: lc.APPROVED},
     {qry.DEPLOYMENT_ID: RESULTS},
     {qry.ID: NOT_AN_ID},
+    {OWNER: SOMEONE_ELSE},
+    {OWNER: None},
     {'radius': 5},
     {'mobile_units': 3},
     {'max_sites': 6},
@@ -121,6 +125,81 @@ def test_get_campaigns():
     assert qry.get_campaigns(db=dbc.TEST_DB) == []
     stored = [store(status) for status in lc.STATE_TABLE]
     assert qry.get_campaigns(db=dbc.TEST_DB) == stored
+
+
+@pytest.fixture
+def own_units(store_unit):
+    """A unit of each person's, by owner."""
+    units = {ME: str(ObjectId()), SOMEONE_ELSE: str(ObjectId())}
+    for owner, unit_id in units.items():
+        store_unit(unit_id, f'The van of {owner}', owner=owner)
+    return units
+
+
+def test_the_campaigns_of_each_person(own_units):
+    """Each has its owner, and the ones from before have none."""
+    before = store()
+    for owner, unit_id in own_units.items():
+        campaign = {**NEW, qry.UNIT_IDS: [unit_id]}
+        campaign_id = qry.add_campaign(campaign, owner, db=dbc.TEST_DB)
+        added = {**campaign, **AS_DRAFT, OWNER: owner, qry.ID: campaign_id}
+        assert in_database()[campaign_id] == added
+        assert qry.get_campaigns(owner, db=dbc.TEST_DB) == [added]
+    assert qry.get_campaigns(db=dbc.TEST_DB) == [before]
+
+
+def test_a_campaign_only_sends_its_owners_units(own_units):
+    """
+    Someone else's is refused like one that isn't stored: the reason gives the
+    id that was sent, and not its name. So is one that nobody owns.
+    """
+    mine, theirs = own_units[ME], own_units[SOMEONE_ELSE]
+    campaign_id = qry.add_campaign({**NEW, qry.UNIT_IDS: [mine]}, ME,
+                                   db=dbc.TEST_DB)
+    campaign = qry.get_campaign(campaign_id, db=dbc.TEST_DB)
+    unit, = qry.check_settings(campaign, ME, db=dbc.TEST_DB)
+    assert unit[units_qry.ID] == mine
+    for unit_id in (theirs, UNIT, str(ObjectId())):
+        changes = {qry.UNIT_IDS: [mine, unit_id]}
+        for refused in (
+                lambda: qry.add_campaign({**NEW, **changes}, ME,
+                                         db=dbc.TEST_DB),
+                lambda: qry.update_campaign(campaign, changes,
+                                            db=dbc.TEST_DB),
+                lambda: qry.check_settings({**campaign, **changes}, ME,
+                                           db=dbc.TEST_DB)):
+            with pytest.raises(ValueError) as error:
+                refused()
+            assert str(error.value) == (
+                f'{qry.UNIT_IDS} {qry.CANNOT_GO}: {[unit_id]}')
+    assert in_database() == {campaign_id: campaign}
+
+
+def test_an_edit_keeps_the_owner(own_units):
+    """So does an action, and no edit can change it, not even to itself."""
+    campaign_id = qry.add_campaign({**NEW, qry.UNIT_IDS: [own_units[ME]]}, ME,
+                                   db=dbc.TEST_DB)
+    campaign = qry.get_campaign(campaign_id, db=dbc.TEST_DB)
+    for owner in (ME, SOMEONE_ELSE):
+        with pytest.raises(ValueError):
+            qry.update_campaign(campaign, {OWNER: owner}, db=dbc.TEST_DB)
+    campaign = qry.update_campaign(campaign, RENAMED, db=dbc.TEST_DB)
+    campaign = qry.apply_action(campaign, lc.ARCHIVE, db=dbc.TEST_DB)
+    assert campaign[OWNER] == ME
+    assert in_database() == {campaign_id: campaign}
+
+
+def test_how_many_campaigns_an_account_can_have(own_units):
+    def add(owner):
+        return qry.add_campaign({**NEW, qry.UNIT_IDS: [own_units[owner]]},
+                                owner, db=dbc.TEST_DB)
+    for _ in range(qry.MAX_CAMPAIGNS):
+        add(ME)
+    stored = in_database()
+    with pytest.raises(ValueError, match=str(qry.MAX_CAMPAIGNS)):
+        add(ME)
+    assert in_database() == stored
+    assert add(SOMEONE_ELSE)
 
 
 def test_only_counties_with_areas_are_accepted():
@@ -381,6 +460,46 @@ def with_deployments():
     """The campaign each stored deployment is for."""
     return [deployment[CAMPAIGN_ID] for deployment in dbc.read(
         deployments_qry.DEPLOYMENTS_COLLECTION, db=dbc.TEST_DB)]
+
+
+@pytest.mark.parametrize('change, kept', [
+    (lambda campaign: qry.update_campaign(campaign, RENAMED,
+                                          db=dbc.TEST_DB), True),
+    (lambda campaign: qry.apply_action(campaign, lc.APPROVE,
+                                       db=dbc.TEST_DB), True),
+    (lambda campaign: qry.update_campaign(
+        campaign, {qry.AVAILABLE_DOSES: 2000}, db=dbc.TEST_DB), False),
+    (lambda campaign: qry.apply_action(campaign, lc.REOPEN,
+                                       db=dbc.TEST_DB), False),
+    (lambda campaign: qry.save_results(campaign, NEW_RESULTS,
+                                       db=dbc.TEST_DB), False),
+], ids=['renamed', 'approved', 'edited', 'reopened', 'optimized again'])
+def test_results_go_once_the_campaign_has_no_use_for_them(change, kept):
+    """Its scenarios stay, and so do the results of others."""
+    campaign = store(lc.OPTIMIZED)
+    add_deployments(campaign)  # others
+    others = dbc.read(deployments_qry.DEPLOYMENTS_COLLECTION, db=dbc.TEST_DB,
+                      no_id=False)
+    dbc.create(deployments_qry.DEPLOYMENTS_COLLECTION, {
+        dbc.MONGO_ID: ObjectId(RESULTS), CAMPAIGN_ID: campaign[qry.ID]},
+        db=dbc.TEST_DB)
+    change(campaign)
+    left = dbc.read(deployments_qry.DEPLOYMENTS_COLLECTION, db=dbc.TEST_DB,
+                    no_id=False)
+    assert left[:len(others)] == others
+    assert [doc[dbc.MONGO_ID] for doc in left[len(others):]] == (
+        [RESULTS] if kept else [])
+
+
+def test_a_late_change_deletes_no_results():
+    """Someone else has optimized it again, so those are the current ones."""
+    campaign = store(lc.OPTIMIZED)
+    someone_optimizes(campaign)
+    dbc.create(deployments_qry.DEPLOYMENTS_COLLECTION,
+               {dbc.MONGO_ID: ObjectId(RESULTS)}, db=dbc.TEST_DB)
+    with pytest.raises(lc.ConflictError):
+        qry.apply_action(campaign, lc.REOPEN, db=dbc.TEST_DB)
+    assert dbc.read(deployments_qry.DEPLOYMENTS_COLLECTION, db=dbc.TEST_DB)
 
 
 @pytest.mark.parametrize('typed', [str.lower, str.upper])

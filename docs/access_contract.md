@@ -26,6 +26,9 @@ mobile_units. deployments/optimize.py works those out: max_sites is the working
 days of its units between the two dates, added up, since each visits one site a
 day. available_doses is at most what those units carry together.
 
+The providers and candidates are the loaded sites and the ones that the
+campaign's owner added.
+
 A saved deployment has what optimize returned, with the name, address and
 location of each selected site, plus {id, settings, is_scenario}. Its settings
 are the campaign's, with a scenario's changes and unavailable_site_ids. Its

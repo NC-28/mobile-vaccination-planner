@@ -39,6 +39,7 @@ import vaccination_sites.query as vsqry
 from access.optimizer import CAMPAIGN_ID, SELECTED_SITES
 from data.checks import DAYS, END, START
 from geo.points import make_point
+from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
@@ -315,7 +316,8 @@ def test_the_routes_of_results_and_of_a_scenario():
         assert set(planned) == set(ep.route_model)
         unit_route, = planned[route.ROUTES]
         assert set(unit_route) == set(ep.unit_route_model)
-        assert set(unit_route[route.UNIT]) == set(unit_ep.unit_model)
+        assert set(unit_route[route.UNIT]) == set(unit_ep.unit_model) - {
+            OWNER}
         assert unit_route[route.VISITS] and planned[route.UNASSIGNED]
         for visit in unit_route[route.VISITS]:
             assert set(visit) == set(ep.visit_model)
@@ -324,21 +326,23 @@ def test_the_routes_of_results_and_of_a_scenario():
         assert in_database() == before
 
 
-def test_the_route_of_older_results():
+def test_the_routes_once_the_campaign_is_edited():
     """
-    It's the same after the campaign is edited, with fewer units, and
-    optimized again: it uses the settings those results came from.
+    A scenario's stays the same, since it uses the settings it came from. The
+    old results are gone, and their route with them.
     """
     campaign_id = store()[cmqry.ID]
     older = post_optimize(campaign_id).get_json()
-    planned = get_route(older[dpqry.ID]).get_json()
+    scenario = post_simulate(campaign_id, {}).get_json()
+    planned = get_route(scenario[dpqry.ID]).get_json()
     assert all(unit[route.VISITS] for unit in planned[route.ROUTES])
     resp = TEST_CLIENT.put(path(campaign_id), json={cmqry.UNIT_IDS: [UNIT]})
     assert resp.status_code == OK
     newer = post_optimize(campaign_id).get_json()
     assert len(get_route(newer[dpqry.ID]).get_json()[route.ROUTES]) == 1
     assert len(planned[route.ROUTES]) == 2
-    assert get_route(older[dpqry.ID]).get_json() == planned
+    assert get_route(scenario[dpqry.ID]).get_json() == planned
+    assert refused(get_route(older[dpqry.ID]), NOT_FOUND, ep.NO_DEPLOYMENT)
 
 
 @pytest.mark.parametrize('deployment_id', [NOT_AN_ID, str(ObjectId())])

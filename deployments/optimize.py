@@ -1,7 +1,8 @@
 """
 Runs the optimizer on stored campaigns, with the areas and sites in MongoDB,
 and saves what it recommends: for the campaign as it is, or for a scenario,
-with some of its settings changed.
+with some of its settings changed. It uses the loaded sites and the ones that
+the campaign's owner added.
 """
 import areas.query as areas_qry
 import campaigns.query as campaigns_qry
@@ -16,6 +17,7 @@ from access.optimizer import (DOSES_ALLOCATED, DOSES_UNUSED, MAX_SITES,
 from campaigns.lifecycle import OPTIMIZE, ConflictError, next_status
 from data.checks import check_fields
 from routing.schedule import working_days
+from security.security import OWNER
 
 # The settings a scenario can change
 CAN_CHANGE = (campaigns_qry.AVAILABLE_DOSES, campaigns_qry.UNIT_IDS,
@@ -52,8 +54,9 @@ def optimize_campaign(campaign, db=dbc.SE_DB):
 def simulate_campaign(campaign, changes, db=dbc.SE_DB):
     """
     Run the optimizer on a campaign with some settings changed, any of
-    CAN_CHANGE, save the results as a scenario, and return them. The campaign
-    stays as it is, whatever its status. Raises ValueError, with the reason,
+    CAN_CHANGE, save the results as a scenario, and return them. If there are
+    too many of those, the oldest goes. The campaign stays as it is, whatever
+    its status. Raises ValueError, with the reason,
     if a change is invalid, and ConflictError if the campaign was deleted
     meanwhile. Either way, nothing is saved.
     """
@@ -64,6 +67,7 @@ def simulate_campaign(campaign, changes, db=dbc.SE_DB):
     if not campaigns_qry.get_campaign(campaign[campaigns_qry.ID], db=db):
         qry.delete_deployment(scenario[qry.ID], db=db)
         raise ConflictError(campaigns_qry.CHANGED)
+    qry.delete_old_scenarios(campaign[campaigns_qry.ID], db=db)
     return scenario
 
 
@@ -72,12 +76,14 @@ def _run(campaign, changes, is_scenario, db):
     Run the optimizer on a campaign's county, with some settings changed.
     Store what it returns.
     """
+    owner = campaign.get(OWNER)
     settings = {**{field: campaign[field] for field in campaigns_qry.SETTINGS},
                 UNAVAILABLE_SITE_IDS: [], **changes}
     # before the radius is used to look for sites
-    units = campaigns_qry.check_settings(settings, db=db)
+    units = campaigns_qry.check_settings(settings, owner, db=db)
     county_fips = settings[campaigns_qry.COUNTY_FIPS]
-    candidates = candidates_qry.get_access_candidates(county_fips, db=db)
+    candidates = candidates_qry.get_access_candidates(county_fips, owner,
+                                                      db=db)
     sites = {site[candidates_qry.ID]: site for site in candidates}
     _check_unavailable(settings[UNAVAILABLE_SITE_IDS], sites)
     # each of them once, however often it was sent
@@ -88,7 +94,7 @@ def _run(campaign, changes, is_scenario, db):
         areas_qry.get_access_areas(county_fips, db=db),
         # the changed radius can reach sites the campaign's own doesn't
         sites_qry.get_access_providers(
-            county_fips, settings[campaigns_qry.RADIUS_KM], db=db),
+            county_fips, settings[campaigns_qry.RADIUS_KM], owner, db=db),
         candidates, {**settings, **_limits(settings, units)})
     # the optimizer only knows of the doses the units carry
     result[METRICS][DOSES_UNUSED] = (settings[campaigns_qry.AVAILABLE_DOSES]

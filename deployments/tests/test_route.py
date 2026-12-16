@@ -24,6 +24,7 @@ from mobile_units.query import (ACTIVE, BASE_LOCATION, DOSE_CAPACITY,
 from routing.schedule import VISIT_DATE
 from routing.unit_assignment import (CLOSED, NO_DAYS, NO_UNITS,
                                      TOO_FEW_DOSES)
+from security.security import OWNER
 
 BINGHAMTON, DEPOSIT = make_point(42.0965, -75.9121), make_point(42.06, -75.43)
 WEEKDAYS = {DAYS: list(WEEK[:5]), START: '09:00', END: '17:00'}
@@ -175,6 +176,18 @@ def test_a_unit_that_is_not_in_the_campaign(results, unit_ids, store_unit):
     store_unit(**{DOSE_CAPACITY: 2000})
     assert plan(results) == before
     assert going(before) == unit_ids
+
+
+def test_only_the_owners_units_go(results, unit_ids):
+    """The units are the owner's, so nobody else's route sends them out."""
+    before = going(plan(results))
+    for unit_id in unit_ids:
+        change_unit(unit_id, {OWNER: 'nihaal'})
+    stored = qry.get_deployment(results[qry.ID], db=dbc.TEST_DB)
+    assert before == going(route.plan_route(stored, 'nihaal',
+                                            db=dbc.TEST_DB))
+    for owner in ('nihaa', None):
+        assert going(route.plan_route(stored, owner, db=dbc.TEST_DB)) == []
 
 
 @pytest.mark.parametrize('changes', [
