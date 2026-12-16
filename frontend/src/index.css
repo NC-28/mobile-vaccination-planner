@@ -38,6 +38,18 @@ nav a.active {
   font-weight: 600;
 }
 
+header + .warning {
+  margin: 16px 24px 0;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+
 main {
   max-width: 960px;
   margin: 0 auto;
@@ -190,6 +202,12 @@ fieldset.fields-form {
 
 .fields-form .wide {
   flex: 1 1 360px;
+}
+
+/* as big as cloudflare's widget, so nothing moves once it's there */
+.fields-form .person-check {
+  flex-basis: 100%;
+  min-height: 65px;
 }
 
 .hints p {

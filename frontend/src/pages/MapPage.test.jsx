@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { setAccount } from '../account.js'
 import {
   API_URL, AREAS_KEY, AREAS_PATH, CAMPAIGNS_KEY, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG,
   FORM_KEY, RADIUS_ARG, SITES_KEY, SITES_PATH,
@@ -16,6 +17,7 @@ import candidatesAnswer from '../testdata/candidateSites.json'
 import deployment from '../testdata/deployment.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import formAnswer from '../testdata/form.json'
+import login from '../testdata/login.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import MapPage, {
   CAMPAIGNS_ERROR, CAMPAIGN_ERROR, CAMPAIGN_LABEL, FORM_ERROR, NO_CAMPAIGN, RADIUS_BUTTON,
@@ -82,9 +84,27 @@ function legend() {
   return screen.getAllByRole('listitem').map((item) => item.textContent)
 }
 
+beforeEach(() => setAccount(login))
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
+
+// the address can be one that someone with an account has sent
+test.each(['/map', `/map?campaign=${campaign.id}`])(
+  'a visitor sees who has access, and is never asked for a campaign: %s', async (address) => {
+    setAccount(null)
+    const { container, fetchMock } = open(address)
+    await expectDrawn(container, {
+      served: SERVED.length, gains: 0, none: AREAS.length - SERVED.length, chosen: 0,
+      vaccination: sitesAnswer[SITES_KEY].length, candidate: candidatesAnswer[SITES_KEY].length,
+    })
+    expect(screen.queryByLabelText(CAMPAIGN_LABEL)).toBeNull()
+    expect(screen.getByText(PICKER)).toBeTruthy()
+    const asked = fetchMock.mock.calls.map(([url]) => url)
+    expect(asked).toHaveLength(3)
+    expect(asked.filter((url) => url.includes(CAMPAIGNS_PATH))).toEqual([])
+  })
 
 test('shows who has access in the picked county, and the sites', async () => {
   const { container } = open()

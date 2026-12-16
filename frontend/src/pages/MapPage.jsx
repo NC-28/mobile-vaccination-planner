@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useAccount } from '../account.js'
 import { getCampaign, getCampaigns } from '../api/client.js'
 import AccessMap from '../components/AccessMap.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
@@ -22,11 +23,17 @@ function loadPicked(id) {
   return id ? getCampaign(id) : Promise.resolve(null)
 }
 
-// a map of who has access, for a county or for a campaign
+function loadCampaigns(loggedIn) {
+  return loggedIn ? getCampaigns() : Promise.resolve([])
+}
+
+// a map of who has access, for a county or for a campaign. a visitor has no
+// campaigns, so they only get the first, whatever the address says
 function MapPage({ form, county, countyPicker }) {
   const [params, setParams] = useSearchParams()
-  const campaignId = params.get(CAMPAIGN_PARAM) ?? ''
-  const campaigns = useLoad(getCampaigns)
+  const loggedIn = useAccount() !== null
+  const campaignId = (loggedIn && params.get(CAMPAIGN_PARAM)) || ''
+  const campaigns = useLoad(loadCampaigns, loggedIn)
   const picked = useLoad(loadPicked, campaignId)
   const [typedRadius, setTypedRadius] = useState(null)
 
@@ -49,20 +56,22 @@ function MapPage({ form, county, countyPicker }) {
     <section>
       <h2>Map</h2>
       {campaigns.error && <LoadError what={CAMPAIGNS_ERROR} loaded={campaigns} />}
-      <label className="county-picker">
-        {CAMPAIGN_LABEL}
-        <select
-          value={campaignId}
-          onChange={(e) => setParams(e.target.value ? { [CAMPAIGN_PARAM]: e.target.value } : {})}
-        >
-          <option value="">{NO_CAMPAIGN}</option>
-          {withResults.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          {/* one without results, or that doesn't exist */}
-          {campaignId && !withResults.some(({ id }) => id === campaignId) && (
-            <option value={campaignId}>{campaign?.name ?? campaignId}</option>
-          )}
-        </select>
-      </label>
+      {loggedIn && (
+        <label className="county-picker">
+          {CAMPAIGN_LABEL}
+          <select
+            value={campaignId}
+            onChange={(e) => setParams(e.target.value ? { [CAMPAIGN_PARAM]: e.target.value } : {})}
+          >
+            <option value="">{NO_CAMPAIGN}</option>
+            {withResults.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {/* one without results, or that doesn't exist */}
+            {campaignId && !withResults.some(({ id }) => id === campaignId) && (
+              <option value={campaignId}>{campaign?.name ?? campaignId}</option>
+            )}
+          </select>
+        </label>
+      )}
       {!campaignId && (
         <>
           {countyPicker}
