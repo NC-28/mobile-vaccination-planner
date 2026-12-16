@@ -211,16 +211,16 @@ its results. Send any of `available_doses`, `unit_ids`, `first_day`, `last_day`,
 
 ### Routes
 
-Once there are mobile units, ask who visits the chosen sites, and when:
+To see which unit visits each chosen site, and when, ask for the route:
 
 ```bash
 curl http://127.0.0.1:8000/deployments/<id>/route
 ```
 
 The `id` is the one in a campaign's results or in a scenario, not the campaign's
-own. A unit visits one site a day, on the days it works, so each visit has a
-`week` (counted from 1), a `day`, a `start` and an `end`. Sites that no unit can
-take are under `unassigned`, with the reason. The share of people with access in
+own. A unit visits one site a day, on the days it works between the campaign's
+first and last day, so each visit has a `date`, a `start` and an `end`. Sites that
+no unit can take are under `unassigned`, with the reason. The share of people with access in
 the results counts those sites too.
 
 The route isn't saved: it always uses the units and opening hours as they are

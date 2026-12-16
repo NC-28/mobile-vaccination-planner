@@ -113,7 +113,7 @@ The routing layer starts simple:
 
 - **Unit assignment.** Chosen sites are split among the campaign's mobile units, balancing doses against each unit's capacity. A unit that was deleted or can't be sent out since stays home. Between equals, the nearest goes.
 - **Visit order.** Each unit visits its sites in nearest-next order, starting from its base.
-- **Schedule.** Visits are placed into each unit's operating window, one site a day. A site is skipped if it's unavailable that day, and waits for the next day it isn't. Campaigns have no start date, so a visit is on a day of week 1, 2 and so on.
+- **Schedule.** Visits are placed into each unit's operating window, one site a day, between the campaign's first and last day. A site is skipped if it's unavailable that day, and waits for the next day it isn't. A unit only takes a site if it has a day for it, and the other sites keep theirs.
 
 A route isn't saved with the results. Each request works it out with the units and the sites' opening hours as they are then, so a unit that breaks down shows at once. [docs/routing.md](docs/routing.md) has the rules and their limits.
 
