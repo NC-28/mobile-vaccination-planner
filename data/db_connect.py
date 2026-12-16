@@ -15,6 +15,7 @@ from functools import wraps
 import pymongo as pm
 from bson import ObjectId
 from bson.errors import InvalidDocument
+from pymongo.errors import DuplicateKeyError
 
 from geo.distance import km_to_meters
 
@@ -38,6 +39,9 @@ GEOMETRY = '$geometry'
 MAX_DISTANCE = '$maxDistance'
 
 NOT_STORABLE = "MongoDB can't store this"
+
+# What create() raises if a doc with the same _id is already stored
+DuplicateError = DuplicateKeyError
 
 
 def connect_db():

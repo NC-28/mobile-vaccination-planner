@@ -14,6 +14,8 @@ BKUP_DIR=$DATA_DIR/bkup
 EXP=mongoexport
 IMP=mongoimport
 
-# Every collection in the app's database. A plain string rather than an
-# array, because /bin/sh on Ubuntu (dash) doesn't support arrays.
+# Every collection in the app's database but accounts and secrets. The
+# backups go into the repo, and those two have the password hashes and the key
+# that logins are signed with. A plain string rather than an array, because
+# /bin/sh on Ubuntu (dash) doesn't support arrays.
 COLLECTIONS="states counties areas vaccination_sites candidate_sites campaigns mobile_units deployments"

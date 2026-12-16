@@ -5,6 +5,8 @@ import urllib.request
 
 import pytest
 
+import data.db_connect as dbc
+import security.accounts as accounts
 import security.captcha as captcha
 
 SECRET = 'the tests\' own Turnstile secret'
@@ -49,3 +51,14 @@ def cloudflare(monkeypatch):
     monkeypatch.setattr(urllib.request, 'urlopen', fake.urlopen)
     monkeypatch.setenv(captcha.TURNSTILE_SECRET, SECRET)
     return fake
+
+
+@pytest.fixture
+def no_accounts():
+    """Start with no accounts and no signing key, and drop any stored."""
+    collections = (accounts.ACCOUNTS_COLLECTION, accounts.SECRETS_COLLECTION)
+    for collection in collections:
+        dbc.drop(collection, db=dbc.TEST_DB)
+    yield
+    for collection in collections:
+        dbc.drop(collection, db=dbc.TEST_DB)
