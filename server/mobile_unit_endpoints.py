@@ -8,8 +8,10 @@ from flask_restx import Namespace, Resource, abort, fields
 
 import mobile_units.query as muqry
 from data.checks import MAX_TEXT
-from security.security import OWNER
-from server.shared import TOO_BIG, current_account, json_object
+from security.security import (CREATE, DELETE, MOBILE_UNITS, OWNER, READ,
+                               UPDATE)
+from server.shared import (TOO_BIG, check_item, current_account, json_object,
+                           needs)
 from server.site_endpoints import hours_model, point_model
 
 UNITS_EP = '/mobile-units'
@@ -45,10 +47,7 @@ units_model = ns.model('MobileUnits', {
 
 
 def get_unit(unit_id):
-    unit = muqry.get_unit(unit_id)
-    if not unit:
-        abort(HTTPStatus.NOT_FOUND, NO_UNIT)
-    return unit
+    return check_item(muqry.get_unit(unit_id), NO_UNIT)
 
 
 @ns.route(UNITS_EP)
@@ -56,6 +55,7 @@ class MobileUnits(Resource):
     """
     Lists the mobile units, and adds new ones.
     """
+    @needs(MOBILE_UNITS, READ)
     @ns.response(HTTPStatus.OK, 'The mobile units', units_model)
     def get(self):
         """
@@ -63,6 +63,7 @@ class MobileUnits(Resource):
         """
         return {UNITS_RESP: muqry.get_units(current_account())}
 
+    @needs(MOBILE_UNITS, CREATE)
     @ns.expect(new_unit_model)
     @ns.response(HTTPStatus.CREATED, 'The new mobile unit', unit_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the mobile unit is invalid')
@@ -71,10 +72,9 @@ class MobileUnits(Resource):
         """
         Adds a mobile unit and returns it with its id.
         """
-        owner = current_account()
         unit = json_object()
         try:
-            unit_id = muqry.add_unit(unit, owner)
+            unit_id = muqry.add_unit(unit, current_account())
         except ValueError as err:
             abort(HTTPStatus.BAD_REQUEST, str(err))
         return get_unit(unit_id), HTTPStatus.CREATED
@@ -86,6 +86,7 @@ class MobileUnit(Resource):
     """
     Gets, updates or deletes one mobile unit.
     """
+    @needs(MOBILE_UNITS, READ)
     @ns.response(HTTPStatus.OK, 'The mobile unit', unit_model)
     def get(self, unit_id):
         """
@@ -93,6 +94,7 @@ class MobileUnit(Resource):
         """
         return get_unit(unit_id)
 
+    @needs(MOBILE_UNITS, UPDATE)
     @ns.expect(new_unit_model)
     @ns.response(HTTPStatus.OK, 'The updated mobile unit', unit_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the change is invalid')
@@ -101,18 +103,21 @@ class MobileUnit(Resource):
         """
         Updates a mobile unit. Send only the fields to change.
         """
+        get_unit(unit_id)
         changes = json_object()
         try:
             muqry.update_unit(unit_id, changes)
         except ValueError as err:
             abort(HTTPStatus.BAD_REQUEST, str(err))
-        return get_unit(unit_id)  # 404 if there was no unit to update
+        return get_unit(unit_id)  # 404 if it was deleted meanwhile
 
+    @needs(MOBILE_UNITS, DELETE)
     @ns.response(HTTPStatus.NO_CONTENT, 'Deleted')
     def delete(self, unit_id):
         """
         Deletes a mobile unit.
         """
-        if not muqry.delete_unit(unit_id):
+        get_unit(unit_id)
+        if not muqry.delete_unit(unit_id):  # it was deleted meanwhile
             abort(HTTPStatus.NOT_FOUND, NO_UNIT)
         return '', HTTPStatus.NO_CONTENT

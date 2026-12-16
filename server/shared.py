@@ -1,15 +1,17 @@
 """
 What the endpoint modules share: the checks on every request body, the
-county in the URL, and who is asking.
+county in the URL, who is asking, and what they can do.
 """
 import math
+from functools import wraps
 from http import HTTPStatus
 
 import werkzeug.exceptions as wz
-from flask import request
-from flask_restx import abort
+from flask import g, request
+from flask_restx import Namespace, abort
 
 import security.accounts as accounts
+from security.security import READ, is_permitted, needs_login
 
 MAX_BODY_BYTES = 1_000_000  # a site takes about 300
 MAX_LEVELS = 10  # in a body; a site with its open hours has 3
@@ -24,6 +26,15 @@ NOT_JSON = ('The request body must be JSON, with no NaN or Infinity, no field '
 AUTHORIZATION = 'Authorization'  # the header a login is sent in
 BEARER = 'Bearer'  # and what comes before it
 BAD_LOGIN = 'This login has ended or is not valid. Please log in again'
+NO_LOGIN = 'Please log in first'
+LOADED = "This was loaded with the data, so nobody can change it"
+
+# The login in Swagger: what its Authorize button asks for
+LOGIN_DOC = 'login'
+AUTHORIZATIONS = {LOGIN_DOC: {
+    'type': 'apiKey', 'in': 'header', 'name': AUTHORIZATION,
+    'description': f'{BEARER}, a space, and the token that /login gives'}}
+docs = Namespace('shared')  # only to document what needs() does
 
 
 def is_readable(value, levels):
@@ -73,8 +84,14 @@ def current_account():
     """
     The username of whoever sends this request, or None for a visitor. If
     they send a login that isn't valid anymore, a 401 response, whatever
-    they ask for.
+    they ask for. It's looked up once for each request.
     """
+    if 'account' not in g:
+        g.account = _read_account()
+    return g.account
+
+
+def _read_account():
     header = request.headers.get(AUTHORIZATION)
     if header is None:
         return None
@@ -85,3 +102,42 @@ def current_account():
     if not username:
         abort(HTTPStatus.UNAUTHORIZED, BAD_LOGIN)
     return username
+
+
+def needs(feature, action):
+    """
+    Decorate a method of a route that takes an action on this kind of item.
+    It answers with a 401, before it reads anything else, if that takes an
+    account and there's no login, or if there's one that isn't valid. Swagger
+    says so too. A route for one item has to call check_item() as well.
+    """
+    login_needed = needs_login(feature, action)
+
+    def decorate(method):
+        @wraps(method)
+        def wrapper(*args, **kwargs):
+            if current_account() is None and login_needed:
+                abort(HTTPStatus.UNAUTHORIZED, NO_LOGIN)
+            g.needs = feature, action
+            return method(*args, **kwargs)
+        return docs.doc(
+            security=LOGIN_DOC if login_needed else [{}, LOGIN_DOC],
+            responses={HTTPStatus.UNAUTHORIZED.value: (
+                f'{NO_LOGIN}, or: {BAD_LOGIN}' if login_needed
+                else BAD_LOGIN)})(wrapper)
+    return decorate
+
+
+def check_item(item, missing):
+    """
+    Return an item, as it's stored, if whoever asks can do what the route
+    needs(). If not, answer with a 404 that says it's missing, the same for
+    one that isn't there and for someone else's. It's only a 403 if they can
+    see it.
+    """
+    feature, action = g.needs
+    if not item or not is_permitted(feature, READ, current_account(), item):
+        abort(HTTPStatus.NOT_FOUND, missing)
+    if not is_permitted(feature, action, current_account(), item):
+        abort(HTTPStatus.FORBIDDEN, LOADED)
+    return item

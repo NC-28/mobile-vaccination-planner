@@ -16,13 +16,13 @@ from campaigns.lifecycle import OPTIMIZE
 from data.checks import END, START
 from deployments.optimize import optimize_campaign, simulate_campaign
 from routing.schedule import VISIT_DATE
-from security.security import OWNER
+from security.security import CAMPAIGNS, OWNER, READ, UPDATE
 from server.campaign_endpoints import (CAMPAIGN_ID, CAMPAIGNS_EP, NO_CAMPAIGN,
                                        VERSION, VERSION_DOC, get_campaign,
                                        get_campaign_to_change,
                                        new_campaign_model, try_change)
 from server.mobile_unit_endpoints import unit_model
-from server.shared import TOO_BIG, json_object
+from server.shared import TOO_BIG, check_item, json_object, needs
 from server.site_endpoints import point_model
 
 OPTIMIZE_EP = f'{CAMPAIGNS_EP}{CAMPAIGN_ID}/{OPTIMIZE}'
@@ -136,6 +136,7 @@ class CampaignOptimize(Resource):
     """
     Runs the optimizer on a campaign.
     """
+    @needs(CAMPAIGNS, UPDATE)
     @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.CREATED, 'The results', deployment_model)
     @ns.response(HTTPStatus.BAD_REQUEST, "Why its settings can't be used")
@@ -153,6 +154,7 @@ class CampaignDeployment(Resource):
     """
     A campaign's current results.
     """
+    @needs(CAMPAIGNS, READ)
     @ns.response(HTTPStatus.OK, 'The results', deployment_model)
     @ns.response(HTTPStatus.NOT_FOUND, f'{NO_CAMPAIGN}, or {NO_RESULTS}')
     def get(self, campaign_id):
@@ -172,6 +174,7 @@ class CampaignSimulation(Resource):
     """
     Runs the optimizer on a campaign with some settings changed.
     """
+    @needs(CAMPAIGNS, UPDATE)
     @ns.expect(changes_model)
     @ns.response(HTTPStatus.CREATED, 'The scenario', deployment_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why a change is invalid')
@@ -183,8 +186,8 @@ class CampaignSimulation(Resource):
         Send only the settings to change. The campaign and its results stay
         as they are.
         """
-        changes = json_object()
         campaign = get_campaign(campaign_id)
+        changes = json_object()
         return (try_change(simulate_campaign, campaign, changes),
                 HTTPStatus.CREATED)
 
@@ -195,6 +198,7 @@ class CampaignScenarios(Resource):
     """
     A campaign's what-if scenarios.
     """
+    @needs(CAMPAIGNS, READ)
     @ns.response(HTTPStatus.OK, 'The scenarios', scenarios_model)
     def get(self, campaign_id):
         """
@@ -210,6 +214,7 @@ class DeploymentRoute(Resource):
     """
     Who visits the chosen sites, and when.
     """
+    @needs(CAMPAIGNS, READ)
     @ns.response(HTTPStatus.OK, 'The route', route_model)
     def get(self, deployment_id):
         """
@@ -218,7 +223,7 @@ class DeploymentRoute(Resource):
         as they are now.
         """
         deployment = dpqry.get_deployment(deployment_id)
-        if not deployment:
-            abort(HTTPStatus.NOT_FOUND, NO_DEPLOYMENT)
-        campaign = get_campaign(deployment[optimizer.CAMPAIGN_ID])
-        return route.plan_route(deployment, campaign.get(OWNER))
+        # it's whoever's campaign it is
+        campaign = check_item(deployment and cmqry.get_campaign(
+            deployment[optimizer.CAMPAIGN_ID]), NO_DEPLOYMENT)
+        return route.plan_route(deployment, campaign[OWNER])

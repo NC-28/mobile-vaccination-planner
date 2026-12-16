@@ -19,7 +19,9 @@ from access.baseline import (area_access, area_has_access, nearest_provider,
 from access.coverage import candidate_coverage
 from access.validation import DEFAULT_RADIUS_KM
 from geo.distance import MAX_DISTANCE_KM
-from server.shared import COUNTY_ARG, NO_COUNTY, county_arg
+from security.security import CANDIDATE_SITES, READ, VACCINATION_SITES
+from server.shared import (COUNTY_ARG, NO_COUNTY, county_arg,
+                           current_account, needs)
 from server.site_endpoints import (CANDIDATES_EP, NO_SITE, SITE_ID, get_site,
                                    point_model)
 
@@ -137,13 +139,15 @@ def county_and_radius():
 def areas_and_providers(county_fips, radius_km):
     """
     The county's areas, and the vaccination sites that could be in range of
-    one, or a 404 response if it has no areas: an empty list of underserved
-    ones would mean all have access.
+    one: the loaded ones, and those of whoever asks. Or a 404 response if it
+    has no areas: an empty list of underserved ones would mean all have
+    access.
     """
     areas = aqry.get_access_areas(county_fips)
     if not areas:
         abort(HTTPStatus.NOT_FOUND, NO_AREAS)
-    return areas, vsqry.get_access_providers(county_fips, radius_km)
+    return areas, vsqry.get_access_providers(county_fips, radius_km,
+                                             current_account())
 
 
 def underserved_in(county_fips, radius_km):
@@ -188,6 +192,7 @@ class CandidateCoverage(Resource):
     """
     The underserved people a candidate site would reach.
     """
+    @needs(CANDIDATE_SITES, READ)
     @ns.doc(params={RADIUS_ARG: RADIUS_DOC})
     @ns.response(HTTPStatus.OK, 'The coverage report',
                  candidate_coverage_model)
@@ -208,6 +213,7 @@ class Areas(Resource):
     """
     The areas of a county.
     """
+    @needs(VACCINATION_SITES, READ)
     @ns.doc(params=COUNTY_AND_RADIUS_DOC)
     @ns.response(HTTPStatus.OK, 'The areas', areas_model)
     @ns.response(HTTPStatus.BAD_REQUEST, f'{NO_COUNTY}, or {BAD_RADIUS}')
@@ -229,6 +235,7 @@ class AreaAccess(Resource):
     """
     Whether an area has access to vaccination.
     """
+    @needs(VACCINATION_SITES, READ)
     @ns.doc(params={RADIUS_ARG: RADIUS_DOC})
     @ns.response(HTTPStatus.OK, 'The access report', area_access_model)
     @ns.response(HTTPStatus.BAD_REQUEST, BAD_RADIUS)
@@ -239,7 +246,8 @@ class AreaAccess(Resource):
         """
         radius_km = radius_arg()
         area = get_area(area_id)
-        providers = vsqry.get_providers_within(area[dbc.LOCATION], radius_km)
+        providers = vsqry.get_providers_within(
+            area[dbc.LOCATION], radius_km, current_account())
         return area_access(area, providers, radius_km)
 
 
@@ -249,6 +257,7 @@ class NearestProvider(Resource):
     """
     The vaccination site nearest an area.
     """
+    @needs(VACCINATION_SITES, READ)
     @ns.response(HTTPStatus.OK, 'The nearest active site',
                  nearest_provider_model)
     @ns.response(HTTPStatus.NOT_FOUND, f'{NO_AREA}, or {NO_PROVIDER}')
@@ -257,7 +266,8 @@ class NearestProvider(Resource):
         Returns the active vaccination site nearest an area, at any distance.
         """
         area = get_area(area_id)
-        provider = vsqry.get_nearest_provider(area[dbc.LOCATION])
+        provider = vsqry.get_nearest_provider(area[dbc.LOCATION],
+                                              current_account())
         if not provider:
             abort(HTTPStatus.NOT_FOUND, NO_PROVIDER)
         return nearest_provider(area, [provider])
@@ -268,6 +278,7 @@ class UnderservedAreas(Resource):
     """
     The areas of a county that have no access to vaccination.
     """
+    @needs(VACCINATION_SITES, READ)
     @ns.doc(params=COUNTY_AND_RADIUS_DOC)
     @ns.response(HTTPStatus.OK, 'The underserved areas', underserved_model)
     @ns.response(HTTPStatus.BAD_REQUEST, f'{NO_COUNTY}, or {BAD_RADIUS}')

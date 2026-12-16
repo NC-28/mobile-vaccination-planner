@@ -47,3 +47,11 @@ def log_in(endpoints_use_test_db):
     for collection in (accounts.ACCOUNTS_COLLECTION,
                        accounts.SECRETS_COLLECTION):
         dbc.drop(collection, db=dbc.TEST_DB)
+
+
+@pytest.fixture
+def logged_in(request, log_in, monkeypatch):
+    """Every request of a test file's TEST_CLIENT is from its ME."""
+    login = log_in(request.module.ME)[shared.AUTHORIZATION]
+    monkeypatch.setitem(request.module.TEST_CLIENT.environ_base,
+                        'HTTP_AUTHORIZATION', login)

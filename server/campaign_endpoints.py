@@ -15,8 +15,10 @@ import examples.form_filler as ff
 from campaigns.lifecycle import (APPROVE, ARCHIVE, DEPLOY, OPTIMIZE, REOPEN,
                                  STATE_TABLE, ConflictError)
 from data.checks import MAX_TEXT
-from security.security import OWNER
-from server.shared import TOO_BIG, current_account, json_object
+from security.security import (CAMPAIGNS, CREATE, DELETE, OWNER, READ,
+                               UPDATE)
+from server.shared import (TOO_BIG, check_item, current_account, json_object,
+                           needs)
 
 CAMPAIGNS_EP = '/campaigns'
 CAMPAIGN_ID = '/<campaign_id>'
@@ -110,10 +112,7 @@ form_model = ns.model('CampaignForm', {
 
 
 def get_campaign(campaign_id):
-    campaign = cmqry.get_campaign(campaign_id)
-    if not campaign:
-        abort(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
-    return campaign
+    return check_item(cmqry.get_campaign(campaign_id), NO_CAMPAIGN)
 
 
 def version_of(campaign):
@@ -168,6 +167,7 @@ class Campaigns(Resource):
     """
     Lists the campaigns, and creates new ones.
     """
+    @needs(CAMPAIGNS, READ)
     @ns.response(HTTPStatus.OK, 'The campaigns', campaigns_model)
     def get(self):
         """
@@ -176,6 +176,7 @@ class Campaigns(Resource):
         campaigns = cmqry.get_campaigns(current_account())
         return {CAMPAIGNS_RESP: [as_shown(campaign) for campaign in campaigns]}
 
+    @needs(CAMPAIGNS, CREATE)
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.CREATED, 'The new campaign', campaign_model)
     @ns.response(HTTPStatus.BAD_REQUEST, 'Why the campaign is invalid')
@@ -184,8 +185,8 @@ class Campaigns(Resource):
         """
         Creates a campaign, as a draft, and returns it with its id.
         """
-        owner = current_account()
-        campaign_id = try_change(cmqry.add_campaign, json_object(), owner)
+        campaign_id = try_change(cmqry.add_campaign, json_object(),
+                                 current_account())
         return as_shown(get_campaign(campaign_id)), HTTPStatus.CREATED
 
 
@@ -208,6 +209,7 @@ class Campaign(Resource):
     """
     Gets, edits or deletes one campaign.
     """
+    @needs(CAMPAIGNS, READ)
     @ns.response(HTTPStatus.OK, 'The campaign', campaign_model)
     def get(self, campaign_id):
         """
@@ -215,6 +217,7 @@ class Campaign(Resource):
         """
         return as_shown(get_campaign(campaign_id))
 
+    @needs(CAMPAIGNS, UPDATE)
     @ns.doc(params={VERSION: VERSION_DOC})
     @ns.expect(new_campaign_model)
     @ns.response(HTTPStatus.OK, 'The edited campaign', campaign_model)
@@ -226,10 +229,11 @@ class Campaign(Resource):
         Edits a campaign. Send only the fields to change. Changing any but
         the name makes it a draft again.
         """
-        changes = json_object()
         campaign = get_campaign_to_change(campaign_id)
+        changes = json_object()
         return as_shown(try_change(cmqry.update_campaign, campaign, changes))
 
+    @needs(CAMPAIGNS, DELETE)
     @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.NO_CONTENT, 'Deleted')
     @ns.response(HTTPStatus.CONFLICT, cmqry.CHANGED)
@@ -237,9 +241,9 @@ class Campaign(Resource):
         """
         Deletes a campaign, whatever its status.
         """
-        campaign = cmqry.get_campaign(campaign_id)
-        if campaign:  # if not, it may still have results to delete
-            check_version(campaign)
+        if cmqry.get_campaign(campaign_id):
+            get_campaign_to_change(campaign_id)
+        # if it's gone already, it may still have results to delete
         if not cmqry.delete_campaign(campaign_id):
             abort(HTTPStatus.NOT_FOUND, NO_CAMPAIGN)
         return '', HTTPStatus.NO_CONTENT
@@ -252,6 +256,7 @@ class CampaignAction(Resource):
     """
     Moves a campaign through its lifecycle.
     """
+    @needs(CAMPAIGNS, UPDATE)
     @ns.doc(params={VERSION: VERSION_DOC})
     @ns.response(HTTPStatus.OK, 'The campaign, with its new status',
                  campaign_model)

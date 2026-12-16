@@ -28,6 +28,7 @@ from server.endpoints import app
 from server.site_endpoints import hours_model, point_model
 
 TEST_CLIENT = app.test_client()
+ME = 'nihaal'
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
@@ -53,7 +54,7 @@ def loaded_counties():
 
 
 @pytest.fixture(autouse=True)
-def no_units(endpoints_use_test_db):
+def no_units(logged_in):
     """Start with no mobile units, and drop any the test stores."""
     dbc.drop(muqry.UNITS_COLLECTION, db=dbc.TEST_DB)
     yield
@@ -71,7 +72,7 @@ def in_database():
 
 def store(**changes):
     """Store a unit without using the API."""
-    doc = {**NEW, **changes}
+    doc = {**NEW, OWNER: ME, **changes}
     unit_id = dbc.create(muqry.UNITS_COLLECTION, dict(doc),
                          db=dbc.TEST_DB).inserted_id
     return {**doc, muqry.ID: str(unit_id)}
@@ -108,7 +109,7 @@ def test_add_a_unit():
     resp = TEST_CLIENT.post(ep.UNITS_EP, json=NEW)
     assert resp.status_code == CREATED
     added = resp.get_json()
-    assert added == {**NEW, muqry.ID: added[muqry.ID]}
+    assert added == {**NEW, OWNER: ME, muqry.ID: added[muqry.ID]}
     assert in_database() == {added[muqry.ID]: added}
 
 

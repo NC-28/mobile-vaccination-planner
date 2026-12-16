@@ -30,9 +30,11 @@ import server.shared as shared
 import server.site_endpoints as ep
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
+from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
+ME = 'nihaal'
 
 OPEN_HOURS = {'days': ['Mon', 'Wed', 'Sat'], 'start': '09:00', 'end': '17:00'}
 
@@ -102,7 +104,7 @@ def raw_sites(site_type, read_raw):
 
 
 @pytest.fixture(autouse=True)
-def only_raw_sites_stay(site_type, raw_sites, endpoints_use_test_db):
+def only_raw_sites_stay(site_type, raw_sites, logged_in):
     """Remove whatever a test added."""
     ids = [ObjectId(site_id) for site_id in in_database(site_type)]
     yield
@@ -117,10 +119,11 @@ def new_site(raw_sites):
 
 @pytest.fixture
 def stored_site(site_type, new_site):
-    """A copy of a real site, stored without using the API."""
-    site_id = dbc.create(site_type.collection, dict(new_site),
+    """My own copy of a real site, stored without using the API."""
+    site = {**new_site, OWNER: ME}
+    site_id = dbc.create(site_type.collection, dict(site),
                          db=dbc.TEST_DB).inserted_id
-    return {**new_site, site_type.qry.ID: str(site_id)}
+    return {**site, site_type.qry.ID: str(site_id)}
 
 
 def in_database(site_type):
@@ -194,7 +197,7 @@ def test_add_a_site(site_type, new_site):
     assert resp.status_code == CREATED
     added = resp.get_json()
     site_id = added[site_type.qry.ID]
-    assert added == {**site, site_type.qry.ID: site_id}
+    assert added == {**site, OWNER: ME, site_type.qry.ID: site_id}
     assert site_id not in before
     assert in_database(site_type) == {**before, site_id: added}
 

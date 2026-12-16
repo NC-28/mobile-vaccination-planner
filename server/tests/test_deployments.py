@@ -43,6 +43,7 @@ from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
+ME = 'nihaal'
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
@@ -86,7 +87,7 @@ def loaded_places():
 
 
 @pytest.fixture(autouse=True)
-def no_plans(endpoints_use_test_db):
+def no_plans(logged_in):
     """
     Start with no campaigns or deployments, and with two mobile units. Drop
     them, and any the test stores.
@@ -95,7 +96,8 @@ def no_plans(endpoints_use_test_db):
         dbc.drop(collection, db=dbc.TEST_DB)
     for unit_id in (UNIT, OTHER_UNIT):
         dbc.create(muqry.UNITS_COLLECTION,
-                   {dbc.MONGO_ID: ObjectId(unit_id), **UNIT_FIELDS},
+                   {dbc.MONGO_ID: ObjectId(unit_id), **UNIT_FIELDS,
+                    OWNER: ME},
                    db=dbc.TEST_DB)
     yield
     for collection in (*PLANS, muqry.UNITS_COLLECTION):
@@ -114,7 +116,8 @@ def in_database():
 
 def store(status=lc.DRAFT, **fields):
     """Store a campaign without using the API."""
-    doc = {**NEW, cmqry.STATUS: status, cmqry.DEPLOYMENT_ID: None, **fields}
+    doc = {**NEW, OWNER: ME, cmqry.STATUS: status, cmqry.DEPLOYMENT_ID: None,
+           **fields}
     campaign_id = dbc.create(cmqry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
     return {**doc, cmqry.ID: str(campaign_id)}
@@ -194,7 +197,7 @@ def test_a_draft_has_no_results():
     edited = store()[cmqry.ID]
     post_optimize(edited)
     assert TEST_CLIENT.put(path(edited), json=FEWER_DOSES).status_code == OK
-    older = {**NEW, cmqry.STATUS: lc.DRAFT}
+    older = {**NEW, OWNER: ME, cmqry.STATUS: lc.DRAFT}
     older = dbc.create(cmqry.CAMPAIGNS_COLLECTION, older,
                        db=dbc.TEST_DB).inserted_id
     for campaign_id in (store()[cmqry.ID], edited, older):
@@ -312,12 +315,11 @@ def test_the_routes_of_results_and_of_a_scenario():
         resp = get_route(deployment[dpqry.ID])
         assert resp.status_code == OK
         planned = resp.get_json()
-        assert planned == route.plan_route(deployment, db=dbc.TEST_DB)
+        assert planned == route.plan_route(deployment, ME, db=dbc.TEST_DB)
         assert set(planned) == set(ep.route_model)
         unit_route, = planned[route.ROUTES]
         assert set(unit_route) == set(ep.unit_route_model)
-        assert set(unit_route[route.UNIT]) == set(unit_ep.unit_model) - {
-            OWNER}
+        assert set(unit_route[route.UNIT]) == set(unit_ep.unit_model)
         assert unit_route[route.VISITS] and planned[route.UNASSIGNED]
         for visit in unit_route[route.VISITS]:
             assert set(visit) == set(ep.visit_model)

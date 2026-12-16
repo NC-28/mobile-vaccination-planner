@@ -122,7 +122,7 @@ def listed(kind, sent):
 
 @pytest.mark.parametrize('kind', KINDS)
 def test_whoever_adds_it_owns_it(headers, new_item, kind):
-    """Only they find it in their list."""
+    """Only they find it in their list. A visitor has none of the others."""
     _, collection, _, _ = KINDS[kind]
     for who in (ME, SOMEONE_ELSE):
         status, added = post(kind, new_item(kind, who), headers[who])
@@ -132,7 +132,8 @@ def test_whoever_adds_it_owns_it(headers, new_item, kind):
                               db=dbc.TEST_DB)
         assert stored[OWNER] == who
         assert listed(kind, headers[who]) == [added[muqry.ID]]
-    assert listed(kind, headers[None]) == []
+    if 'site' in kind:
+        assert listed(kind, headers[None]) == []
 
 
 @pytest.mark.parametrize('kind', KINDS)

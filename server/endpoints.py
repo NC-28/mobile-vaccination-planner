@@ -12,15 +12,19 @@ from server.area_endpoints import ns as areas_ns
 from server.campaign_endpoints import ns as campaigns_ns
 from server.deployment_endpoints import ns as deployments_ns
 from server.mobile_unit_endpoints import ns as mobile_units_ns
-from server.shared import MAX_BODY_BYTES
+from server.shared import AUTHORIZATIONS, MAX_BODY_BYTES
 from server.site_endpoints import ns as sites_ns
 
+# How long a browser remembers that a page may send a login here. It asks
+# before each request otherwise. Two hours is the most that Chrome allows.
+ASK_AGAIN = 2 * 60 * 60  # seconds
+
 app = Flask(__name__)
-CORS(app)
+CORS(app, max_age=ASK_AGAIN)
 app.config['MAX_CONTENT_LENGTH'] = MAX_BODY_BYTES  # 413 for anything bigger
 # otherwise flask-restx adds route suggestions to our 404 messages
 app.config['RESTX_ERROR_404_HELP'] = False
-api = Api(app)
+api = Api(app, authorizations=AUTHORIZATIONS)
 api.add_namespace(accounts_ns)
 api.add_namespace(sites_ns)
 api.add_namespace(areas_ns)

@@ -31,6 +31,7 @@ from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
+ME = 'nihaal'
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'
@@ -64,7 +65,7 @@ def loaded_places():
 
 
 @pytest.fixture(autouse=True)
-def no_campaigns(endpoints_use_test_db):
+def no_campaigns(logged_in):
     """
     Start with no campaigns, and with the mobile units they can use. Drop
     them, and any campaigns the test stores.
@@ -74,7 +75,7 @@ def no_campaigns(endpoints_use_test_db):
     for unit_id in (UNIT, OTHER_UNIT, BROKEN_UNIT):
         dbc.create(muqry.UNITS_COLLECTION, {
             dbc.MONGO_ID: ObjectId(unit_id), muqry.NAME: 'Van',
-            muqry.ACTIVE: unit_id != BROKEN_UNIT}, db=dbc.TEST_DB)
+            muqry.ACTIVE: unit_id != BROKEN_UNIT, OWNER: ME}, db=dbc.TEST_DB)
     yield
     dbc.drop(cmqry.CAMPAIGNS_COLLECTION, db=dbc.TEST_DB)
     dbc.drop(muqry.UNITS_COLLECTION, db=dbc.TEST_DB)
@@ -92,7 +93,7 @@ def in_database():
 
 def store(status=lc.DRAFT):
     """Store a campaign without using the API."""
-    doc = {**NEW, cmqry.STATUS: status,
+    doc = {**NEW, OWNER: ME, cmqry.STATUS: status,
            cmqry.DEPLOYMENT_ID: None if status == lc.DRAFT else RESULTS}
     campaign_id = dbc.create(cmqry.CAMPAIGNS_COLLECTION, dict(doc),
                              db=dbc.TEST_DB).inserted_id
@@ -158,7 +159,7 @@ def test_create_a_campaign():
     resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json=NEW)
     assert resp.status_code == CREATED
     campaign_id = resp.get_json()[cmqry.ID]
-    created = {**NEW, **AS_DRAFT, cmqry.ID: campaign_id}
+    created = {**NEW, **AS_DRAFT, OWNER: ME, cmqry.ID: campaign_id}
     assert resp.get_json() == as_shown(created)
     assert in_database() == {campaign_id: created}
 
@@ -249,7 +250,8 @@ def test_an_invalid_campaign(change):
     resp = TEST_CLIENT.post(ep.CAMPAIGNS_EP, json={**NEW, **change})
     assert resp.status_code == BAD_REQUEST
     assert resp.get_json() == {
-        MESSAGE: reason(ValueError, cmqry.add_campaign, {**NEW, **change})}
+        MESSAGE: reason(ValueError, cmqry.add_campaign, {**NEW, **change},
+                        ME)}
     resp = TEST_CLIENT.put(path(campaign), json=change)
     assert resp.status_code == BAD_REQUEST
     assert resp.get_json() == {
@@ -318,7 +320,7 @@ def test_the_version_says_if_anything_changed():
                {cmqry.OBJECTIVE: 'other'}, {cmqry.STATUS: lc.APPROVED},
                {cmqry.DEPLOYMENT_ID: str(ObjectId())}]
     assert {field for change in changes for field in change} == (
-        set(campaign) - {cmqry.ID})
+        set(campaign) - {cmqry.ID, OWNER})  # which never changes
     for change in changes:
         for fields in (change, campaign):
             dbc.update(cmqry.CAMPAIGNS_COLLECTION,
@@ -392,7 +394,7 @@ def test_a_campaign_filled_in_from_the_form():
     campaign_id = resp.get_json()[cmqry.ID]
     assert in_database() == {campaign_id: {
         **filled, cmqry.OBJECTIVE: cmqry.MAX_COVERAGE, **AS_DRAFT,
-        cmqry.ID: campaign_id}}
+        OWNER: ME, cmqry.ID: campaign_id}}
 
 
 def test_swagger_describes_a_campaign():
