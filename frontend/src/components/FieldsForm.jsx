@@ -8,6 +8,7 @@ export const LATITUDE = 'Latitude'
 export const LONGITUDE = 'Longitude'
 export const FROM = 'From'
 export const TO = 'To'
+export const NO_DAY_MSG = 'Tick at least one day'
 
 // the box for a field with one value. the browser checks the simple limits
 // before sending
@@ -57,6 +58,7 @@ function PointInputs({ value, onChange }) {
 function HoursInputs({ field, value, onChange }) {
   // optional ones can be left blank, but not half filled in
   const required = !field.optional || !noHours(value)
+  const noDay = required && value.days.length === 0
 
   function toggle(day) {
     const { days } = value
@@ -68,7 +70,13 @@ function HoursInputs({ field, value, onChange }) {
       {WEEK.map((day) => (
         <label key={day}>
           {day}
-          <input type="checkbox" checked={value.days.includes(day)} onChange={() => toggle(day)} />
+          <input
+            type="checkbox"
+            checked={value.days.includes(day)}
+            onChange={() => toggle(day)}
+            // the browser shows this and doesn't send the form
+            ref={(box) => box?.setCustomValidity(noDay ? NO_DAY_MSG : '')}
+          />
         </label>
       ))}
       {[[FROM, 'start'], [TO, 'end', value.start]].map(([label, name, earliest]) => (

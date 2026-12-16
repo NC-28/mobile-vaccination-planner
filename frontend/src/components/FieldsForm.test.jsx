@@ -4,7 +4,9 @@ import { expect, test, vi } from 'vitest'
 import { FORM_KEY } from '../api/client.js'
 import formAnswer from '../testdata/form.json'
 import { HOURS, POINT, WEEK, YES_NO } from '../form.js'
-import FieldsForm, { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, TO } from './FieldsForm.jsx'
+import FieldsForm, {
+  CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, NO_DAY_MSG, TO,
+} from './FieldsForm.jsx'
 
 const FIELDS = formAnswer[FORM_KEY]
 const SUBMIT = 'Send'
@@ -234,6 +236,18 @@ test.each([
   fillIn()
   await submit(user)
   expect(onSubmit).not.toHaveBeenCalled()
+})
+
+test('hours need a day, and say so', async () => {
+  const { onSubmit, user } = renderForm({ fields: [SITE_FIELDS.at(-1)] })
+  typeIn(FROM, '09:00')
+  typeIn(TO, '17:00')
+  await submit(user)
+  expect(onSubmit).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('Mon').validationMessage).toBe(NO_DAY_MSG)
+  await user.click(screen.getByLabelText('Tue'))
+  await submit(user)
+  expect(onSubmit.mock.calls[0][0].availability.days).toEqual(['Tue'])
 })
 
 test('hours that are not optional need both times', async () => {

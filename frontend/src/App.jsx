@@ -5,6 +5,7 @@ import CampaignsPage from './pages/CampaignsPage.jsx'
 import SitesPage from './pages/SitesPage.jsx'
 import MapPage from './pages/MapPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
+import UnitsPage from './pages/UnitsPage.jsx'
 import ApiStatus from './components/ApiStatus.jsx'
 import CountyPicker from './components/CountyPicker.jsx'
 import useLoad from './useLoad.js'
@@ -26,6 +27,7 @@ function App() {
           <NavLink to="/campaigns">Campaigns</NavLink>
           <NavLink to="/sites">Sites</NavLink>
           <NavLink to="/map">Map</NavLink>
+          <NavLink to="/units">Mobile units</NavLink>
         </nav>
         <ApiStatus />
       </header>
@@ -36,6 +38,7 @@ function App() {
           <Route path="/sites" element={<SitesPage county={county} countyPicker={countyPicker} />} />
           <Route path="/map" element={<MapPage form={form} county={county} countyPicker={countyPicker} />} />
           <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
+          <Route path="/units" element={<UnitsPage />} />
           <Route path="*" element={<Navigate to="/campaigns" replace />} />
         </Routes>
       </main>

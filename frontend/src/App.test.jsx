@@ -33,7 +33,7 @@ function renderAt(url) {
 test('shows the app name and all nav links', () => {
   renderAt('/campaigns')
   expect(screen.getByRole('heading', { name: 'Mobile Vaccination Planner' })).toBeTruthy()
-  for (const name of ['Campaigns', 'Sites', 'Map']) {
+  for (const name of ['Campaigns', 'Sites', 'Map', 'Mobile units']) {
     expect(screen.getByRole('link', { name })).toBeTruthy()
   }
 })
@@ -50,11 +50,11 @@ test('opens the results of a campaign at its address', () => {
   expect(screen.getByRole('link', { name: 'Campaigns' }).className).toBe('active')
 })
 
-test('clicking a nav link opens that page', async () => {
+test.each(['Sites', 'Mobile units'])('clicking a nav link opens that page: %s', async (name) => {
   const user = userEvent.setup()
   renderAt('/campaigns')
-  await user.click(screen.getByRole('link', { name: 'Sites' }))
-  expect(await screen.findByRole('heading', { level: 2, name: 'Sites' })).toBeTruthy()
+  await user.click(screen.getByRole('link', { name }))
+  expect(await screen.findByRole('heading', { level: 2, name })).toBeTruthy()
 })
 
 test('the county stays picked on another page and back', async () => {

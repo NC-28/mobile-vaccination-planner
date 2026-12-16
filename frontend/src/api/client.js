@@ -11,6 +11,7 @@ export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
 export const AREAS_PATH = '/areas'
+export const UNITS_PATH = '/mobile-units'
 export const COUNTY_ARG = 'county'
 export const RADIUS_ARG = 'radius'
 export const VERSION_ARG = 'version'
@@ -22,6 +23,8 @@ export const AREAS_KEY = 'Areas'
 // keys from server/campaign_endpoints.py, CAMPAIGNS_RESP and FORM_RESP
 export const CAMPAIGNS_KEY = 'Campaigns'
 export const FORM_KEY = 'Form'
+// UNITS_RESP in server/mobile_unit_endpoints.py
+export const UNITS_KEY = 'Units'
 // SCENARIOS_RESP in server/deployment_endpoints.py
 export const SCENARIOS_KEY = 'Scenarios'
 
@@ -143,6 +146,11 @@ export async function getResults(id) {
 // run the optimizer with other settings, which saves a scenario and returns it
 export function simulate({ id }, changes) {
   return send('POST', `${CAMPAIGNS_PATH}/${id}/simulate`, changes)
+}
+
+export async function getUnits() {
+  const data = await getJson(UNITS_PATH)
+  return data[UNITS_KEY]
 }
 
 // add, change or delete a site or mobile unit, path is the one of its list
