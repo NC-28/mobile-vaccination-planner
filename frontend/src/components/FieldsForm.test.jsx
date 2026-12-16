@@ -7,8 +7,8 @@ import unitsAnswer from '../testdata/units.json'
 import { CENTER, CUSTOM, HOURS, PLACE, POINT, START, WEEK, YES_NO } from '../form.js'
 import { withUnits } from '../units.js'
 import FieldsForm, {
-  CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, NOT_LISTED_MSG, NOT_LOADED_MSG, NO_DAY_MSG, PLACE_LABEL,
-  TO, WAY,
+  CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, NOT_LISTED_MSG, NOT_LOADED_MSG, NO_DAY_MSG, NO_TICK_MSG,
+  PLACE_LABEL, TO, WAY,
 } from './FieldsForm.jsx'
 
 const UNITS = unitsAnswer[UNITS_KEY]
@@ -19,7 +19,7 @@ const REASON = 'radius_km must be a number above 0, up to 20037.'
 // a value for each of the form's fields
 const TYPED = {
   name: 'Flu clinics', county_fips: '36107', available_doses: 1000, unit_ids: [UNITS[0].id, UNITS[2].id],
-  first_day: '2027-01-11', last_day: '2027-01-12', radius_km: 2.5, objective: 'max_coverage',
+  first_day: '2027-01-11', last_day: '2027-01-12', radius_km: 2.5,
 }
 
 // the box of the field with this name
@@ -91,8 +91,8 @@ test('shows a value that is not one of the choices as it is', async () => {
   const { onSubmit, user } = renderForm({ values: { ...TYPED, county_fips: '99999' } })
   expect(box('county_fips').selectedOptions[0].text).toBe('99999')
   // and the real choices stay as they are
-  expect([...box('objective').options].map(({ text }) => text)).toEqual(
-    Object.values(FIELDS.find((field) => field.fld_nm === 'objective').choices))
+  expect([...box('county_fips').options].map(({ text }) => text).sort()).toEqual(
+    ['99999', ...Object.values(FIELDS.find((field) => field.fld_nm === 'county_fips').choices)].sort())
   await submit(user)
   expect(onSubmit).toHaveBeenCalledWith({ ...TYPED, county_fips: '99999' }, {})
 })
@@ -101,8 +101,7 @@ test('passes what was typed, with numbers as numbers', async () => {
   const { onSubmit, user } = renderForm()
   await fill(user, TYPED)
   await submit(user)
-  const { objective: _, ...changed } = TYPED
-  expect(onSubmit.mock.calls).toEqual([[TYPED, changed]])
+  expect(onSubmit.mock.calls).toEqual([[TYPED, TYPED]])
 })
 
 // the backend refuses these, or would take an empty box as 0
@@ -112,7 +111,7 @@ test.each([
   ['first_day', ''],
   ['last_day', ''],
   ...FIELDS.filter((field) => field.typecast === 'int').flatMap(({ fld_nm: name }) => [
-    [name, ''], [name, '2.5'], [name, '-1'],
+    [name, ''], [name, '2.5'], [name, '-1'], [name, '0'],
   ]),
 ])('does not send %s as "%s"', async (name, value) => {
   const { onSubmit, user } = renderForm()
@@ -121,11 +120,27 @@ test.each([
   expect(onSubmit).not.toHaveBeenCalled()
 })
 
-test('0 is allowed', async () => {
+test('asks for at least one tick', async () => {
   const { onSubmit, user } = renderForm()
-  await fill(user, { ...TYPED, available_doses: 0 })
+  await fill(user, { ...TYPED, unit_ids: [] })
   await submit(user)
-  expect(onSubmit.mock.calls[0][0]).toEqual({ ...TYPED, available_doses: 0 })
+  expect(onSubmit).not.toHaveBeenCalled()
+  expect(screen.getByLabelText(UNIT_LABELS[UNITS[0].id]).validationMessage).toBe(NO_TICK_MSG)
+})
+
+test('a tick for something that left the list does not count', async () => {
+  const { onSubmit, user } = renderForm({ values: { ...TYPED, unit_ids: ['gone'] } })
+  await submit(user)
+  expect(onSubmit).not.toHaveBeenCalled()
+  await tick(user, [UNITS[0].id])
+  await submit(user)
+  expect(onSubmit.mock.lastCall[0].unit_ids).toEqual([UNITS[0].id])
+})
+
+test('can show something about what is typed so far', async () => {
+  const { user } = renderForm({ hints: ({ name }) => <p>{`Hello ${name}`}</p> })
+  await user.type(box('name'), 'you')
+  expect(screen.getByText('Hello you')).toBeTruthy()
 })
 
 test('starts again after sending', async () => {

@@ -192,6 +192,15 @@ fieldset.fields-form {
   flex: 1 1 360px;
 }
 
+.hints p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.hints {
+  margin-bottom: 16px;
+}
+
 .field-group legend {
   font-size: 14px;
 }

@@ -11,6 +11,7 @@ export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
 export const FORM_PATH = '/campaigns/form'
 export const AREAS_PATH = '/areas'
+export const UNDERSERVED_PATH = '/access/underserved'
 export const UNITS_PATH = '/mobile-units'
 export const DEPLOYMENTS_PATH = '/deployments'
 export const COUNTY_ARG = 'county'
@@ -109,6 +110,12 @@ export async function getPlaces(county) {
 // is what areasQuery gives
 export async function getAreas(query) {
   const data = await getJson(`${AREAS_PATH}?${query}`)
+  return data[AREAS_KEY]
+}
+
+// only the areas without one
+export async function getUnderserved(query) {
+  const data = await getJson(`${UNDERSERVED_PATH}?${query}`)
   return data[AREAS_KEY]
 }
 

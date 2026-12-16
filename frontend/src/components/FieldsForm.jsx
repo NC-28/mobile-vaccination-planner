@@ -10,6 +10,7 @@ export const LONGITUDE = 'Longitude'
 export const FROM = 'From'
 export const TO = 'To'
 export const NO_DAY_MSG = 'Tick at least one day'
+export const NO_TICK_MSG = 'Tick at least one'
 export const WAY = 'Starts from'
 export const WAYS = {
   [CENTER]: 'The center of the county', [PLACE]: 'A place from a list', [CUSTOM]: 'Custom',
@@ -45,8 +46,10 @@ function FieldInput({ field, value, onChange }) {
   return <input {...props} type={field.input_type === DATE ? 'date' : undefined} />
 }
 
-// a list to tick any number of
+// a list to tick at least one of
 function TickList({ field, value, onChange }) {
+  // one that was ticked can have left the list since
+  const any = Object.keys(field.choices).some((choice) => value.includes(choice))
   return Object.entries(field.choices).map(([choice, text]) => (
     <label key={choice} className="tick">
       <input
@@ -54,6 +57,8 @@ function TickList({ field, value, onChange }) {
         checked={value.includes(choice)}
         onChange={() => onChange(
           value.includes(choice) ? value.filter((other) => other !== choice) : [...value, choice])}
+        // the browser shows this and doesn't send the form
+        ref={(box) => box?.setCustomValidity(any ? '' : NO_TICK_MSG)}
       />
       {text}
     </label>
@@ -163,8 +168,9 @@ const GROUPS = { [POINT]: PointInputs, [START]: StartInputs, [HOURS]: HoursInput
 // a form for any fields, described as in form.js. onSubmit gets their values,
 // and the ones that aren't what the form started with, and returns a promise:
 // if it fails, the form shows why and keeps what was typed, and if not, it
-// starts again. disabled is for while something else is being sent
-function FieldsForm({ fields, values = {}, submitLabel, disabled, onSubmit, onCancel }) {
+// starts again. disabled is for while something else is being sent, and hints
+// gets what's typed so far and gives what to show about it
+function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmit, onCancel }) {
   const start = Object.fromEntries(
     fields.map((field) => [field.fld_nm, toTyped(field, values[field.fld_nm])]))
   const [typed, setTyped] = useState(start)
@@ -219,6 +225,7 @@ function FieldsForm({ fields, values = {}, submitLabel, disabled, onSubmit, onCa
         <button type="submit">{submitLabel}</button>
         {onCancel && <button type="button" onClick={onCancel}>{CANCEL_BUTTON}</button>}
       </fieldset>
+      {hints?.(typed)}
       {error && <p className="error">{error}</p>}
     </form>
   )

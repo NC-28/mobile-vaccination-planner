@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
-  API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, UNITS_KEY, UNITS_PATH, VERSION_ARG,
+  API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, UNDERSERVED_PATH, UNITS_KEY, UNITS_PATH,
+  VERSION_ARG, areasQuery,
 } from '../api/client.js'
 import { CANCEL_BUTTON } from '../components/FieldsForm.jsx'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
@@ -12,6 +13,7 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import { formatDate } from '../dates.js'
 import { formatCount } from '../format.js'
 import formAnswer from '../testdata/form.json'
+import underservedAnswer from '../testdata/underserved.json'
 import unitsAnswer from '../testdata/units.json'
 import { CANNOT_GO, DELETED, UNITS_ERROR, unitLabel } from '../units.js'
 import CampaignsPage, {
@@ -33,6 +35,7 @@ const EVERY_ACTION = CAMPAIGNS.flatMap(
   (campaign) => campaign.actions.map((action) => [action, campaign.status]))
 const LIST = `GET ${CAMPAIGNS_PATH}`
 const READ_UNITS = `GET ${UNITS_PATH}`
+const underservedIn = (county) => `GET ${UNDERSERVED_PATH}?${areasQuery(county, 5)}`
 const CHANGED = 'Someone changed or deleted this campaign after it was read'
 const CONFLICT = 409
 const ELSEWHERE = 'Another page'
@@ -84,7 +87,12 @@ function listed() {
 // show the page, with these campaigns and answers to changes
 async function open(answers = {}, campaigns = CAMPAIGNS) {
   fetchMock = fakeApi({
-    [LIST]: { [CAMPAIGNS_KEY]: campaigns }, [READ_UNITS]: unitsAnswer, ...answers })
+    [LIST]: { [CAMPAIGNS_KEY]: campaigns },
+    [READ_UNITS]: unitsAnswer,
+    [underservedIn(COUNTY)]: underservedAnswer,
+    [underservedIn(DRAFT.county_fips)]: underservedAnswer,
+    ...answers,
+  })
   render(page())
   await (campaigns.length ? screen.findByText(campaigns[0].name) : screen.findByText(NO_CAMPAIGNS_MSG))
   await waitFor(() => expect(screen.queryByText(LOADING_MSG)).toBeNull())
@@ -293,7 +301,7 @@ test('creates a campaign in the picked county', async () => {
   expect(box('county_fips').value).toBe(COUNTY)
   const campaign = {
     name: 'Flu clinics', county_fips: COUNTY, available_doses: 1000, unit_ids: [UNITS[0].id, UNITS[2].id],
-    first_day: '2027-01-11', last_day: '2027-01-15', radius_km: 2.5, objective: 'max_coverage',
+    first_day: '2027-01-11', last_day: '2027-01-15', radius_km: 2.5,
   }
   await tick(user, UNITS[2])
   await tick(user, UNITS[0])
@@ -372,6 +380,20 @@ test('an edit refused because of a colleague keeps what was typed, and stays ref
   await retype(user, 'available_doses', 500)
   await save()
   expect(sent().at(-1)).toEqual([put(theirs), { available_doses: 500 }])
+})
+
+test('shows hints about a new campaign, and about the one being edited', async () => {
+  const user = await open()
+  // the new one has no units or dates yet, but a county
+  expect(await screen.findByText(/people in Tioga have no vaccination site/)).toBeTruthy()
+  expect(screen.queryByText(/in all = up to/)).toBeNull()
+  await fillIn(user)
+  expect(screen.getByText(/^1 unit works 1 day in all/)).toBeTruthy()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  const shown = (text) => screen.queryAllByText(text).filter((found) => !found.closest('[hidden]'))
+  await waitFor(() => expect(shown(/people in Broome have no vaccination site/)).toHaveLength(1))
+  expect(shown(/^3 units work 6 days in all/)).toHaveLength(1)
+  expect(shown(/Tioga have|^1 unit works/)).toEqual([])
 })
 
 const [FIRST, SECOND] = UNITS

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   addCampaign, deleteCampaign, getCampaigns, getUnits, runAction, updateCampaign,
 } from '../api/client.js'
+import CampaignHints from '../components/CampaignHints.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
 import { formatSetting } from '../format.js'
@@ -23,9 +24,6 @@ export const RESULTS_LINK = 'Results'
 export const STATUS_HEADER = 'Status'
 export const CLEARS_RESULTS_MSG =
   'Changing anything but the name makes this campaign a draft again and clears its results.'
-
-// not in the table, since there's only one for now
-const OBJECTIVE = 'objective'
 
 // from campaigns/lifecycle.py, this action leads to the results
 const OPTIMIZE = 'optimize'
@@ -108,9 +106,9 @@ function CampaignsPage({ form, county }) {
 
   // one thing at a time, and never on campaigns that are out of date
   const disabled = waiting || campaigns.loading || campaigns.error !== null || editing !== null
-  const columns = (form.data ?? []).filter((field) => field.fld_nm !== OBJECTIVE)
   const ready = form.data && units.data
   const canCreate = units.data?.some(({ active }) => active)
+  const hints = (typed) => <CampaignHints fields={form.data} units={units.data} typed={typed} />
 
   return (
     <section>
@@ -131,6 +129,7 @@ function CampaignsPage({ form, county }) {
             values={{ county_fips: county }}
             submitLabel={CREATE_BUTTON}
             disabled={waiting}
+            hints={hints}
             onSubmit={(values) => change(() => addCampaign(values))}
           />
         </div>
@@ -143,6 +142,7 @@ function CampaignsPage({ form, county }) {
             fields={withUnits(form.data, units.data, editing.unit_ids)}
             values={editing}
             submitLabel={SAVE_BUTTON}
+            hints={hints}
             onSubmit={saveEdit}
             onCancel={() => setEditing(null)}
           />
@@ -156,7 +156,7 @@ function CampaignsPage({ form, county }) {
         <table className="data-table">
           <thead>
             <tr>
-              {columns.map((field) => <th key={field.fld_nm}>{field.question}</th>)}
+              {form.data.map((field) => <th key={field.fld_nm}>{field.question}</th>)}
               <th>{STATUS_HEADER}</th>
               <th />
             </tr>
@@ -164,7 +164,7 @@ function CampaignsPage({ form, county }) {
           <tbody>
             {campaigns.data.map((campaign) => (
               <tr key={campaign.id}>
-                {columns.map((field) => (
+                {form.data.map((field) => (
                   <td key={field.fld_nm}>{formatSetting(field, campaign[field.fld_nm])}</td>
                 ))}
                 <td>{campaign.status}</td>
