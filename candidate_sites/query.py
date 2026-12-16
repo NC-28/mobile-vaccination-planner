@@ -100,18 +100,22 @@ def update_site(site_id, changes, db=dbc.SE_DB):
     """
     Change some of a site's fields. Returns False if there's no such site.
     Raises ValueError, with the reason, if the changed site is invalid.
+    It's saved only if the site is still as it was read. If someone changed
+    it meanwhile, that's checked again, since two valid changes can make an
+    invalid site.
     """
-    site = get_site(site_id, db=db)
-    if not site:
-        return False
-    del site[ID]
-    site.pop(OWNER, None)  # so that changes can't name one either
-    _check({**site, **changes}, db)
-    if changes:
-        dbc.update(CANDIDATES_COLLECTION, dbc.id_filter(site_id), changes,
-                   db=db)
-        cache.clear()
-    return True
+    while site := get_site(site_id, db=db):
+        del site[ID]
+        as_read = {**site, **dbc.id_filter(site_id)}
+        site.pop(OWNER, None)  # so that changes can't name one either
+        _check({**site, **changes}, db)
+        if not changes:
+            return True
+        if dbc.update(CANDIDATES_COLLECTION, as_read, changes,
+                      db=db).matched_count:
+            cache.clear()
+            return True
+    return False
 
 
 def delete_site(site_id, db=dbc.SE_DB):

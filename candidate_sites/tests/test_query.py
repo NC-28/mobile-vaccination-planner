@@ -228,6 +228,61 @@ def test_a_site_with_a_blank_address_can_be_updated(new_site):
     assert qry.get_site(site[qry.ID], db=dbc.TEST_DB) == {**site, **changes}
 
 
+@pytest.fixture
+def far_away(new_site):
+    """Changes that move new_site to a county of its state that is far."""
+    area = max(areas_load.read_areas(), key=lambda area: distance_km(
+        area[dbc.LOCATION], new_site[dbc.LOCATION]))
+    return {qry.COUNTY_FIPS: area[areas_qry.COUNTY_FIPS],
+            dbc.LOCATION: area[dbc.LOCATION]}
+
+
+@pytest.fixture
+def meanwhile(monkeypatch):
+    """Make something happen once, after an edit is checked and before it's
+    saved."""
+    def arrange(action):
+        check = qry._check
+
+        def then_act(site, db):
+            check(site, db)
+            monkeypatch.setattr(qry, '_check', check)
+            action()
+        monkeypatch.setattr(qry, '_check', then_act)
+    return arrange
+
+
+def test_two_edits_at_the_same_moment(new_site, meanwhile):
+    """Both are saved, if they can go together."""
+    site_id = qry.add_site(new_site, ME, db=dbc.TEST_DB)
+    first, second = {qry.NAME: 'First'}, {qry.CAPACITY: 1}
+    meanwhile(lambda: qry.update_site(site_id, first, db=dbc.TEST_DB))
+    assert qry.update_site(site_id, second, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {
+        **new_site, **first, **second, qry.ID: site_id, OWNER: ME}
+
+
+def test_two_edits_that_cannot_go_together(new_site, far_away, meanwhile):
+    """
+    One moves a site to another county, and the other within its own. Both
+    are valid, but not together, so the second is refused.
+    """
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    here = {dbc.LOCATION: new_site[dbc.LOCATION]}
+    meanwhile(lambda: qry.update_site(site_id, far_away, db=dbc.TEST_DB))
+    with pytest.raises(ValueError, match=qry.TOO_FAR):
+        qry.update_site(site_id, here, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {
+        **new_site, **far_away, qry.ID: site_id}
+
+
+def test_a_site_deleted_during_an_edit(new_site, meanwhile):
+    site_id = qry.add_site(new_site, db=dbc.TEST_DB)
+    meanwhile(lambda: qry.delete_site(site_id, db=dbc.TEST_DB))
+    assert not qry.update_site(site_id, {qry.CAPACITY: 1}, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) is None
+
+
 def test_delete_site(new_site):
     site_id = qry.add_site(new_site, db=dbc.TEST_DB)
     fill_cache()
