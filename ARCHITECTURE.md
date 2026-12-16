@@ -96,6 +96,21 @@ Geography is a hierarchy: **state → county → area**. Everything else records
 | `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
 | `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario | No | Saved optimizer results. Their routes aren't saved: see [Routing and simulation](#routing-and-simulation) |
 
+## Permissions
+
+Anyone can look around without an account. With one, a person works in a private workspace: they can do anything with what they add, and can't see or change anyone else's. What `make load_data` loads has no owner. Everyone sees it, and nobody can change it in the app. There is no admin.
+
+| Item | Create | Read | Update | Delete |
+| --- | --- | --- | --- | --- |
+| `vaccination_sites`, loaded | | Everyone | Nobody | Nobody |
+| `vaccination_sites`, added by a person | With an account | Its owner | Its owner | Its owner |
+| `candidate_sites`, loaded | | Everyone | Nobody | Nobody |
+| `candidate_sites`, added by a person | With an account | Its owner | Its owner | Its owner |
+| `mobile_units` | With an account | Its owner | Its owner | Its owner |
+| `campaigns`, with their results, scenarios and routes | With an account | Its owner | Its owner | Its owner |
+
+A person's own sites count only on their own map and in their own plans. The rules are in `security/security.py`, and the tests compare it with this table. [security/security.md](security/security.md) says why they're in the code.
+
 ## Core analysis and optimization flow
 
 1. **Baseline access.** For each population area, look for an existing vaccination site within the campaign's service radius. An area with none is marked underserved. Each area is measured from its center of population, and covered areas are tracked by ID.
