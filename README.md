@@ -296,9 +296,6 @@ other.
 GitHub Actions runs all of these on every push and pull request to `master`, and
 Vercel deploys the API and the frontend on every push to `master`.
 
-`make prod` isn't only a build: it runs the tests, then commits every change to
-the files git already tracks and pushes to `master`.
-
 ## Project layout
 
 | Folder | What's in it |
@@ -315,7 +312,7 @@ the files git already tracks and pushes to `master`.
 | `frontend/` | The React app |
 | `security/` | Accounts, logins, and the rules for who can do what |
 | `docs/` | Design notes |
-| `examples/`, `data/manus/` | Starter code from the course; campaigns use the form helpers in `examples/` |
+| `examples/` | Helpers to describe a form, which the campaign form uses |
 
 ## More documentation
 

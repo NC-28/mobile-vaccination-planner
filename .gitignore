@@ -3,9 +3,6 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# virtual env
-geodata2026-venv
-
 # vim files
 *~
 *.swp

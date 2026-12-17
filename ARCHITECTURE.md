@@ -29,7 +29,6 @@ The project builds on our copy of the course's geodata starter repo ([at5790/Sof
 - a Flask-RESTX API in `server/endpoints.py`
 - MongoDB access through `data/db_connect.py`
 - a `states/` geodata module with `states.csv`
-- a state-machine example in `data/manus/`
 - form helpers in `examples/form_filler.py`
 - a security stub in `security/`
 - flake8 and pytest targets in `common.mk`
@@ -42,7 +41,6 @@ A few things need fixing before building on it:
 
 - `db_connect.py` has another account's MongoDB cluster hard-coded. It should read the connection string from an environment variable.
 - The database read functions crash if they're called before `connect_db()`.
-- `data/manus` has broken imports.
 - `make all_tests` only runs the `server` tests.
 - The deploy and backup scripts point at the old course account.
 
@@ -140,7 +138,7 @@ A distance-based route like this is enough for the class project. A more advance
 
 ## Campaign lifecycle
 
-Campaign status follows the same state-table approach as `data/manus/query.py`:
+Campaign status is a state table, in `campaigns/lifecycle.py`:
 
 ```mermaid
 stateDiagram-v2

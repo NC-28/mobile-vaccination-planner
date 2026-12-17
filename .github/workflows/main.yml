@@ -1,6 +1,6 @@
-# This is a workflow to test our demo app. Vercel deploys it.
+# Lints and tests the app. Vercel deploys it.
 
-name: Demo CI/CD
+name: Tests
 
 # Controls when the workflow will run
 on:

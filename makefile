@@ -6,7 +6,6 @@ DB_DIR = data
 SEC_DIR = security
 STATES_DIR = states
 EXAMPLES_DIR = examples
-MANUS_DIR = data/manus
 GEO_DIR = geo
 COUNTIES_DIR = counties
 AREAS_DIR = areas
@@ -21,18 +20,11 @@ REQ_DIR = .
 
 FORCE:
 
-prod: all_tests github
-
-github: FORCE
-	- git commit -a
-	git push origin master
-
 all_tests: FORCE
 	cd $(API_DIR); make tests
 	cd $(SEC_DIR); make tests
 	cd $(STATES_DIR); make tests
 	cd $(EXAMPLES_DIR); make tests
-	cd $(MANUS_DIR); make tests
 	cd $(DB_DIR); make tests
 	cd $(GEO_DIR); make tests
 	cd $(COUNTIES_DIR); make tests
@@ -59,6 +51,3 @@ dev_env: FORCE
 	pip install -r $(REQ_DIR)/requirements-dev.txt
 	@echo "You should set PYTHONPATH to: "
 	@echo $(shell pwd)
-
-docs: FORCE
-	cd $(API_DIR); make docs
