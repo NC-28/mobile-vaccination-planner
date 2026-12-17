@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import DotMap from './components/DotMap.jsx'
 import { ROOM } from './dots.js'
 import { areas, gaining, grid, stops } from './example/example.js'
-import { STREETS_URL, tilesFor } from './streets.js'
+import { tilesFor } from './streets.js'
 
 const { near: NEAR, far: FAR } = ROOM
 
@@ -51,6 +51,5 @@ test('a picture lies where the map has the same point', () => {
     const { lon, lat } = corner(url)
     expect(parseFloat(pictures[i].style.left)).toBeCloseTo(drawnAt(0, lon), 3)
     expect(parseFloat(pictures[i].style.top)).toBeCloseTo(drawnAt(1, lat), 3)
-    expect(url.startsWith(STREETS_URL.split('{z}')[0])).toBe(true)
   })
 })

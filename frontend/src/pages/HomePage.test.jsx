@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -36,6 +36,7 @@ const map = () => screen.getByRole('img').getAttribute('aria-label')
 
 test('shows the example today and with its plan', async () => {
   const { container, user } = open()
+  expect(document.title).toBe('Mobile Vaccination Planner for New York State')
   expect(said(container)).toBe('45,007 people in Broome County have no vaccination site within 5 km.')
   expect(map()).toBe("Broome County today: 45 areas have access, 12 don't.")
   expect(container.querySelectorAll('.dots .dot.none')).toHaveLength(12)
@@ -65,10 +66,20 @@ test('a name and its dot belong together', async () => {
   await user.hover(await screen.findByRole('link', { name: COUNTIES[last].name }))
   const dots = [...container.querySelectorAll('.county')]
   expect(dots.filter((dot) => dot.classList.contains('pointed'))).toEqual([dots[last]])
+  // the same with the keyboard
+  act(() => screen.getByRole('link', { name: COUNTIES[5].name }).focus())
+  expect(dots.filter((dot) => dot.classList.contains('pointed'))).toEqual([dots[5]])
   await user.hover(dots[3])
   expect(screen.getByRole('link', { name: COUNTIES[3].name }).className).toBe('pointed')
   await user.click(dots[3])
   expect(screen.getByRole('status').textContent).toBe(`/map?county=${COUNTIES[3].fips}`)
+})
+
+test('a state without counties does not break the page', async () => {
+  const { container } = open({ [`GET ${COUNTIES_PATH}`]: { [COUNTIES_KEY]: [] } })
+  await waitFor(() => expect(container.querySelector('.waiting')).toBeNull())
+  expect(container.querySelector('.key-map')).toBeNull()
+  expect(said(container)).toContain('45,007')
 })
 
 test('on a phone, there is a box to pick a county from', async () => {
@@ -95,7 +106,7 @@ test('without the API, only the counties are missing', async () => {
   expect(await screen.findByText(`${COUNTIES_ERROR}: ${NO_ANSWER_MSG}`)).toBeTruthy()
   expect(screen.getByText(/^All counties of New York State\./)).toBeTruthy()
   expect(said(container)).toContain('45,007')
-  expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3)
+  expect(container.querySelectorAll('.steps li')).toHaveLength(3)
   fakeApi({ [`GET ${COUNTIES_PATH}`]: countiesAnswer })
   await userEvent.click(screen.getByRole('button', { name: RETRY_BUTTON }))
   expect(await screen.findByRole('link', { name: 'Albany' })).toBeTruthy()

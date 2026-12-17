@@ -23,13 +23,10 @@
   margin-bottom: 0;
 }
 
-.dot-map {
-  margin: 0;
-}
-
 /* the height is only the map's. its credit stands below */
-.sized {
+.dot-map figure {
   box-sizing: content-box;
+  margin: 0;
   padding-bottom: var(--s24);
 }
 
@@ -56,6 +53,12 @@
   animation: appear var(--fill) var(--ease);
 }
 
+/* hidden once the blue one covers it, or a thin orange edge stays around that */
+.leaves {
+  opacity: 0;
+  animation: leave var(--fill) var(--ease);
+}
+
 .grows {
   animation: grow var(--fill) var(--ease);
   transform-box: fill-box;
@@ -65,6 +68,13 @@
 @keyframes grow {
   from {
     transform: scale(0);
+  }
+}
+
+@keyframes leave {
+  from,
+  99% {
+    opacity: 1;
   }
 }
 
@@ -101,8 +111,9 @@ figcaption {
   gap: var(--s8);
 }
 
+/* as high as the longer sentence, so that nothing moves */
 .plan-switch p {
-  min-height: 2lh;
+  min-height: 3lh;
   margin: var(--s12) 0 0;
 }
 
@@ -133,6 +144,18 @@ figcaption {
   border-top: var(--thick) solid var(--ink);
 }
 
+/* a row of the list */
+.counties,
+.key-map {
+  --row: 32px;
+}
+
+/* as high as the key map, so that nothing moves when it comes: the map, and below or beside it the rows */
+.counties .waiting {
+  min-height: min(92vw + 125px, 669px);
+  margin: 0;
+}
+
 .key-map {
   display: grid;
   gap: var(--s24) var(--s48);
@@ -160,7 +183,6 @@ figcaption {
 
 .key-map text {
   fill: var(--ink);
-  font: 400 var(--t14) var(--text);
   pointer-events: none;
 }
 
@@ -171,6 +193,7 @@ figcaption {
 .key-map ul {
   margin: 0;
   padding: 0;
+  column-gap: var(--s8);
   list-style: none;
 }
 
@@ -180,7 +203,7 @@ figcaption {
 
 .key-map li a {
   display: inline-block;
-  padding: var(--s4) 0;
+  padding: calc((var(--row) - 1lh) / 2) 0;
 }
 
 .key-map li a.pointed {
@@ -199,14 +222,24 @@ figcaption {
 }
 
 @media (pointer: coarse) {
-  .key-map li a {
-    padding: 10px 0;
+  .counties,
+  .key-map {
+    --row: 44px;
   }
 }
 
 @media (min-width: 720px) {
+  .plan-switch p {
+    min-height: 2lh;
+  }
+
+  .counties .waiting {
+    min-height: calc(515px + var(--s24) + 16 * var(--row));
+  }
+
+  /* at least as wide as the longest name, also with bigger text */
   .key-map ul {
-    columns: 4;
+    columns: 4 6.1em;
   }
 }
 
@@ -228,11 +261,15 @@ figcaption {
     grid-column: 1 / -1;
   }
 
+  .counties .waiting {
+    min-height: max(515px, 13 * var(--row));
+  }
+
   .key-map {
     grid-template-columns: 560px minmax(0, 1fr);
   }
 
   .key-map ul {
-    columns: 5;
+    columns: 5 6.1em;
   }
 }

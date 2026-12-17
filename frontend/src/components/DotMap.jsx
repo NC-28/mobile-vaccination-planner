@@ -24,8 +24,10 @@ function Street({ url, left, top, width, height }) {
   const canvas = useRef(null)
 
   useEffect(() => {
+    // the canvas itself: react empties the ref before it cleans up, and a picture can arrive in between
+    const tile = canvas.current
     const image = new Image()
-    image.onload = () => drawGray(canvas.current, image)
+    image.onload = () => drawGray(tile, image)
     image.src = url
     return () => { image.onload = null }
   }, [url])
@@ -67,8 +69,8 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
   ]
 
   return (
-    <figure className="dot-map" ref={box}>
-      <div className="sized" style={{ width: width + 2 * LINE, height: height + 2 * LINE }}>
+    <div className="dot-map" ref={box}>
+      <figure style={{ width: width + 2 * LINE, height: height + 2 * LINE }}>
         <MapFrame
           across={pieces(LETTERS.slice(0, grid.cols).split(''), square, width)}
           down={pieces(Array.from({ length: grid.rows }, (_, i) => String(i + 1)), square, height)}
@@ -80,15 +82,15 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
           </div>
           <svg className="dots" width={width} height={height} role="img" aria-label={label}>
             <path className="square-line" d={lines.join('')} />
-            {dots.map(({ id, kind, x, y, r }) => (
-              <circle key={id} className={`dot ${kind === 'gains' ? 'none' : kind}`} cx={x} cy={y} r={r} />
-            ))}
-            {planned && dots.filter(({ kind }) => kind === 'gains').map(({ id, x, y, r }) => (
+            {dots.map(({ id, kind, x, y, r }) => (planned && kind === 'gains' ? (
               <g key={id}>
+                <circle className="dot none leaves" cx={x} cy={y} r={r} />
                 <circle className="dot gains arrives" cx={x} cy={y} r={r} />
                 <circle className="gains-in grows" cx={x} cy={y} r={insideRadius(r)} />
               </g>
-            ))}
+            ) : (
+              <circle key={id} className={`dot ${kind === 'gains' ? 'none' : kind}`} cx={x} cy={y} r={r} />
+            )))}
             {planned && stops.map(({ site_id: id, location }, i) => {
               const { x, y } = place(location)
               return (
@@ -101,8 +103,8 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
           </svg>
         </MapFrame>
         <figcaption>© <a href={COPYRIGHT}>OpenStreetMap</a> contributors</figcaption>
-      </div>
-    </figure>
+      </figure>
+    </div>
   )
 }
 

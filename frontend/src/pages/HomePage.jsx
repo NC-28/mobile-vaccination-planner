@@ -4,6 +4,7 @@ import { countyName } from '../answer.js'
 import { getCounties } from '../api/client.js'
 import { COUNTIES_ERROR } from '../components/CountyPicker.jsx'
 import DotMap from '../components/DotMap.jsx'
+import { MAP_LINK } from '../components/ErrorPage.jsx'
 import KeyMap from '../components/KeyMap.jsx'
 import { Swatch } from '../components/Legend.jsx'
 import LoadError from '../components/LoadError.jsx'
@@ -48,6 +49,7 @@ export function Steps() {
 // the first page for visitors: what the app does, shown with the example plan
 function HomePage() {
   const counties = useLoad(getCounties)
+  const list = counties.data ?? []
   const [planned, setPlanned] = useState(false)
 
   return (
@@ -56,7 +58,7 @@ function HomePage() {
         <Title tab={HOME.title}>{HOME_TITLE}</Title>
         <p className="lead">{HOME.lead}</p>
         <p className="actions">
-          <Link className="button main" to={MAP.path}>Open the map</Link>
+          <Link className="button main" to={MAP.path}>{MAP_LINK}</Link>
           <Link className="button" to={SIGNUP.path}>{SIGNUP.title}</Link>
         </p>
       </div>
@@ -98,11 +100,11 @@ function HomePage() {
       <section className="counties">
         <h2>Pick your county</h2>
         <p>
-          {`All ${counties.data ? `${counties.data.length} ` : ''}counties of New York State. The map shows a county's areas, its vaccination sites and the places that could host a clinic.`}
+          {`All ${list.length ? `${list.length} ` : ''}counties of New York State. The map shows a county's areas, its vaccination sites and the places that could host a clinic.`}
         </p>
         {counties.error && <LoadError what={COUNTIES_ERROR} loaded={counties} />}
         {!counties.data && !counties.error && <p className="waiting">{LOADING_MSG}</p>}
-        {counties.data && <KeyMap counties={counties.data} />}
+        {list.length > 0 && <KeyMap counties={list} />}
       </section>
       <section className="limits">
         <h2>What it doesn't know</h2>

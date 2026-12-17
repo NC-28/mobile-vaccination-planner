@@ -10,7 +10,9 @@ const WIDTH = 560
 const ROOM = 40 // around the dots, for the names at the edge
 const SMALLEST = 2.6
 const YELLOW = { phone: 9, else: 5 } // the least for the one that's pointed at. on a phone, all of it is smaller
-// the size of a name in pixels. a letter is at most this wide
+// a name in pixels, so that it fits its room with bigger text too: the list has it as well, and grows. a
+// letter is at most this wide
+const SIZE = 14
 const LETTER = 8.4
 const HIGH = 16
 const GAP = 3
@@ -64,12 +66,15 @@ function KeyMap({ counties }) {
   const [picked, setPicked] = useState(counties[0].fips)
   const { dots, height } = useMemo(() => draw(counties), [counties])
   const yellow = phone ? picked : pointed
-  const point = (fips) => ({ onMouseEnter: () => setPointed(fips), onMouseLeave: () => setPointed(null) })
+  const point = (fips) => {
+    const [on, off] = [() => setPointed(fips), () => setPointed(null)]
+    return { onMouseEnter: on, onMouseLeave: off, onFocus: on, onBlur: off }
+  }
 
   return (
     <div className="key-map">
       {/* the list has the same links, so this is only for the mouse */}
-      <svg viewBox={`0 0 ${WIDTH} ${height}`} aria-hidden="true">
+      <svg viewBox={`0 0 ${WIDTH} ${height}`} fontSize={SIZE} aria-hidden="true">
         {dots.map(({ fips, x, y, r }) => (
           <circle
             key={fips}
