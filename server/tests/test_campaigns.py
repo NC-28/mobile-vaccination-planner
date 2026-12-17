@@ -31,7 +31,7 @@ from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
-ME = 'nihaal'
+ME = 'planner'
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'

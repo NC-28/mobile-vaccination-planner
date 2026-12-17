@@ -31,7 +31,7 @@ from server.endpoints import app
 TEST_CLIENT = app.test_client()
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 COUNTY = '36007'
 BINGHAMTON = make_point(42.0965, -75.9121)
 SITE = {

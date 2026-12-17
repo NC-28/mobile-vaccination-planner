@@ -161,7 +161,7 @@ Cloudflare Turnstile gives people on the sign-up form:
 ```bash
 curl -X POST http://127.0.0.1:8000/signup \
   -H 'Content-Type: application/json' \
-  -d '{"username": "nihaal", "password": "a long password", "captcha_token": "test"}'
+  -d '{"username": "planner", "password": "a long password", "captcha_token": "test"}'
 ```
 
 With the test key in `.env.example`, any `captcha_token` will do. The status is 409

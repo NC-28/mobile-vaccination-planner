@@ -52,7 +52,7 @@ test('so does another tab, which only gets an event', () => {
   expect(screen.getByText('nobody')).toBeTruthy()
 })
 
-test.each(['', '{', 'null', '5', '[]', '{}', '{"username": "nihaal"}', '{"username": "", "token": "x"}'])(
+test.each(['', '{', 'null', '5', '[]', '{}', '{"username": "planner"}', '{"username": "", "token": "x"}'])(
   'something else in the storage is no login: %s', (text) => {
     localStorage.setItem(ACCOUNT_KEY, text)
     render(<Shown />)

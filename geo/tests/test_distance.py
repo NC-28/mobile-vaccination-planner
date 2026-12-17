@@ -11,7 +11,7 @@ from geo.points import make_point
 
 COLLECTION = 'geo_distance_tests'
 
-# NYU Tandon, Brooklyn, NY.
+# Downtown Brooklyn, NY.
 ORIGIN = make_point(40.6943708, -73.9865765)
 
 # Points near and far, north and south, east and west of the origin.

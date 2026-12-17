@@ -139,7 +139,7 @@ test('nothing of the last person stays for the next one', async () => {
   expect(await screen.findByText(mine.name)).toBeTruthy()
   fakeApi({ ...answers, [`GET ${CAMPAIGNS_PATH}`]: () => new Promise((resolve) => { finish = resolve }) })
   // as from another tab, so without a visitor in between
-  act(() => setAccount({ username: 'nihaa', token: 'theirs' }))
+  act(() => setAccount({ username: 'plan', token: 'theirs' }))
   expect(screen.queryByText(mine.name)).toBeNull()
   await waitFor(() => expect(finish).toBeTruthy())
   await act(async () => finish(answer(200, { [CAMPAIGNS_KEY]: [theirs] })))

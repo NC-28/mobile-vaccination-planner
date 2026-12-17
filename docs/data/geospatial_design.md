@@ -1,7 +1,5 @@
 # Geospatial Data Design
 
-Owner: Person 1, Geospatial Data (Module A in ARCHITECTURE.md)
-
 This module stores the project's geographic data in MongoDB and provides the
 queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 

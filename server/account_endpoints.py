@@ -20,7 +20,7 @@ ns = Namespace('accounts', description='Signing up and logging in', path='/')
 
 login_model = ns.model('Login', {
     accounts.USERNAME: fields.String(
-        required=True, example='nihaal',
+        required=True, example='planner',
         description="3 to 30 letters, digits, dots, dashes and underscores. "
                     "Capitals count as small letters"),
     accounts.PASSWORD: fields.String(

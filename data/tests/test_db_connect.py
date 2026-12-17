@@ -149,7 +149,7 @@ def test_other_database_errors_are_not_value_errors(not_connected):
 
 GEO_COLLECTION = 'db_connect_geo_tests'
 INDEX = 'i'
-# NYU Tandon, Brooklyn, NY.
+# Downtown Brooklyn, NY.
 LAT, LON = 40.6943708, -73.9865765
 ORIGIN = make_point(LAT, LON)
 

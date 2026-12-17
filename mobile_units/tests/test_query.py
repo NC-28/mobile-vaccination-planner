@@ -18,7 +18,7 @@ from geo.distance import distance_km
 from geo.points import make_point, to_lat_lon
 from security.security import OWNER
 
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 NOT_AN_ID = 'not an id'
 BINGHAMTON, ALBANY = make_point(42.0965, -75.9121), make_point(42.65, -73.75)
 NEW = {

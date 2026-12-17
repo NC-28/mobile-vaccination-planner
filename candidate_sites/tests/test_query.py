@@ -18,7 +18,7 @@ from security.security import OWNER
 
 RADIUS_KM = 5  # the default service radius
 NOT_AN_ID = 'not an id'
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 NOT_A_SITE_TYPE = 'stadium'
 OPEN_HOURS = {'days': ['Mon', 'Wed'], 'start': '09:00', 'end': '17:00'}
 

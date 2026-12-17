@@ -11,7 +11,7 @@ import security.owners as owners
 from security.security import OWNER
 
 COLLECTION = 'owners_tests'
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 LIMIT = 5
 
 

@@ -20,7 +20,7 @@ from access.optimizer import CAMPAIGN_ID
 from data.checks import MAX_TEXT
 from security.security import OWNER
 
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 NOT_AN_ID = 'not an id'
 RESULTS, NEW_RESULTS = str(ObjectId()), str(ObjectId())  # deployment ids
 DEMO_COUNTY = '36007'

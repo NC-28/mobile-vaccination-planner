@@ -14,7 +14,7 @@ from security.security import OWNER
 
 RADIUS_KM = 5  # the default service radius
 NOT_AN_ID = 'not an id'
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 
 
 # every site comes back with a string id and no _id

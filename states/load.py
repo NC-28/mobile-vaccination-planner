@@ -2,7 +2,7 @@
 """
 Load the states into the states collection.
 
-The starter's raw_data/states.csv gives each state's code, name and location.
+raw_data/states.csv gives each state's code, name and location.
 Its FIPS code comes from the Census file raw_data/census_states.txt,
 whose content is kept exactly as downloaded, matched by state name.
 

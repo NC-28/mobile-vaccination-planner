@@ -47,7 +47,7 @@ SWAGGER_EP = '/swagger.json'
 COUNTY = '36007'
 COUNTY_QUERY = f'?{shared.COUNTY_ARG}={COUNTY}'
 AREA = '36007000100'  # in that county
-NAMES = {OWNER: 'nihaal', SOMEONE_ELSE: 'nihaa'}
+NAMES = {OWNER: 'planner', SOMEONE_ELSE: 'plan'}
 
 # Every route that needs() something: what it does with which kind of item.
 # <id> stands for an item's id, also where a route uses it to find another.

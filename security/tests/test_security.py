@@ -8,7 +8,7 @@ import security.security as sec
 from security.tests.architecture import (OWNER, SOMEONE_ELSE, VISITOR, WHO,
                                          read_table)
 
-ACCOUNTS = {VISITOR: None, OWNER: 'nihaal', SOMEONE_ELSE: 'nihaa'}
+ACCOUNTS = {VISITOR: None, OWNER: 'planner', SOMEONE_ELSE: 'plan'}
 OWNED, LOADED = {sec.OWNER: ACCOUNTS[OWNER]}, {}
 ACTIONS = (sec.CREATE, sec.READ, sec.UPDATE, sec.DELETE)
 

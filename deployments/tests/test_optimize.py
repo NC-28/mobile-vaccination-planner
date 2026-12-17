@@ -27,7 +27,7 @@ from campaigns.query import (AVAILABLE_DOSES, COUNTY_FIPS, DEPLOYMENT_ID,
 from data.checks import DAYS, END, START
 from security.security import OWNER
 
-ME, SOMEONE_ELSE = 'nihaal', 'nihaa'
+ME, SOMEONE_ELSE = 'planner', 'plan'
 DEMO_COUNTY, OTHER_COUNTY = '36007', '36001'
 NOT_A_COUNTY = '00000'
 (VAN_1, VAN_2, VAN_3, WEEKEND_VAN, SMALL_VAN, BROKEN_VAN) = (

@@ -1,1 +1,1 @@
-{"address": "", "capacity": 250, "county_fips": "36007", "location": {"coordinates": [-75.70531, 42.093407], "type": "Point"}, "name": "My barn", "site_type": "town_hall", "state_fips": "36", "owner": "nihaal", "id": "6b225a63df9b6e9fdffc0443"}
+{"address": "", "capacity": 250, "county_fips": "36007", "location": {"coordinates": [-75.70531, 42.093407], "type": "Point"}, "name": "My barn", "site_type": "town_hall", "state_fips": "36", "owner": "planner", "id": "6b232559cfa84655cf22faba"}

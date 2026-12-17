@@ -34,7 +34,7 @@ from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
-ME = 'nihaal'
+ME = 'planner'
 
 OPEN_HOURS = {'days': ['Mon', 'Wed', 'Sat'], 'start': '09:00', 'end': '17:00'}
 

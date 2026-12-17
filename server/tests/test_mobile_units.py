@@ -28,7 +28,7 @@ from server.endpoints import app
 from server.site_endpoints import hours_model, point_model
 
 TEST_CLIENT = app.test_client()
-ME = 'nihaal'
+ME = 'planner'
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
 SWAGGER_EP = '/swagger.json'

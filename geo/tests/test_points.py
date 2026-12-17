@@ -3,7 +3,7 @@ import pytest
 from geo.points import MAX_LAT, MAX_LON, MIN_LAT, MIN_LON
 from geo.points import make_point, to_lat_lon, validate_point
 
-# NYU Tandon, Brooklyn, NY.
+# Downtown Brooklyn, NY.
 LAT, LON = 40.6943708, -73.9865765
 
 

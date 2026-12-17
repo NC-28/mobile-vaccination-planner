@@ -15,7 +15,7 @@ import data.db_connect as dbc
 import security.accounts as acc
 import security.captcha as captcha
 
-NAME, PASSWORD, PROOF = 'nihaal', 'a long password', 'a person'
+NAME, PASSWORD, PROOF = 'planner', 'a long password', 'a person'
 WRONG = 'the wrong password'
 HALF_A_CHARACTER = '\ud83d'  # JSON can hold one, but it can't be encoded
 
@@ -28,8 +28,9 @@ LETTERS = (string.ascii_uppercase + string.ascii_lowercase + string.digits
            + '-_')
 
 NOT_TEXTS = (None, 5, True, [NAME], {'$gt': ''}, {'$ne': None})
-BAD_NAMES = ('', 'ab', 'x' * 31, 'two words', ' nihaal', 'nihaal\n', 'a@b.com',
-             'josé', '$where', 'a/b', HALF_A_CHARACTER * 3, *NOT_TEXTS)
+BAD_NAMES = ('', 'ab', 'x' * 31, 'two words', ' planner', 'planner\n',
+             'a@b.com', 'josé', '$where', 'a/b', HALF_A_CHARACTER * 3,
+             *NOT_TEXTS)
 BAD_PASSWORDS = ('', 'x' * 11, 'x' * 129, HALF_A_CHARACTER * 12, *NOT_TEXTS)
 
 pytestmark = pytest.mark.usefixtures('no_accounts')
@@ -102,7 +103,7 @@ def test_the_password_is_not_stored_or_printed(sign_up_more, capsys):
 
 
 @pytest.mark.parametrize('name', [
-    'abc', 'x' * 30, 'A.b-c_9', 'NIHAAL', '---', '123'])
+    'abc', 'x' * 30, 'A.b-c_9', 'PLANNER', '---', '123'])
 def test_a_name_in_capitals_is_the_same_one(name):
     answer = sign_up(name)
     assert answer[acc.USERNAME] == name.lower()

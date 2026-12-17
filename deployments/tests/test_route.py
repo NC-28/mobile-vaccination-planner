@@ -182,11 +182,11 @@ def test_only_the_owners_units_go(results, unit_ids):
     """The units are the owner's, so nobody else's route sends them out."""
     before = going(plan(results))
     for unit_id in unit_ids:
-        change_unit(unit_id, {OWNER: 'nihaal'})
+        change_unit(unit_id, {OWNER: 'planner'})
     stored = qry.get_deployment(results[qry.ID], db=dbc.TEST_DB)
-    assert before == going(route.plan_route(stored, 'nihaal',
+    assert before == going(route.plan_route(stored, 'planner',
                                             db=dbc.TEST_DB))
-    for owner in ('nihaa', None):
+    for owner in ('plan', None):
         assert going(route.plan_route(stored, owner, db=dbc.TEST_DB)) == []
 
 

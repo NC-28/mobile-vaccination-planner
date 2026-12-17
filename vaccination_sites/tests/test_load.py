@@ -113,7 +113,7 @@ def test_loading_again_keeps_peoples_own_sites(read_result):
     load.load_sites(db=dbc.TEST_DB)
     ids = [dbc.create(
         qry.SITES_COLLECTION, {**read_result[0][0], OWNER: owner},
-        db=dbc.TEST_DB).inserted_id for owner in ('nihaal', 'nihaa')]
+        db=dbc.TEST_DB).inserted_id for owner in ('planner', 'plan')]
     before = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
     load.load_sites(db=dbc.TEST_DB)
     after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)

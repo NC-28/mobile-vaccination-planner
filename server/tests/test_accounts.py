@@ -30,7 +30,7 @@ from server.endpoints import app
 TEST_CLIENT = app.test_client()
 
 MESSAGE = 'message'  # where flask-restx puts the reason for an error
-NAME, PASSWORD = 'nihaal', 'a long password'
+NAME, PASSWORD = 'planner', 'a long password'
 PROOF = 'x' * captcha.MAX_PROOF
 NEW = {acc.USERNAME: NAME, acc.PASSWORD: PASSWORD, ep.CAPTCHA_TOKEN: PROOF}
 LOGIN = {field: NEW[field] for field in ep.LOGIN_FIELDS}
