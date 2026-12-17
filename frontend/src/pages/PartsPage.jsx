@@ -16,7 +16,8 @@ const COLORS = {
 const TITLES = ['t60', 't40', 't30', 't24', 't20']
 const TEXTS = ['t20', 't18', 't16', 't14']
 const SPACES = ['s4', 's8', 's12', 's16', 's24', 's32', 's48', 's72']
-const ICONS = ['chevron', 'check', 'alert', 'plus', 'minus', 'arrow']
+// the alert is always 20px, its lines need the room
+const ICONS = { 16: ['chevron', 'check', 'plus', 'minus', 'arrow'], 20: ['chevron', 'check', 'alert', 'plus', 'minus', 'arrow'] }
 const LONG_NAME = 'Broome flu clinics with a very long name '.padEnd(200, 'that goes on and on ')
 
 const REASON = "The API can't be reached"
@@ -33,7 +34,7 @@ function Asks({ name }) {
   return (
     <>
       {question}
-      <p>
+      <p className="parts-row">
         <button
           type="button"
           onClick={() => press({
@@ -41,7 +42,6 @@ function Asks({ name }) {
         >
           Delete
         </button>
-        {' '}
         <button
           type="button"
           onClick={() => press({
@@ -88,33 +88,28 @@ const PARTS = {
           {space}
         </div>
       ))}
+      <p className="parts-row">
+        <span className="parts-box">A line of 1.5 px, a corner of 0</span>
+        <button type="button">A corner of 3 px</button>
+      </p>
     </>
   ),
   'K04 Focus ring': (
     <p>
-      Reach these with the Tab key: <a href="#content">a link</a>
-      {' '}
-      <button type="button">A button</button>
-      {' '}
-      <button type="button" className="main">The main button</button>
+      Everything that can be pressed shows it with the Tab key, also <a href="#content">a link</a>.
     </p>
   ),
   'K05 Button': (
     <>
-      <p>
+      <p className="parts-row">
         <button type="button" className="main">Create campaign</button>
-        {' '}
         <button type="button">Cancel</button>
-        {' '}
         <button type="button" className="quiet">Clear the search</button>
-        {' '}
         <a className="button" href="#content">Sign up</a>
       </p>
-      <p>
+      <p className="parts-row">
         <button type="button" className="main" disabled>Create campaign</button>
-        {' '}
         <button type="button" disabled>Cancel</button>
-        {' '}
         <button type="button" className="quiet" disabled>Clear the search</button>
       </p>
       <p className="parts-narrow">
@@ -151,16 +146,16 @@ const PARTS = {
   ),
   'K08 Icons': (
     <>
-      {[16, 20].map((size) => (
-        <p key={size} className="parts-icons">
-          {ICONS.map((name) => <Icon key={name} name={name} size={size} />)}
+      {Object.entries(ICONS).map(([size, names]) => (
+        <p key={size} className="parts-row">
+          {names.map((name) => <Icon key={name} name={name} size={size} />)}
           {[90, 180, 270].map((turn) => <Icon key={turn} name="arrow" size={size} turn={turn} />)}
         </p>
       ))}
     </>
   ),
   'K09 Logo and favicon': (
-    <p className="parts-icons">
+    <p className="parts-row">
       <Logo />
       <img src="/favicon.svg" alt="" width="32" height="32" />
       <img src="/favicon.svg" alt="" width="16" height="16" />
@@ -172,6 +167,14 @@ const PARTS = {
     <>
       <Message>A campaign needs at least one mobile unit that can be sent out.</Message>
       <Message error>Someone changed or deleted this campaign after it was read</Message>
+      <Message error>{LONG_NAME}</Message>
+      <Message>
+        <p>No mobile unit visits these sites:</p>
+        <ul>
+          <li>{LONG_NAME}</li>
+          <li>Maine Memorial School</li>
+        </ul>
+      </Message>
       <LoadError what="Could not load the campaigns" loaded={failed(false)} />
       <LoadError what="Could not load the campaigns" loaded={failed(true)} />
     </>

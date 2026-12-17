@@ -10,7 +10,7 @@
 
 .dot.served {
   fill: var(--served);
-  fill-opacity: 0.85;
+  fill-opacity: 1;
   stroke: var(--paper);
   stroke-width: 1px;
 }

@@ -12,6 +12,7 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import login from '../testdata/login.json'
 import ownCandidate from '../testdata/ownCandidateSite.json'
 import ownSite from '../testdata/ownVaccinationSite.json'
+import { answerWith, asked } from '../testdata/question.js'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import SitesPage, { ADDED_BY, CLOSED, KINDS, OPEN, SITE_TYPES, YOU } from './SitesPage.jsx'
 
@@ -105,13 +106,6 @@ function fillIn(site) {
     typeIn(FROM, site.availability.start)
     typeIn(TO, site.availability.end)
   }
-}
-
-// the text of the question on the screen, if there's one
-const asked = () => screen.queryByRole('dialog')?.textContent
-
-function answerWith(user, name) {
-  return user.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
 }
 
 beforeEach(() => {

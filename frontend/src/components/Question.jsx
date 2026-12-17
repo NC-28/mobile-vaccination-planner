@@ -21,7 +21,14 @@ function Question({ title, text, yes, danger, from, onAnswer }) {
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
       <div className="answers">
-        <button type="button" className={danger ? 'danger' : 'main'} onClick={() => onAnswer(true)}>{yes}</button>
+        {/* not for the second press of a double click on the button that asked */}
+        <button
+          type="button"
+          className={danger ? 'danger' : 'main'}
+          onClick={(event) => event.detail < 2 && onAnswer(true)}
+        >
+          {yes}
+        </button>
         <button type="button" ref={cancel} onClick={() => onAnswer(false)}>{CANCEL_BUTTON}</button>
       </div>
     </dialog>

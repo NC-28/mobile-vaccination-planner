@@ -92,6 +92,8 @@
   --close: 120ms;
   --fill: 300ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* how far a button goes down when it's pressed */
+  --press: 1px;
 }
 
 @media (pointer: fine) {
@@ -106,6 +108,7 @@
     --open: 0ms;
     --close: 0ms;
     --fill: 0ms;
+    --press: 0;
   }
 }
 

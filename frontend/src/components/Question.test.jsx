@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { noProblems } from '../testdata/axe.js'
@@ -37,6 +37,13 @@ test('says what it is about, and waits for an answer', async () => {
   expect(document.activeElement).toBe(button(CANCEL_BUTTON))
   expect(onAnswer).not.toHaveBeenCalled()
   expect(await noProblems(document.body)).toEqual([])
+})
+
+test('the second press of a double click on the button that asked is no answer', async () => {
+  const { onAnswer } = await open()
+  fireEvent.click(button(QUESTION.yes), { detail: 2 })
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(onAnswer).not.toHaveBeenCalled()
 })
 
 test.each([

@@ -39,6 +39,7 @@ header + .warning {
   align-items: center;
   gap: 8px;
   margin: 0;
+  overflow-wrap: normal;
   font: 400 var(--t14) var(--text);
 }
 
@@ -237,6 +238,10 @@ button[aria-pressed='true'] {
   color: var(--paper);
 }
 
+button[aria-pressed='true']::before {
+  display: none;
+}
+
 .map {
   height: 540px;
   border: 1px solid var(--line);
@@ -259,6 +264,7 @@ button[aria-pressed='true'] {
 }
 
 .swatch {
+  overflow: visible;
   width: 16px;
   height: 16px;
 }

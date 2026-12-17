@@ -13,6 +13,7 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import { formatDate } from '../dates.js'
 import { formatCount } from '../format.js'
 import formAnswer from '../testdata/form.json'
+import { answerWith, asked } from '../testdata/question.js'
 import underservedAnswer from '../testdata/underserved.json'
 import unitsAnswer from '../testdata/units.json'
 import { CANNOT_GO, DELETED, UNITS_ERROR, unitLabel } from '../units.js'
@@ -46,13 +47,6 @@ const post = ({ id, version }, action) => (
   `POST ${CAMPAIGNS_PATH}/${id}/${action}?${VERSION_ARG}=${version}`)
 const remove = ({ id, version }) => `DELETE ${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`
 const refuse = () => answer(CONFLICT, { message: CHANGED })
-
-// the text of the question on the screen, if there's one
-const asked = () => screen.queryByRole('dialog')?.textContent
-
-function answerWith(user, name) {
-  return user.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
-}
 
 let fetchMock
 
