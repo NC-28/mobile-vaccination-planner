@@ -9,6 +9,7 @@ import Message from '../components/Message.jsx'
 import { useQuestion } from '../components/Question.jsx'
 import Title from '../components/Title.jsx'
 import '../styles/parts.css'
+import { MAP_PARTS } from './MapParts.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
 const COLORS = {
@@ -195,6 +196,7 @@ const PARTS = {
   'P16 Not found': <NotFoundPage as="h3" />,
   'K20 Log in': <AccountForm mode={LOG_IN} as="h3" />,
   'K20 Sign up': <AccountForm mode={SIGN_UP} as="h3" />,
+  ...MAP_PARTS,
 }
 
 // every part in every state, for development

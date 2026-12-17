@@ -57,7 +57,24 @@
 }
 
 .parts-narrow {
+  max-width: 352px;
+}
+
+p.parts-narrow {
   width: 180px;
+}
+
+/* in its place on the page, it lies over the map */
+.parts-details .details > div {
+  position: static;
+  margin-bottom: var(--s12);
+}
+
+.parts .frame {
+  --free-right: 0px;
+
+  height: 400px;
+  margin-bottom: var(--s16);
 }
 
 .parts-row {

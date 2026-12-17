@@ -137,6 +137,11 @@ export async function getAreas(query) {
   return data[AREAS_KEY]
 }
 
+// how far the nearest open vaccination site is from an area: distance_km
+export function getNearest(areaId) {
+  return getJson(`${AREAS_PATH}/${areaId}/nearest-provider`)
+}
+
 // only the areas without one
 export async function getUnderserved(query) {
   const data = await getJson(`${UNDERSERVED_PATH}?${query}`)

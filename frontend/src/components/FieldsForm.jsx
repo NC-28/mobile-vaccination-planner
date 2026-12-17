@@ -183,8 +183,8 @@ const GROUPS = { [POINT]: PointInputs, [START]: StartInputs, [HOURS]: HoursInput
 // if it fails, the form shows why and keeps what was typed, and if not, it
 // starts again. disabled is for while something else is being sent, hints gets
 // what's typed so far and gives what to show about it, and children go above the
-// button
-function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmit, onCancel, children }) {
+// button, which is the main one of its place unless main is false
+function FieldsForm({ fields, values = {}, submitLabel, main = true, disabled, hints, onSubmit, onCancel, children }) {
   const id = useId()
   const start = Object.fromEntries(
     fields.map((field) => [field.fld_nm, toTyped(field, values[field.fld_nm])]))
@@ -241,7 +241,7 @@ function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmi
           )
         })}
         {children}
-        <button type="submit" className="main">{submitLabel}</button>
+        <button type="submit" className={main ? 'main' : undefined}>{submitLabel}</button>
         {onCancel && <button type="button" onClick={onCancel}>{CANCEL_BUTTON}</button>}
       </fieldset>
       {hints?.(typed)}

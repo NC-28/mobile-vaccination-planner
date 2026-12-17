@@ -183,6 +183,10 @@ button:disabled::after {
   }
 }
 
+input {
+  color: var(--ink);
+}
+
 /* what you type in or pick from */
 input:not([type='checkbox']),
 select {
@@ -316,6 +320,16 @@ select:disabled {
 
 .message.error > .icon {
   color: var(--error);
+}
+
+/* only for screen readers */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 300ms, so that a quick answer shows nothing in between */

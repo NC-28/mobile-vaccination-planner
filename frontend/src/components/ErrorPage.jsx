@@ -3,7 +3,7 @@ import { MAP } from '../pages.js'
 import Title from './Title.jsx'
 
 export const BROKEN_TITLE = 'This page broke'
-const RELOAD_BUTTON = 'Reload the page'
+export const RELOAD_BUTTON = 'Reload the page'
 export const MAP_LINK = 'Open the map'
 
 export function BrokenPage({ as }) {
@@ -20,7 +20,8 @@ export function BrokenPage({ as }) {
   )
 }
 
-// shows this in place of a page that failed. react only tells a class about it
+// shows this in place of a page that failed, or of a part of it what instead says. react only tells a
+// class about it
 class ErrorPage extends Component {
   state = { broken: false }
 
@@ -29,7 +30,7 @@ class ErrorPage extends Component {
   }
 
   render() {
-    return this.state.broken ? <BrokenPage /> : this.props.children
+    return this.state.broken ? this.props.instead ?? <BrokenPage /> : this.props.children
   }
 }
 

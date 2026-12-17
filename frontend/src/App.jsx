@@ -6,7 +6,7 @@ import { useAccount, useLoginEnded } from './account.js'
 import { getForm } from './api/client.js'
 import AccountForm from './components/AccountForm.jsx'
 import ApiStatus from './components/ApiStatus.jsx'
-import CountyPicker from './components/CountyPicker.jsx'
+import CountyPicker, { isCounty } from './components/CountyPicker.jsx'
 import ErrorPage from './components/ErrorPage.jsx'
 import Footer from './components/Footer.jsx'
 import Header, { CONTENT } from './components/Header.jsx'
@@ -23,6 +23,8 @@ import useLoad from './useLoad.js'
 
 // broome county, the demo county
 export const DEFAULT_COUNTY = '36007'
+// the map's county in its address, like /map?county=36047
+export const COUNTY_PARAM = 'county'
 export const ENDED_MSG =
   "Your login has ended, so please log in again. If you were saving something, it wasn't saved."
 
@@ -66,11 +68,32 @@ function App() {
   const account = useAccount()
   const loginEnded = useLoginEnded()
   const { pathname } = useLocation()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const form = useLoad(getForm)
   // kept here so it stays picked on every page
   const [county, setCounty] = useState(DEFAULT_COUNTY)
-  const countyPicker = <CountyPicker form={form} county={county} onPick={setCounty} />
+  // the county in the map's address counts as picked once the list has it
+  const onMap = pathname === MAP.path
+  const asked = onMap && form.data ? params.get(COUNTY_PARAM) : null
+  const [lastAsked, setLastAsked] = useState(null)
+  if (asked !== lastAsked) {
+    setLastAsked(asked)
+    if (isCounty(form, asked)) {
+      setCounty(asked)
+    }
+  }
+
+  function pickCounty(fips) {
+    setCounty(fips)
+    if (onMap) {
+      setParams((now) => {
+        now.set(COUNTY_PARAM, fips)
+        return now
+      }, { replace: true })
+    }
+  }
+
+  const countyPicker = <CountyPicker form={form} county={county} onPick={pickCounty} />
   const privatePages = {
     [CAMPAIGNS.path]: <CampaignsPage form={form} county={county} />,
     [RESULTS.path]: <ResultsPage form={form} />,
@@ -90,7 +113,9 @@ function App() {
           <Routes>
             {/* visitors start on the map */}
             <Route path="/" element={<Navigate to={account ? CAMPAIGNS.path : MAP.path} replace />} />
-            <Route path={MAP.path} element={<MapPage form={form} county={county} countyPicker={countyPicker} />} />
+            <Route path={MAP.path} element={(
+              <MapPage form={form} county={county} countyPicker={countyPicker} first={county === DEFAULT_COUNTY} />
+            )} />
             <Route path={SITES.path} element={<SitesPage county={county} countyPicker={countyPicker} />} />
             {[LOGIN, SIGNUP].map((page) => (
               <Route

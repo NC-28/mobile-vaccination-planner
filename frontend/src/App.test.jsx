@@ -28,7 +28,7 @@ import route from './testdata/route.json'
 import scenariosAnswer from './testdata/scenarios.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
-import { NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
+import { MAP_TITLE, NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
@@ -97,7 +97,7 @@ test('a visitor starts on the map at /', async () => {
   setAccount(null)
   fakeApi(OPEN_ANSWERS)
   renderAt('/')
-  expect(await screen.findByRole('heading', { level: 1, name: 'Map' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: MAP_TITLE })).toBeTruthy()
 })
 
 // the results used to have an address of their own
@@ -126,12 +126,12 @@ test.each(PRIVATE_PAGES)('%s asks a visitor to log in, and then shows the page',
   expect(screen.getByText(login.username)).toBeTruthy()
 })
 
-test.each([['Map', [AREAS_PATH, SITES_PATH, CANDIDATES_PATH]], ['Sites', [SITES_PATH]]])(
-  'a visitor can use the %s page, which asks for nothing private', async (name, paths) => {
+test.each([['Map', [AREAS_PATH, SITES_PATH, CANDIDATES_PATH], MAP_TITLE], ['Sites', [SITES_PATH], 'Sites']])(
+  'a visitor can use the %s page, which asks for nothing private', async (name, paths, title) => {
     setAccount(null)
     const fetchMock = fakeApi(OPEN_ANSWERS)
     renderAt(`/${name.toLowerCase()}`)
-    expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
     await waitFor(() => expect(asked(fetchMock)).toEqual(new Set([HELLO_PATH, FORM_PATH, ...paths])))
     // nor does it send a login
     expect(fetchMock.mock.calls.filter(([, { headers }]) => headers)).toEqual([])
@@ -183,7 +183,7 @@ test('once a login has ended, the map loads again as for a visitor', async () =>
   renderAt('/map')
   await waitFor(() => expect(getAccount()).toBeNull())
   const served = areasAnswer[AREAS_KEY].filter((area) => area.has_access).length
-  expect(await screen.findByText(`${AREA_LABELS.served} (${served})`)).toBeTruthy()
+  await waitFor(() => expect(screen.getByText(AREA_LABELS.served).closest('li').textContent).toBe(`${AREA_LABELS.served}${served}`))
   expect(screen.queryByText(new RegExp(ENDED))).toBeNull()
   expect(screen.getByRole('link', { name: LOG_IN })).toBeTruthy()
   // until the person logs in again
@@ -240,7 +240,7 @@ test('the county stays picked on another page and back', async () => {
     [expect.stringContaining(`${COUNTY_ARG}=${OTHER_COUNTY}`)])
   // on the map too
   await user.click(screen.getByRole('link', { name: 'Map' }))
-  await screen.findByRole('heading', { level: 1, name: 'Map' })
+  await screen.findByRole('heading', { level: 1, name: MAP_TITLE })
   expect(screen.getByLabelText(COUNTY_LABEL).value).toBe(OTHER_COUNTY)
   await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toContainEqual(
     expect.stringContaining(`${AREAS_PATH}?${COUNTY_ARG}=${OTHER_COUNTY}`)))
@@ -281,9 +281,8 @@ test('a visitor comes back to the private page that was asked for', async () => 
   expect(address).toHaveBeenLastCalledWith('/units?from=mail')
 })
 
-test.each(['/map', '/campaigns/1/results'])('%s has a title while it loads, and if it fails', async (url) => {
+test.each([['/map', MAP_TITLE], ['/campaigns/1/results', 'Results']])('%s has a title while it loads, and if it fails', async (url, title) => {
   renderAt(url)
-  const [title] = document.title.split(' | ')
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy()
   cleanup()
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
@@ -330,3 +329,27 @@ test.each(['/map', '/sites', '/campaigns', RESULTS_URL, '/units', '/login', '/si
     await waitFor(() => expect(container.textContent).not.toContain('Loading'))
     expect(await noProblems(container)).toEqual([])
   })
+
+test("the map's address has the county, and picking another changes it", async () => {
+  const sites = (county) => [`GET ${AREAS_PATH}?${COUNTY_ARG}=${county}&radius=5`, `GET ${SITES_PATH}?${COUNTY_ARG}=${county}`, `GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${county}`]
+  fakeApi({ ...OPEN_ANSWERS, ...Object.fromEntries([areasAnswer, sitesAnswer, candidatesAnswer].map((data, i) => [sites(OTHER_COUNTY)[i], data])) })
+  const user = userEvent.setup()
+  renderAt(`/map?county=${OTHER_COUNTY}`)
+  const picker = await screen.findByRole('combobox', { name: COUNTY_LABEL })
+  await waitFor(() => expect(picker.value).toBe(OTHER_COUNTY))
+  await user.selectOptions(picker, DEFAULT_COUNTY)
+  await waitFor(() => expect(address).toHaveBeenLastCalledWith(`/map?county=${DEFAULT_COUNTY}`))
+  expect(picker.value).toBe(DEFAULT_COUNTY)
+  // it's the picked one on the other pages too
+  await user.selectOptions(picker, OTHER_COUNTY)
+  await user.click(screen.getByRole('link', { name: 'Sites' }))
+  expect((await screen.findByRole('combobox', { name: COUNTY_LABEL })).value).toBe(OTHER_COUNTY)
+})
+
+test('a county that does not exist is ignored', async () => {
+  fakeApi(OPEN_ANSWERS)
+  renderAt('/map?county=99999')
+  const picker = await screen.findByRole('combobox', { name: COUNTY_LABEL })
+  await waitFor(() => expect(picker.disabled).toBe(false))
+  expect(picker.value).toBe(DEFAULT_COUNTY)
+})

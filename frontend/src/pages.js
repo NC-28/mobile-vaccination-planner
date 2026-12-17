@@ -3,6 +3,9 @@
 
 export const SITE_NAME = 'Mobile Vaccination Planner'
 
+// the map page's heading, until it has its answer
+export const MAP_TITLE = 'Which areas have no vaccination site nearby, and how many people live there?'
+
 export const MAP = {
   path: '/map',
   title: 'Map',
