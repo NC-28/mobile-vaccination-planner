@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { setAccount, useAccount } from '../account.js'
-import { CAMPAIGNS, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
+import { CAMPAIGNS, HOME, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 
@@ -32,7 +32,7 @@ function Header() {
     <header onKeyDown={onKeyDown}>
       <a className="button skip" href={`#${CONTENT}`}>{SKIP_LINK}</a>
       <div className="bar">
-        <Link className="site-name" to="/">
+        <Link className="site-name" to={HOME.path}>
           <Logo />
           {SITE_NAME}
         </Link>

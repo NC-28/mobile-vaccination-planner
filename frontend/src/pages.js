@@ -2,10 +2,21 @@
 // the build will read this file too, so it has no jsx
 
 export const SITE_NAME = 'Mobile Vaccination Planner'
+// the map's county in its address, like /map?county=36047
+export const COUNTY_PARAM = 'county'
 
 // the map page's heading, until it has its answer
 export const MAP_TITLE = 'Which areas have no vaccination site nearby, and how many people live there?'
 
+export const HOME_TITLE = 'Plan where mobile vaccination clinics should go'
+
+// only here, the tab has the whole name
+export const HOME = {
+  path: '/',
+  title: `${SITE_NAME} for New York State`,
+  description: 'See which areas of New York State have no vaccination site nearby, and plan where mobile clinics should go to give the most people access.',
+  lead: 'See which areas of New York State have no vaccination site nearby. Then add your mobile units and get a plan: which places, how many doses, and who goes where on which day.',
+}
 export const MAP = {
   path: '/map',
   title: 'Map',
@@ -30,7 +41,7 @@ export const SIGNUP = {
   description: 'Make an account with a username and a password to plan mobile vaccination clinics.',
   lead: PRIVATE,
 }
-export const PAGES = [MAP, SITES, LOGIN, SIGNUP]
+export const PAGES = [HOME, MAP, SITES, LOGIN, SIGNUP]
 
 // these need an account
 export const CAMPAIGNS = { path: '/campaigns', title: 'Campaigns' }
@@ -39,6 +50,7 @@ export const RESULTS = { path: '/campaigns/:id/results', title: 'Results' }
 export const UNITS = { path: '/units', title: 'Mobile units' }
 export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, UNITS].map(({ path }) => path)
 
+export const countyPath = (fips) => `${MAP.path}?${COUNTY_PARAM}=${fips}`
 export const resultsPath = (id) => RESULTS.path.replace(':id', id)
 
 // any other address

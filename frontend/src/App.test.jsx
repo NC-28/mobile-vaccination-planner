@@ -4,9 +4,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { getAccount, setAccount } from './account.js'
 import {
-  API_URL, AREAS_KEY, AREAS_PATH, CAMPAIGNS_KEY, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG,
-  DEPLOYMENTS_PATH, FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_KEY,
-  UNITS_PATH,
+  API_URL, AREAS_KEY, AREAS_PATH, CAMPAIGNS_KEY, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTIES_PATH, COUNTY_ARG,
+  DEPLOYMENTS_PATH, FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_KEY, UNITS_PATH,
 } from './api/client.js'
 import App, { DEFAULT_COUNTY, ENDED_MSG } from './App.jsx'
 import { LOG_IN, PASSWORD_LABEL, PRIVATE_MSG, USERNAME_LABEL } from './components/AccountForm.jsx'
@@ -20,6 +19,7 @@ import { noProblems } from './testdata/axe.js'
 import campaign from './testdata/campaign.json'
 import campaignsAnswer from './testdata/campaigns.json'
 import candidatesAnswer from './testdata/candidateSites.json'
+import countiesAnswer from './testdata/counties.json'
 import deployment from './testdata/deployment.json'
 import { answer, fakeApi } from './testdata/fakeApi.js'
 import formAnswer from './testdata/form.json'
@@ -28,7 +28,7 @@ import route from './testdata/route.json'
 import scenariosAnswer from './testdata/scenarios.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
-import { MAP_TITLE, NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
+import { HOME_TITLE, MAP_TITLE, NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
@@ -93,11 +93,11 @@ test('with an account, opens the campaigns page at /', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Campaigns' })).toBeTruthy()
 })
 
-test('a visitor starts on the map at /', async () => {
+test('a visitor starts on the home page at /', async () => {
   setAccount(null)
   fakeApi(OPEN_ANSWERS)
   renderAt('/')
-  expect(await screen.findByRole('heading', { level: 1, name: MAP_TITLE })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: HOME_TITLE })).toBeTruthy()
 })
 
 // the results used to have an address of their own
@@ -312,11 +312,12 @@ test('a page that fails says so, and the others still work', async () => {
   vi.restoreAllMocks()
 })
 
-test.each(['/map', '/sites', '/campaigns', RESULTS_URL, '/units', '/login', '/signup', '/nothing/here'])(
+test.each(['/', '/map', '/sites', '/campaigns', RESULTS_URL, '/units', '/login', '/signup', '/nothing/here'])(
   'axe finds nothing wrong with the whole page at %s', async (url) => {
-    setAccount(['/login', '/signup'].includes(url) ? null : login)
+    setAccount(['/', '/login', '/signup'].includes(url) ? null : login)
     fakeApi({
       ...OPEN_ANSWERS,
+      [`GET ${COUNTIES_PATH}`]: countiesAnswer,
       [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer,
       [`GET ${UNITS_PATH}`]: unitsAnswer,
       [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,

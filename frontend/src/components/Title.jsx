@@ -7,7 +7,7 @@ function Title({ as: Heading = 'h1', tab, children }) {
   const name = tab ?? children
   useEffect(() => {
     if (Heading === 'h1') {
-      document.title = `${name} | ${SITE_NAME}`
+      document.title = name.startsWith(SITE_NAME) ? name : `${name} | ${SITE_NAME}`
     }
   }, [Heading, name])
 

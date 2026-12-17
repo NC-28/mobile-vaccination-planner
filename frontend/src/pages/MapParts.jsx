@@ -1,17 +1,24 @@
 import { Suspense, lazy, useState } from 'react'
 import { answer, planAnswer } from '../answer.js'
-import { AREAS_KEY, FORM_KEY, SITES_KEY } from '../api/client.js'
+import { AREAS_KEY, COUNTIES_KEY, FORM_KEY, SITES_KEY } from '../api/client.js'
 import AreasTable from '../components/AreasTable.jsx'
 import CountyPicker from '../components/CountyPicker.jsx'
 import DotDetails from '../components/DotDetails.jsx'
+import DotMap from '../components/DotMap.jsx'
+import KeyMap from '../components/KeyMap.jsx'
 import Legend from '../components/Legend.jsx'
 import MapFrame from '../components/MapFrame.jsx'
+import PlanSwitch from '../components/PlanSwitch.jsx'
+import * as example from '../example/example.js'
 import { makeGrid } from '../grid.js'
 import areasAnswer from '../testdata/areas.json'
 import candidatesAnswer from '../testdata/candidateSites.json'
+import countiesAnswer from '../testdata/counties.json'
 import formAnswer from '../testdata/form.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
+import { Steps } from './HomePage.jsx'
 
+const COUNTIES = countiesAnswer[COUNTIES_KEY]
 const CountyMap = lazy(() => import('../components/CountyMap.jsx'))
 
 const BROOME = '36007'
@@ -64,7 +71,19 @@ function Dots(props) {
   )
 }
 
-// the parts of the map page, for the page Parts
+function Example() {
+  const [planned, setPlanned] = useState(false)
+  return (
+    <>
+      <DotMap {...example} planned={planned} label="The example" />
+      <PlanSwitch planned={planned} onChange={setPlanned} label="With three mobile units">
+        {planned ? 'With a plan.' : 'As it is today.'}
+      </PlanSwitch>
+    </>
+  )
+}
+
+// the parts of the map page and the home page, for the page Parts
 export const MAP_PARTS = {
   'K21 Frame': (
     <>
@@ -95,5 +114,8 @@ export const MAP_PARTS = {
   'K34 Areas list': <Areas />,
   'K34 Areas list with a plan': <Areas plan />,
   'K34 Areas list if everyone has access': <Areas areas={ROWS.slice(2)} />,
+  'K35 and K36 Framed dot map with its switch': <Example />,
+  'K37 Key map of the counties': <KeyMap counties={COUNTIES} />,
+  'K38 Steps': <Steps />,
   'K39 Details of a dot': DETAILS.map((dot) => <div key={dot.name} className="parts-details"><DotDetails dot={dot} onClose={nothing} /></div>),
 }

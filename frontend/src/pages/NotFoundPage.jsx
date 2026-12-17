@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MAP_LINK } from '../components/ErrorPage.jsx'
 import Title from '../components/Title.jsx'
-import { MAP, NOT_FOUND_TITLE } from '../pages.js'
+import { HOME, MAP, NOT_FOUND_TITLE } from '../pages.js'
 
 function NotFoundPage({ as }) {
   return (
@@ -10,7 +10,7 @@ function NotFoundPage({ as }) {
       <p>The address may have a typo.</p>
       <p className="actions">
         <Link className="button main" to={MAP.path}>{MAP_LINK}</Link>
-        <Link to="/">Go to the first page</Link>
+        <Link to={HOME.path}>Go to the first page</Link>
       </p>
     </div>
   )

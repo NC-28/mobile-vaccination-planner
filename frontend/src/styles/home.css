@@ -1,0 +1,238 @@
+/* the home page, and the maps that can't be moved */
+
+.home {
+  display: grid;
+  gap: var(--s48);
+}
+
+.home > * {
+  min-width: 0;
+}
+
+.home h1 {
+  font: 700 var(--t40) var(--title);
+  letter-spacing: var(--tight40);
+  text-wrap: pretty;
+}
+
+.lead {
+  font: 400 var(--t20) var(--text);
+}
+
+.home .actions {
+  margin-bottom: 0;
+}
+
+.dot-map {
+  margin: 0;
+}
+
+/* the height is only the map's. its credit stands below */
+.sized {
+  box-sizing: content-box;
+  padding-bottom: var(--s24);
+}
+
+.dot-map .frame {
+  height: 100%;
+}
+
+.streets,
+.dots {
+  position: absolute;
+  inset: 0;
+}
+
+.streets {
+  overflow: hidden;
+}
+
+.streets canvas {
+  position: absolute;
+}
+
+/* the one bigger moment: the areas that gain access turn blue and fill in */
+.arrives {
+  animation: appear var(--fill) var(--ease);
+}
+
+.grows {
+  animation: grow var(--fill) var(--ease);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0);
+  }
+}
+
+.stop rect {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2px;
+}
+
+.stop text {
+  fill: var(--paper);
+  font: 700 var(--t14) var(--title);
+  text-anchor: middle;
+}
+
+figcaption {
+  padding-top: var(--s4);
+  font: 400 var(--t14) var(--text);
+  text-align: right;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s24);
+  margin: var(--s12) 0 var(--s8);
+  padding: 0;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+}
+
+.plan-switch p {
+  min-height: 2lh;
+  margin: var(--s12) 0 0;
+}
+
+.steps {
+  max-width: 40em;
+  margin: 0 0 var(--s16);
+  padding-left: var(--s32);
+}
+
+.steps li {
+  padding-left: var(--s4);
+}
+
+.steps li + li {
+  margin-top: var(--s16);
+}
+
+.steps li::marker {
+  font: 700 var(--t20) var(--title);
+}
+
+.steps strong {
+  display: block;
+}
+
+.counties {
+  padding-top: var(--s32);
+  border-top: var(--thick) solid var(--ink);
+}
+
+.key-map {
+  display: grid;
+  gap: var(--s24) var(--s48);
+}
+
+.key-map svg {
+  width: 100%;
+  max-width: 560px;
+  border: var(--thick) solid var(--ink);
+  background: var(--land);
+}
+
+.county {
+  fill: var(--ink);
+  stroke: var(--land);
+  stroke-width: 1px;
+  cursor: pointer;
+}
+
+.county.pointed {
+  fill: var(--mark);
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.key-map text {
+  fill: var(--ink);
+  font: 400 var(--t14) var(--text);
+  pointer-events: none;
+}
+
+.key-map text.pointed {
+  font-weight: 600;
+}
+
+.key-map ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key-map li {
+  break-inside: avoid;
+}
+
+.key-map li a {
+  display: inline-block;
+  padding: var(--s4) 0;
+}
+
+.key-map li a.pointed {
+  background: var(--mark);
+}
+
+.key-map form,
+.key-map label {
+  display: grid;
+  gap: var(--s12);
+}
+
+.key-map label {
+  gap: var(--s4);
+  font: 600 var(--t16) var(--text);
+}
+
+@media (pointer: coarse) {
+  .key-map li a {
+    padding: 10px 0;
+  }
+}
+
+@media (min-width: 720px) {
+  .key-map ul {
+    columns: 4;
+  }
+}
+
+@media (min-width: 1200px) {
+  .home {
+    grid-template: auto 1fr / minmax(560px, 1fr) minmax(0, 640px);
+  }
+
+  .home h1 {
+    font: 700 var(--t60) var(--title);
+  }
+
+  .example {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .counties,
+  .limits {
+    grid-column: 1 / -1;
+  }
+
+  .key-map {
+    grid-template-columns: 560px minmax(0, 1fr);
+  }
+
+  .key-map ul {
+    columns: 5;
+  }
+}

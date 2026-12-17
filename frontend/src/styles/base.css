@@ -54,6 +54,8 @@ h3 {
 p {
   max-width: 40em;
   margin: 0 0 var(--s16);
+  /* no single word in the last line */
+  text-wrap: pretty;
 }
 
 /* circles are people, squares are places */

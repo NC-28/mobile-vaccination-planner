@@ -12,8 +12,11 @@ import Footer from './components/Footer.jsx'
 import Header, { CONTENT } from './components/Header.jsx'
 import Message from './components/Message.jsx'
 import { safeNext } from './next.js'
-import { CAMPAIGNS, LOGIN, MAP, PRIVATE_PATHS, RESULTS, SIGNUP, SITES, UNITS } from './pages.js'
+import {
+  CAMPAIGNS, COUNTY_PARAM, HOME, LOGIN, MAP, PRIVATE_PATHS, RESULTS, SIGNUP, SITES, UNITS,
+} from './pages.js'
 import CampaignsPage from './pages/CampaignsPage.jsx'
+import HomePage from './pages/HomePage.jsx'
 import MapPage from './pages/MapPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
@@ -23,8 +26,6 @@ import useLoad from './useLoad.js'
 
 // broome county, the demo county
 export const DEFAULT_COUNTY = '36007'
-// the map's county in its address, like /map?county=36047
-const COUNTY_PARAM = 'county'
 export const ENDED_MSG =
   "Your login has ended, so please log in again. If you were saving something, it wasn't saved."
 
@@ -111,8 +112,7 @@ function App() {
       <main key={account?.username ?? ''} id={CONTENT} tabIndex={-1}>
         <ErrorPage key={pathname}>
           <Routes>
-            {/* visitors start on the map */}
-            <Route path="/" element={<Navigate to={account ? CAMPAIGNS.path : MAP.path} replace />} />
+            <Route path={HOME.path} element={account ? <Navigate to={CAMPAIGNS.path} replace /> : <HomePage />} />
             <Route path={MAP.path} element={(
               <MapPage form={form} county={county} countyPicker={countyPicker} first={county === DEFAULT_COUNTY} />
             )} />

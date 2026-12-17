@@ -10,7 +10,7 @@ export const SITE_LABELS = {
 }
 
 // the same look as on the map: people are circles, places are squares
-function Swatch({ kind }) {
+export function Swatch({ kind }) {
   if (kind === 'chosen') {
     return <span className="swatch chosen" aria-hidden="true">1</span>
   }
