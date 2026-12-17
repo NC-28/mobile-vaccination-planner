@@ -1,63 +1,5 @@
 /* the look from before the redesign. every page takes its own rules out of here, until it's empty */
 
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-header h1 {
-  margin: 0;
-  overflow-wrap: normal;
-  font: 700 var(--t20) var(--title);
-}
-
-nav {
-  display: flex;
-  gap: 16px;
-}
-
-nav a {
-  color: var(--ink-soft);
-  text-decoration: none;
-}
-
-/* highlight the page you're on */
-nav a.active {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-header + .warning {
-  margin: 16px 24px 0;
-}
-
-.account {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  overflow-wrap: normal;
-  font: 400 var(--t14) var(--text);
-}
-
-main {
-  max-width: 1008px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.api-status {
-  color: var(--ink-soft);
-  font: 400 var(--t14) var(--text);
-}
-
-.api-status.down {
-  color: var(--error);
-}
-
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -112,10 +54,8 @@ main {
   margin-bottom: 16px;
 }
 
-input,
-select {
-  color: var(--ink);
-  font: 400 var(--t16) var(--text);
+.county-picker select {
+  width: auto;
 }
 
 .fields-form,
@@ -192,12 +132,6 @@ fieldset.fields-form {
 
 .fields-form .wide {
   flex: 1 1 360px;
-}
-
-/* as big as cloudflare's widget, so nothing moves once it's there */
-.fields-form .person-check {
-  flex-basis: 100%;
-  min-height: 65px;
 }
 
 .hints p {

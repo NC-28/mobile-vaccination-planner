@@ -183,6 +183,35 @@ button:disabled::after {
   }
 }
 
+/* what you type in or pick from */
+input:not([type='checkbox']),
+select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--s12);
+  border: var(--thick) solid var(--ink-soft);
+  border-radius: var(--corner);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--t16) var(--text);
+}
+
+select {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--paper) var(--chevron) right 10px center / 16px no-repeat;
+  text-overflow: ellipsis;
+}
+
+input:disabled,
+select:disabled {
+  border-color: var(--line);
+  background-color: var(--tint);
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
 /* the actions of one thing, joined, with shared lines. it wraps */
 .strip {
   display: inline-flex;

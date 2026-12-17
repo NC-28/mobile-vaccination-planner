@@ -2,8 +2,6 @@ import { getAccount, setAccount } from '../account.js'
 
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
-// just the server name, like vaccination-planner-api.vercel.app
-export const API_HOST = new URL(API_URL).host
 
 // paths and query arg match the endpoints in server/
 export const HELLO_PATH = '/hello'

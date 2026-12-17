@@ -50,6 +50,8 @@
   --served: #4590cf;
   --gains: #1453a0;
   --land: #f3f4f2;
+  /* the line of K08 on a box to pick from, where css can't color it */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2312332c' stroke-width='2.75'%3E%3Cpath d='M4.5 7.5 10 13l5.5-5.5'/%3E%3C/svg%3E");
   /* ink over the page behind a question */
   --veil: rgb(18 51 44 / 35%);
 
@@ -79,6 +81,8 @@
   --s32: 32px;
   --s48: 48px;
   --s72: 72px;
+  /* around a page */
+  --side: var(--s32);
 
   --thick: 1.5px;
   --corner: 3px;
@@ -99,6 +103,12 @@
 @media (pointer: fine) {
   :root {
     --row-control: 40px;
+  }
+}
+
+@media (max-width: 719px) {
+  :root {
+    --side: var(--s16);
   }
 }
 

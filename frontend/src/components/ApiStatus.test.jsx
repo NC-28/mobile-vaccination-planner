@@ -1,27 +1,32 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { API_HOST } from '../api/client.js'
-import ApiStatus, { STATUS_LABELS } from './ApiStatus.jsx'
+import ApiStatus, { CHECK_BUTTON, DOWN_MSG } from './ApiStatus.jsx'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('shows checking while waiting for the backend', () => {
+test('shows nothing while waiting for the backend', () => {
   // fetch that never answers
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
-  render(<ApiStatus />)
-  expect(screen.getByText(STATUS_LABELS.checking)).toBeTruthy()
+  const { container } = render(<ApiStatus />)
+  expect(container.textContent).toBe('')
 })
 
-test('shows connected and the server name when the backend answers', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
-  render(<ApiStatus />)
-  expect(await screen.findByText(`${STATUS_LABELS.connected} · ${API_HOST}`)).toBeTruthy()
+test('shows nothing when the backend answers', async () => {
+  const json = vi.fn(async () => ({}))
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json }))
+  const { container } = render(<ApiStatus />)
+  await waitFor(() => expect(json).toHaveBeenCalled())
+  expect(container.textContent).toBe('')
 })
 
-test('shows not connected when the backend is down', async () => {
+test('says so when the backend is down, until it answers', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError()))
   render(<ApiStatus />)
-  expect(await screen.findByText(STATUS_LABELS.down)).toBeTruthy()
+  expect((await screen.findByRole('alert')).textContent).toContain(DOWN_MSG)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+  await userEvent.click(screen.getByRole('button', { name: CHECK_BUTTON }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 })
