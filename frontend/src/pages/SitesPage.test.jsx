@@ -107,9 +107,15 @@ function fillIn(site) {
   }
 }
 
+// the text of the question on the screen, if there's one
+const asked = () => screen.queryByRole('dialog')?.textContent
+
+function answerWith(user, name) {
+  return user.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
+}
+
 beforeEach(() => {
   setAccount(login)
-  vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
 afterEach(() => {
@@ -235,11 +241,12 @@ test('deletes a site once you say yes', async () => {
   const [, site] = SITES.vaccination
   const { user } = await open('vaccination', {
     [`DELETE ${SITES_PATH}/${site.id}`]: () => new Response(null, { status: 204 }) })
-  window.confirm.mockReturnValueOnce(false)
   await user.click(button(site, DELETE_BUTTON))
-  expect(window.confirm.mock.calls[0][0]).toContain(site.name)
+  expect(asked()).toContain(site.name)
+  await answerWith(user, CANCEL_BUTTON)
   expect(sent()).toEqual([])
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[`DELETE ${SITES_PATH}/${site.id}`, undefined]])
   await waitFor(() => expect(listed()).toBe(2))
 })
@@ -249,11 +256,13 @@ test('shows why a site could not be deleted, until something else works', async 
   const request = `DELETE ${SITES_PATH}/${site.id}`
   const { user } = await open('vaccination', { [request]: () => answer(404, { message: REASON }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect((await screen.findByRole('alert')).textContent).toBe(REASON)
   await waitFor(() => expect(button(site, DELETE_BUTTON).disabled).toBe(false))
   fakeApi({ [list(SITES_PATH, COUNTY)]: { [SITES_KEY]: SITES.vaccination },
     [request]: () => new Response(null, { status: 204 }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -264,6 +273,7 @@ test('one thing at a time, until the list is read again', async () => {
   const { user } = await open('vaccination', {
     [`DELETE ${SITES_PATH}/${site.id}`]: () => new Promise((resolve) => { finishDelete = resolve }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(button(other, DELETE_BUTTON).disabled).toBe(true)
   // a new site, another kind or another county has to wait too
   const others = [KINDS.vaccination.texts.add, KINDS.candidate.title].map((name) => screen.getByRole('button', { name }))

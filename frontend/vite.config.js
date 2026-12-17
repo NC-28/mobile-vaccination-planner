@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     // fake browser so components can render in tests
     environment: 'jsdom',
+    setupFiles: './src/testdata/setup.js',
     // lets testing library clean up the page after each test
     globals: true,
     // ms, for slow computers

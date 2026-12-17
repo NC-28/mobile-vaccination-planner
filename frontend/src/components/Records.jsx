@@ -4,11 +4,14 @@ import { addRecord, deleteRecord, updateRecord } from '../api/client.js'
 import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
 import LoadError from './LoadError.jsx'
+import Message from './Message.jsx'
+import { useQuestion } from './Question.jsx'
 
 export const LOADING_MSG = 'Loading…'
 export const SAVE_BUTTON = 'Save changes'
 export const EDIT_BUTTON = 'Edit'
 export const DELETE_BUTTON = 'Delete'
+const DELETE_QUESTION = "This can't be undone."
 
 // a list to add to, edit and delete from, like sites or mobile units. a person can
 // only change their own, and a visitor nothing.
@@ -23,6 +26,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
   const [editing, setEditing] = useState(null)
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState(null)
+  const [ask, question] = useQuestion()
 
   // make a change, then show the list as it is now, even if it failed
   async function change(request) {
@@ -46,7 +50,8 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
   }
 
   async function remove(record) {
-    if (!window.confirm(`Delete ${record.name}? This can't be undone.`)) {
+    const title = `${DELETE_BUTTON} ${record.name}?`
+    if (!await ask({ title, text: DELETE_QUESTION, yes: DELETE_BUTTON, danger: true })) {
       return
     }
     try {
@@ -61,6 +66,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
 
   return (
     <>
+      {question}
       {account && (
         // only hidden during an edit, so it keeps what was typed
         <div hidden={editing !== null}>
@@ -85,8 +91,8 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
         </>
       )}
       {records.error && <LoadError what={texts.error} loaded={records} />}
-      {problem && <p className="error" role="alert">{problem}</p>}
-      {!records.data && records.loading && <p>{LOADING_MSG}</p>}
+      {problem && <Message error alert>{problem}</Message>}
+      {!records.data && records.loading && <p className="waiting">{LOADING_MSG}</p>}
       {records.data?.length === 0 && <p>{texts.none}</p>}
       {records.data?.length > 0 && (
         <table className="data-table">

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import {
   API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, UNDERSERVED_PATH, UNITS_KEY, UNITS_PATH,
   VERSION_ARG, areasQuery,
@@ -46,6 +46,13 @@ const post = ({ id, version }, action) => (
   `POST ${CAMPAIGNS_PATH}/${id}/${action}?${VERSION_ARG}=${version}`)
 const remove = ({ id, version }) => `DELETE ${CAMPAIGNS_PATH}/${id}?${VERSION_ARG}=${version}`
 const refuse = () => answer(CONFLICT, { message: CHANGED })
+
+// the text of the question on the screen, if there's one
+const asked = () => screen.queryByRole('dialog')?.textContent
+
+function answerWith(user, name) {
+  return user.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
+}
 
 let fetchMock
 
@@ -137,10 +144,6 @@ async function retype(user, name, value) {
   await user.type(box(name), String(value))
 }
 
-beforeEach(() => {
-  vi.stubGlobal('confirm', vi.fn(() => true))
-})
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -176,13 +179,20 @@ test.each(EVERY_ACTION)('%s a campaign that is %s', async (action, status) => {
   const campaign = withStatus(status)
   const user = await open({ [post(campaign, action)]: {} })
   await user.click(button(campaign, actionLabel(action)))
+  // only asks first if it can't be undone
+  if (QUESTIONS[action]) {
+    expect(asked()).toContain(QUESTIONS[action].title)
+    expect(asked()).toContain(QUESTIONS[action].text)
+    expect(sent()).toEqual([])
+    await answerWith(user, QUESTIONS[action].yes)
+  } else {
+    expect(asked()).toBeUndefined()
+  }
   expect(sent()).toEqual([[post(campaign, action), undefined]])
   await waitFor(() => expect(listed()).toBe(2))
   // optimizing opens the results
   await waitFor(() => expect(address()).toBe(
     action === 'optimize' ? `/campaigns/${campaign.id}/results` : '/campaigns'))
-  // only asks first if it can't be undone
-  expect(window.confirm.mock.calls).toEqual(QUESTIONS[action] ? [[QUESTIONS[action]]] : [])
 })
 
 test('optimizing does not take back someone who left the page', async () => {
@@ -219,16 +229,20 @@ test('asks before everything that ends a campaign', () => {
 test('deletes a campaign', async () => {
   const user = await open({ [remove(DRAFT)]: () => new Response(null, { status: 204 }) })
   await user.click(button(DRAFT, DELETE_BUTTON))
-  expect(window.confirm).toHaveBeenCalledWith(DELETE_QUESTION)
+  expect(asked()).toContain(DRAFT.name)
+  expect(asked()).toContain(DELETE_QUESTION)
+  expect(sent()).toEqual([])
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[remove(DRAFT), undefined]])
   await waitFor(() => expect(listed()).toBe(2))
 })
 
 test.each([DELETE_BUTTON, actionLabel('archive')])('sends nothing if the answer is no: %s', async (name) => {
-  window.confirm.mockReturnValue(false)
   const user = await open()
   await user.click(button(DRAFT, name))
-  expect(window.confirm).toHaveBeenCalledTimes(1)
+  expect(asked()).toBeTruthy()
+  await answerWith(user, CANCEL_BUTTON)
+  expect(asked()).toBeUndefined()
   expect(sent()).toEqual([])
   expect(button(DRAFT, name).disabled).toBe(false)
 })
@@ -440,6 +454,7 @@ test('a campaign from before there were units and dates can still be deleted', a
   const { unit_ids: _, first_day: __, last_day: ___, ...older } = DRAFT
   const user = await open({ [remove(older)]: () => new Response(null, { status: 204 }) }, [older])
   await user.click(button(older, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[remove(older), undefined]])
 })
 

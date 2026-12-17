@@ -6,6 +6,8 @@ import {
 import CampaignHints from '../components/CampaignHints.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
+import Message from '../components/Message.jsx'
+import { useQuestion } from '../components/Question.jsx'
 import { formatSetting } from '../format.js'
 import { UNITS_ERROR, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
@@ -33,11 +35,12 @@ const NOT_EDITABLE = ['Deployed', 'Archived']
 
 // what to ask first, for what can't be undone
 export const QUESTIONS = {
-  deploy: "Deploy this campaign? It can't be edited or reopened afterwards.",
-  archive: "Archive this campaign? It can't be changed afterwards.",
+  deploy: {
+    title: 'Deploy this campaign?', text: "It can't be edited or reopened afterwards.", yes: 'Deploy',
+  },
+  archive: { title: 'Archive this campaign?', text: "It can't be changed afterwards.", yes: 'Archive' },
 }
-export const DELETE_QUESTION =
-  "Delete this campaign, with its results and scenarios? This can't be undone."
+export const DELETE_QUESTION = "Its results and scenarios go with it. This can't be undone."
 
 // the text on an action's button, like Optimize
 export function actionLabel(action) {
@@ -58,6 +61,7 @@ function CampaignsPage({ form, county }) {
   const [editing, setEditing] = useState(null)
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState(null)
+  const [ask, questionBox] = useQuestion()
   // whether the person is still on this page
   const open = useRef(false)
   useEffect(() => {
@@ -94,7 +98,7 @@ function CampaignsPage({ form, county }) {
   }
 
   async function press(request, question) {
-    if (question && !window.confirm(question)) {
+    if (question && !await ask(question)) {
       return
     }
     try {
@@ -113,6 +117,7 @@ function CampaignsPage({ form, county }) {
   return (
     <section>
       <h2>Campaigns</h2>
+      {questionBox}
       {form.error && <LoadError what={FORM_ERROR} loaded={form} />}
       {units.error && <LoadError what={UNITS_ERROR} loaded={units} />}
       {ready && !canCreate && (
@@ -149,8 +154,8 @@ function CampaignsPage({ form, county }) {
         </>
       )}
       {campaigns.error && <LoadError what={CAMPAIGNS_ERROR} loaded={campaigns} />}
-      {problem && <p className="error" role="alert">{problem}</p>}
-      {[campaigns, form, units].some(({ data, loading }) => !data && loading) && <p>{LOADING_MSG}</p>}
+      {problem && <Message error alert>{problem}</Message>}
+      {[campaigns, form, units].some(({ data, loading }) => !data && loading) && <p className="waiting">{LOADING_MSG}</p>}
       {campaigns.data?.length === 0 && <p>{NO_CAMPAIGNS_MSG}</p>}
       {campaigns.data?.length > 0 && form.data && (
         <table className="data-table">
@@ -188,7 +193,9 @@ function CampaignsPage({ form, county }) {
                   <button
                     type="button"
                     disabled={disabled}
-                    onClick={() => press(() => deleteCampaign(campaign), DELETE_QUESTION)}
+                    onClick={() => press(() => deleteCampaign(campaign), {
+                      title: `${DELETE_BUTTON} ${campaign.name}?`, text: DELETE_QUESTION, yes: DELETE_BUTTON, danger: true,
+                    })}
                   >
                     {DELETE_BUTTON}
                   </button>
