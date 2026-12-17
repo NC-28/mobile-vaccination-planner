@@ -234,7 +234,7 @@ hundreds of kilometers to the northwest.
 | State | Note |
 | --- | --- |
 | Alaska | The farthest distances, and few people. Many villages are only reached by plane or boat, so a straight line says less here than anywhere else. A fifth of the pharmacies are tribal or Indian Health Service |
-| Oklahoma, Arizona, New Mexico | After Alaska's share, they have the most tribal and Indian Health Service pharmacies: 48, 28 and 23. Whether those count is a [decision](README.md#open-decisions) |
+| Oklahoma, Arizona, New Mexico | After Alaska's share, they have the most tribal and Indian Health Service pharmacies: 48, 28 and 23. It was [decided](README.md#decisions) that those count |
 | California | Los Angeles County has 2,498 areas, three times as many as Brooklyn. It's the one to time first |
 | Connecticut | Newer sources use planning regions instead of counties ([areas.md](areas.md#special-cases)). It has an official pharmacy list to check against |
 | Delaware | It has an official pharmacy list, by ZIP code |

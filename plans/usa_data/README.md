@@ -3,8 +3,8 @@
 Today the app only plans for New York State. This plan extends its data to the other 49
 states and Washington, DC. It's about the data and the backend. The frontend comes later.
 
-**Status:** planned on 2026-12-17. The sources were tested for the whole country, but
-nothing is built yet.
+**Status:** planned on 2026-12-17. The sources were tested for the whole country and all
+[decisions](#decisions) are made, but nothing is built yet.
 
 ## Goal
 
@@ -75,7 +75,9 @@ flowchart LR
 | [states.md](states.md) | The numbers of every state |
 | [rollout.md](rollout.md) | The phases, the order of the states, and the risks |
 
-## Decided
+## Decisions
+
+All made on 2026-12-17.
 
 | Question | Answer | Why |
 | --- | --- | --- |
@@ -84,17 +86,9 @@ flowchart LR
 | The population of which year? | 2020 | The latest full count |
 | The federal pharmacy registry alone? | No, with Medicare's drug plans | It still lists 847 closed Rite Aid and Eckerd stores in New York alone |
 | Paid services? | None | The free ones cover everything |
-
-## Open decisions
-
-The plan assumes the recommended answers. Another one only changes the parts that are
-named.
-
-| | Question | Recommended | If not |
-| --- | --- | --- | --- |
-| 1 | Does New York switch to the national sources too? | **Yes.** One method for every state. Broome and the sample campaign stay the same, but 16 of the 62 counties change by 1 point or more | New York keeps its own two loaders and its own refresh, and isn't comparable with the others |
-| 2 | Do the repo's files only keep the rows and columns that are used, where the original is too big or names people? | **Yes.** The two pharmacy files are 1.1 and 2.3 GB, and GitHub takes 100 MB at most | There's no other way to keep them in the repo |
-| 3 | Do tribal and Indian Health Service pharmacies count as access? | **Yes.** There are 260. They only serve their own patients, but on reservations those are most of the people | Leave out that type. Reservations then show up as having less access |
-| 4 | How often are pharmacies refreshed? | **Every 3 months.** About 1% close in that time | Monthly is possible. It's the same work each time |
-| 5 | Is Puerto Rico part of it? | **Later.** Only about half of its pharmacies could be located | It needs another tool for addresses first |
-| 6 | When do other states go live? | **Once the frontend can pick a state.** Until then they're tested locally | With the state in each county's name, today's picker would work, but as one list with thousands of counties |
+| Does New York switch to the national sources too? | Yes | One method and one refresh for every state, so that they can be compared. Broome and the sample campaign stay the same, but 16 of the 62 counties change by 1 point or more |
+| Do the repo's files only keep the rows and columns that are used, where the original is too big or names people? | Yes | The two pharmacy files are 1.1 and 2.3 GB, and GitHub takes 100 MB at most. All other downloads stay unchanged |
+| Do tribal and Indian Health Service pharmacies count as access? | Yes, all 260 | They only serve their own patients, but on reservations those are most of the people. Without them, reservations would show up as having less access than they do |
+| How often are pharmacies refreshed? | Every 3 months | About 1% close in that time |
+| Is Puerto Rico part of it? | Later | Only about half of its pharmacies could be located. It needs another tool for addresses first |
+| When do other states go live? | Once the frontend can pick a state | Until then they're tested locally. Today's picker would be one list with thousands of counties |

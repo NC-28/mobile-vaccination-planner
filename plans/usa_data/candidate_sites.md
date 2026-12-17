@@ -148,6 +148,5 @@ candidate sites, mostly schools and library branches. The loaded sites get new I
 Saved plans keep working, since they store the name, address and location of their
 sites.
 
-The alternative is to keep the state's own files for New York. Its colleges would stay
-better, but New York would then have its own loader and its own refresh.
-[README.md](README.md#open-decisions) has this as a decision.
+New York's own files would have kept its colleges better. But it would then need its own
+loader and its own refresh, so it was [decided](README.md#decisions) against.

@@ -69,8 +69,7 @@ Why rules 4 and 5 are like that:
   health clinics. The rule keeps 353, many of them ordinary shops that also deliver.
 - **Tribal and Indian Health Service:** there are 260, and in Alaska they're a fifth of
   all pharmacies. They serve their own patients, not everyone, but on a reservation
-  those are most of the people. Whether they count is a
-  [decision](README.md#open-decisions).
+  those are most of the people. So it was [decided](README.md#decisions) that they count.
 
 ### 4. Coordinates and county
 
@@ -134,7 +133,7 @@ same pharmacy with its address written in another way.
 
 ## What changes for New York
 
-New York would switch to the same method, with the state's list only as a check:
+New York switches to the same method, with the state's list only as a check:
 
 | | Today | Then |
 | --- | --- | --- |

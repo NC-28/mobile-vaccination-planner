@@ -12,7 +12,7 @@ one way: from phase 4 on, county names have their state, such as "Broome, NY".
 Add the 51 missing area files and the list of states that are on, with only New York on
 it.
 
-- [ ] The [decisions](README.md#open-decisions) are made
+- [x] The [decisions](README.md#decisions) are made (2026-12-17)
 - [ ] All 52 files are in the repo, with their source and date in the README
 - [ ] Only the areas of the states on the list get loaded
 - [ ] Check 1 passes for every state
