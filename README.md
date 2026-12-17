@@ -2,53 +2,92 @@
 
 A web app that helps an organization decide where to send a limited number of
 mobile vaccination clinics. It finds the neighborhoods with no vaccination site
-nearby, picks the clinic locations that would reach the most people, and splits
-the available doses among them.
+nearby, picks the clinic locations that would reach the most people, splits the
+doses among them, and plans which van goes where on which day.
 
-It is a class project and uses data for New York State. The demo county is
-Broome County (the city of Binghamton and its rural surroundings).
+**[Open the live site](https://vaccination-planner.vercel.app)**. The map and the
+sites are open to everyone. To plan a campaign, sign up with a username and a
+password.
 
-The app measures geographic access only. It doesn't try to predict who
-medically needs a vaccine.
+![A map of Broome County: 45 areas with access in blue, 7 that gain access with the campaign in green, 5 without in orange, and the six clinic sites the app chose](docs/images/map.jpg)
 
-## Status
+In this example, three vans with 1,500 doses go out for two days in Broome County,
+around the city of Binghamton. The share of people with a vaccination site within
+5 km goes from 77.35% to 93.67%, which is 32,422 more people.
 
-The project is still being built.
+## What it covers
 
-| Part | State |
-| --- | --- |
-| Geographic data: states, counties, census tracts, sites | Working |
-| Sites: list, add, update and delete | Working |
-| Access: who has a site nearby, who doesn't, and whom a candidate site would reach | Working in the API, and on the map |
-| Campaigns: create, edit, delete, and move through their lifecycle | Working |
-| Choosing sites and splitting doses, with saved results and what-if scenarios | Working |
-| Routing: which mobile unit visits each site, and when | Working |
-| Mobile units: list, add, update and delete | Working |
-| Frontend | Working: campaigns with their results, what-if scenarios and routes, the map, both kinds of sites, and mobile units |
-| Accounts | Working: anyone can sign up. Everyone sees the map's data, and each account has its own campaigns, mobile units and sites |
+- **New York State:** all 62 counties, as 5,411 census tracts. Other states aren't
+  loaded.
+- **Existing vaccination sites:** 4,208 pharmacies, 22 of them just across the
+  state line, since they count for people on this side.
+- **Where a clinic could go:** 7,240 places: 4,391 public schools, 1,220 town halls,
+  762 libraries, 535 community centers and 332 colleges.
+
+## What it doesn't
+
+- **It doesn't judge who needs a vaccine.** It only measures how far away people
+  are from a place to get one.
+- **Distances are straight lines,** not roads. The trip can be longer.
+- **The population is from the 2020 Census,** and all people of a census tract
+  count as living at one point, the center of its population.
+- **Pharmacies stand in for all vaccination sites.** Clinics and hospitals aren't
+  in the data, and it doesn't say which vaccines a pharmacy gives.
+- **Reaching an area isn't vaccinating everyone in it.** An area counts as reached
+  when a clinic comes within the radius for a day, even if it has fewer doses
+  than the area has people.
+
+## How to use it
+
+1. **Look at the map.** Pick a county and a radius to see who has no vaccination
+   site nearby.
+2. **Add your mobile units,** after you've signed up: where each starts, the days
+   and hours it works, and how many doses it carries.
+3. **Create a campaign.** Say which units go, from which day to which, and with how
+   many doses. The form shows what limits the plan as you fill it in:
+
+   ![The campaign form, which says that 45,007 people in Broome have no vaccination site within 5 km, and that three units can visit up to six sites](docs/images/campaign-form.png)
+
+4. **Optimize it.** The app picks the sites and the doses for each.
+5. **See who goes where, and when:**
+
+   ![The route: three vans, each with two visits, with the date, hours, site, doses and distance of each](docs/images/route.png)
+
+6. **Try other settings,** such as fewer doses, one van less or a site left out,
+   and compare the plans:
+
+   ![The campaign's results next to three scenarios with fewer vans, doses or days, and the share of people with access before and after](docs/images/results.png)
+
+7. **Approve and deploy it** once you're happy with it. A campaign that's deployed
+   can't be edited anymore.
+
+What you add is private: nobody else can see or change your sites, mobile units
+and campaigns.
 
 ## How it works
 
-1. **Find who lacks access.** A census tract is served if an active vaccination
+1. **Find who lacks access.** A census tract has access if an active vaccination
    site is within the service radius of the point its residents live around.
-   The default radius is 5 km, in a straight line.
+   The default radius is 5 km.
 2. **See what each location could reach.** For each place that could host a
-   clinic, such as a library, school or town hall, find the unserved tracts
-   within the radius.
+   clinic, find the tracts without access within the radius.
 3. **Pick locations one at a time.** Choose the one that reaches the most
    people, mark them as covered, then score the rest again. This way nobody is
    counted twice.
 4. **Split the doses.** Each chosen location gets doses for the people it newly
    reaches, up to its capacity and the doses left.
+5. **Plan the route.** Split the locations among the units, and give each visit a
+   day when the unit works and the place is open.
 
-[docs/access_algorithm.md](docs/access_algorithm.md) has a worked example.
+[docs/access_algorithm.md](docs/access_algorithm.md) has a worked example, and
+[docs/routing.md](docs/routing.md) the rules for the routes.
 
-## Getting started
+## Running it yourself
 
 You need:
 
 - Linux, macOS or Windows with WSL
-- Python 3 (CI uses 3.13) and `make`
+- Python 3.11 or newer (CI uses 3.13) and `make`
 - MongoDB running on its default port, 27017
   ([how to install it on WSL](docs/InstallingMongoDBOnWSL.md))
 - Node.js 22.22.2+, 24.15+ or 26+, for the frontend
@@ -62,23 +101,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 make dev_env        # install the Python packages
 make load_data      # load the New York data into MongoDB
+cp .env.example .env
+set -a; source .env; set +a
 bash local.sh       # start the API
 ```
 
 The API runs at http://127.0.0.1:8000, and that page has interactive
 documentation for every endpoint.
 
+`.env` has a test key for the check that a person is signing up, which always says
+yes. Without it, nobody can sign up. Load the file again in every new terminal.
+
 `make load_data` can be run again at any time. It only writes what has changed in
 the source files, and leaves alone what people with an account added: their own
 sites, campaigns, results and mobile units.
-
-To sign up on your computer, the API needs a key that checks whether you're a
-person. Copy `.env.example` to `.env`, which has a test key that always says yes,
-and load the file before `bash local.sh`:
-
-```bash
-set -a; source .env; set +a
-```
 
 ### Frontend
 
@@ -98,8 +134,7 @@ The app uses local MongoDB unless you tell it otherwise. To use MongoDB Atlas,
 fill in `MONGO_URI` in `.env`, set `CLOUD_MONGO='1'`, and load the file as above
 before starting the API. On a server, `TURNSTILE_SECRET` has to be the secret key
 of your own [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
-widget. Without one, nobody can sign up. Its site key goes in
-`frontend/.env.production`.
+widget. Its site key goes in `frontend/.env.production`.
 
 To load the data into the cloud database, run `make load_data CLOUD_MONGO=1`.
 Never commit `.env`.
@@ -133,12 +168,13 @@ Never commit `.env`.
 | `/states` | GET | List the states |
 | `/states/<code>/counties` | GET | List a state's counties |
 | `/endpoints` | GET | List every endpoint |
+| `/hello` | GET | Check that the API is running |
 
 - **County:** the lists of sites, `/areas` and `/access/underserved` need
   `?county=` and a county FIPS code, for example `/candidate-sites?county=36007`
   for Broome County.
-- **Radius:** `/areas` and the access and coverage endpoints take `?radius=` in km. The
-  default is 5.
+- **Radius:** `/areas` and the access and coverage endpoints take `?radius=` in
+  km. The default is 5.
 - **Tracts:** a tract's id is its 11-digit GEOID, such as `36007000100`.
 - **Updates:** a `PUT` takes only the fields to change.
 - **Text:** a name or an address has at most 200 characters.
@@ -272,8 +308,8 @@ curl http://127.0.0.1:8000/deployments/<id>/route -H "Authorization: Bearer $TOK
 The `id` is the one in a campaign's results or in a scenario, not the campaign's
 own. A unit visits one site a day, on the days it works between the campaign's
 first and last day, so each visit has a `date`, a `start` and an `end`. Sites that
-no unit can take are under `unassigned`, with the reason. The share of people with access in
-the results counts those sites too.
+no unit can take are under `unassigned`, with the reason. The share of people with
+access in the results counts those sites too.
 
 The route isn't saved: it always uses the units and opening hours as they are
 now. [docs/routing.md](docs/routing.md) explains how the sites are split.
@@ -329,11 +365,12 @@ Vercel deploys the API and the frontend on every push to `master`.
 
 - **Population and locations:** US Census Bureau, 2020 Centers of Population
 - **Vaccination sites:** retail pharmacies in the New York State Medicaid
-  Enrolled Provider Listing, standing in for existing vaccination sites
+  Enrolled Provider Listing
 - **Libraries, colleges and public schools:** New York State Education
   Department
 - **Town halls:** USGS National Map
-- **Community centers and the map's streets:** © OpenStreetMap contributors, available under the
+- **Community centers and the map's streets:** © OpenStreetMap contributors,
+  available under the
   [Open Database License](https://www.openstreetmap.org/copyright)
 
 Each data package's README lists its source files and when they were downloaded.
