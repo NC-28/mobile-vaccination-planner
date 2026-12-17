@@ -24,7 +24,7 @@ import useLoad from './useLoad.js'
 // broome county, the demo county
 export const DEFAULT_COUNTY = '36007'
 // the map's county in its address, like /map?county=36047
-export const COUNTY_PARAM = 'county'
+const COUNTY_PARAM = 'county'
 export const ENDED_MSG =
   "Your login has ended, so please log in again. If you were saving something, it wasn't saved."
 

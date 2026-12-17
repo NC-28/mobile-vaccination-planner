@@ -18,6 +18,11 @@
   font: 400 var(--t14) var(--text);
 }
 
+/* beside the answer, which would cover it in a low window */
+.map .leaflet-right {
+  right: var(--free-right);
+}
+
 .map .leaflet-control-attribution {
   padding: var(--s4);
   background: var(--land);
@@ -38,6 +43,7 @@
   background: var(--paper);
   box-shadow: none;
   color: var(--ink);
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 

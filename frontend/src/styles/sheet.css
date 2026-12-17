@@ -21,6 +21,10 @@ main:has(.sheet) {
   margin-bottom: var(--s12);
 }
 
+.sentence {
+  min-height: 2lh;
+}
+
 .answer .message {
   margin: var(--s12) 0 0;
 }
@@ -36,7 +40,8 @@ main:has(.sheet) {
   display: contents;
 }
 
-.place form > p {
+.place form > p,
+.place form > .message {
   grid-column: 1 / -1;
   margin: 0;
 }
@@ -83,6 +88,7 @@ main:has(.sheet) {
 /* the edge of a map: one line with short ticks, and the names of its squares */
 .frame {
   --free-right: 0px;
+  --details: 0px;
 
   position: relative;
   height: 400px;
@@ -105,7 +111,7 @@ main:has(.sheet) {
 
 .edge line {
   fill: none;
-  stroke: var(--ink);
+  stroke: currentColor;
   stroke-width: 1.5px;
 }
 
@@ -130,7 +136,7 @@ main:has(.sheet) {
 .no-map {
   display: grid;
   align-items: center;
-  padding: var(--s16);
+  padding: var(--s16) calc(var(--free-right) + var(--s16)) var(--s16) var(--s16);
 }
 
 .no-map .message {
@@ -155,7 +161,7 @@ main:has(.sheet) {
 
 .scale path {
   fill: none;
-  stroke: var(--ink);
+  stroke: currentColor;
   stroke-width: 1.5px;
 }
 
@@ -167,7 +173,8 @@ main:has(.sheet) {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--s8);
+  /* so that the three stand above the arrow in the middle */
+  gap: var(--s4);
 }
 
 .zoom button:not(.whole),
@@ -300,10 +307,11 @@ main:has(.sheet) {
   font-variant-numeric: tabular-nums;
 }
 
-/* the column of a plan */
+/* the column of a plan, wide enough for "Gains access" */
 .areas .number + th,
 .areas .number + td {
-  padding-left: var(--s12);
+  width: 112px;
+  padding: 0 0 0 var(--s8);
 }
 
 .areas td:first-child:not(:only-child) {
@@ -336,6 +344,14 @@ main:has(.sheet) {
   margin: var(--s8) 0 0;
 }
 
+/* the system takes the yellow away */
+@media (forced-colors: active) {
+  .areas .picked {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
 @media (pointer: coarse) {
   .areas td button {
     min-height: var(--control);
@@ -346,6 +362,14 @@ main:has(.sheet) {
   .answer h1 {
     min-height: 5lh;
   }
+
+  .sentence {
+    min-height: 3lh;
+  }
+
+  .place {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* over the map, above its scale */
@@ -355,6 +379,9 @@ main:has(.sheet) {
   }
 
   .frame {
+    /* the details lie over its lower left part, above the button there */
+    --details: 260px;
+
     height: 520px;
   }
 
@@ -362,6 +389,7 @@ main:has(.sheet) {
     right: auto;
     left: 32px;
     align-items: flex-start;
+    gap: var(--s8);
   }
 
   .scale {
@@ -370,7 +398,7 @@ main:has(.sheet) {
 
   .details > div {
     position: absolute;
-    bottom: 48px;
+    bottom: 92px;
     left: 32px;
     z-index: 2;
     width: max-content;
@@ -394,6 +422,10 @@ main:has(.sheet) {
     min-height: 2lh;
   }
 
+  .sentence {
+    min-height: 1lh;
+  }
+
   .answer > * {
     max-width: 40em;
   }
@@ -408,7 +440,7 @@ main:has(.sheet) {
     grid-template: 46px auto auto minmax(0, 1fr) / minmax(0, 1fr) 400px 46px 24px 300px;
     gap: 0;
     height: calc(100vh - 112px);
-    min-height: 700px;
+    min-height: 740px;
     margin: var(--s24) var(--s32);
   }
 

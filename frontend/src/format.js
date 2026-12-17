@@ -1,6 +1,5 @@
 import { formatDate } from './dates.js'
 import { DATE, NUMERIC } from './form.js'
-import { distanceKm } from './grid.js'
 
 export const ANY_TIME = 'Any time'
 
@@ -43,7 +42,7 @@ export function formatKm(km) {
 }
 
 // words that stay in capitals, short ones that aren't initials, and small ones
-const KEEP = new Set('II III IV VI VII NY NYC NYS NYU WNY SUNY CUNY BOCES IS USA US PO YMCA YWCA KIPP UFT STEM AIDS ABC AAA'.split(' '))
+const KEEP = new Set('II III IV VI VII VIII NY NYC NYS NYU WNY SUNY CUNY BOCES IS USA US PO YMCA YWCA KIPP UFT STEM AIDS ABC AAA ECC'.split(' '))
 const SHORT = new Set('ST DR MT FT JR SR RD SCH CTR CNTR LTD HTS BLVD PKWY HWY PLZ TPKE TPK LN SQ CT PL RTE RX BLDG FL RM TRL MKT SVCS HLTH PK VLG HLS'.split(' '))
 const SMALL = new Set('OF THE AND FOR AT IN ON TO BY WITH DE LA AN'.split(' '))
 const FIXED = { MACARTHUR: 'MacArthur', LAGUARDIA: 'LaGuardia' }
@@ -85,12 +84,14 @@ export function townsOf(places) {
   return places.map(({ address, location }) => ({ town: townOf(address), location })).filter(({ town }) => town)
 }
 
-// the town of the place nearest to a point, or nothing
-export function nearTown(location, towns) {
+// the town of the place nearest to a point, or nothing. a flat map is exact enough to find it, and a big
+// county needs a million of these distances
+export function nearTown({ coordinates: [lon, lat] }, towns) {
+  const narrower = Math.cos(lat * Math.PI / 180)
   let best
   let least = Infinity
-  for (const { town, location: there } of towns) {
-    const distance = distanceKm(location.coordinates, there.coordinates)
+  for (const { town, location: { coordinates } } of towns) {
+    const distance = ((coordinates[0] - lon) * narrower) ** 2 + (coordinates[1] - lat) ** 2
     if (distance < least) {
       best = town
       least = distance

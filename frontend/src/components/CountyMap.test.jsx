@@ -88,17 +88,25 @@ test('the wheel only zooms while the map has the focus', () => {
 })
 
 test('the marks are no stops for the keyboard, and hidden from screen readers', () => {
+  const listen = vi.spyOn(EventTarget.prototype, 'addEventListener')
   const { container } = render(<CountyMap place="1" dots={DOTS} />)
   expect(container.querySelectorAll('[tabindex]')).toHaveLength(1)
+  // in chrome, a shape that listens for the focus is one too
+  const listening = listen.mock.contexts.filter((_, i) => listen.mock.calls[i][0] === 'focus')
+  expect(listening.filter((target) => target instanceof SVGElement)).toEqual([])
   for (const mark of container.querySelectorAll('path.dot, .chosen')) {
     expect(mark.closest('[aria-hidden="true"]')).toBeTruthy()
   }
 })
 
-test('a press counts for the nearest mark, if one is close', () => {
-  // jsdom has no sizes
+// jsdom has no sizes
+function giveSize() {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+}
+
+test('a press counts for the nearest mark, if one is close', () => {
+  giveSize()
   const maps = vi.spyOn(L, 'map')
   const onPick = vi.fn()
   const dots = DOTS.map((dot, i) => ({ ...dot, key: `dot-${i}` }))
@@ -119,4 +127,48 @@ test('a press counts for the nearest mark, if one is close', () => {
   // where two lie on each other, it's the upper one, and beside it the lower one
   expect(press(dots[0], 2)).toBe('on top')
   expect(press(dots[0], 7)).toBe('dot-0')
+})
+
+test('a press on a small mark counts where it was, not in the middle of the mark', () => {
+  giveSize()
+  const maps = vi.spyOn(L, 'map')
+  const onPick = vi.fn()
+  // a site on top of the middle of a small area
+  const dots = [{ ...DOTS[0], key: 'area' }, { ...DOTS[1], key: 'site', location: DOTS[0].location }]
+  const { container } = render(<CountyMap place="1" dots={[...dots, DOTS[2]]} onPick={onPick} />)
+  const { coordinates: [lon, lat] } = DOTS[0].location
+  const at = maps.mock.results[0].value.latLngToContainerPoint([lat, lon])
+  fireEvent.click(container.querySelector('path.served'), { clientX: at.x + 7, clientY: at.y })
+  expect(onPick.mock.calls).toEqual([['area']])
+})
+
+const GRID = { step: 10, cols: 2, rows: 2, width: 0.12, height: 0.09, west: -75.92, north: 42.32 }
+
+test('with squares, it can be zoomed and moved without dragging, and shown as a whole again', () => {
+  giveSize()
+  const { container } = render(<CountyMap place="1" dots={DOTS} grid={GRID} label="Broome County" radius={5} />)
+  const names = () => [...container.querySelectorAll('.edge text')].map((text) => text.textContent)
+  const buttons = () => screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)
+  const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
+  expect(names()).toEqual(['A', 'B', '1', '2'])
+  expect(buttons()).toEqual(['Zoom in', 'Zoom out'])
+  press('Zoom in')
+  press('Zoom in')
+  expect(buttons()).toEqual(['Zoom in', 'Zoom out', 'Show all of Broome County',
+    'Move the map north', 'Move the map east', 'Move the map south', 'Move the map west'])
+  press('Show all of Broome County')
+  expect(buttons()).toEqual(['Zoom in', 'Zoom out'])
+  expect(names()).toEqual(['A', 'B', '1', '2'])
+  // its button is gone
+  expect(document.activeElement).toBe(screen.getByRole('application'))
+})
+
+test('shows how far a site at the picked place reaches', () => {
+  giveSize()
+  const circle = vi.spyOn(L, 'circle')
+  const { container, rerender } = render(<CountyMap place="1" dots={DOTS.map((dot) => ({ ...dot, key: dot.kind }))} radius={5} picked="served" />)
+  expect(circle.mock.calls[0][1].radius).toBe(5000) // in meters
+  expect(container.querySelectorAll('.picked')).toHaveLength(1)
+  rerender(<CountyMap place="1" dots={DOTS} radius={5} picked={null} />)
+  expect(container.querySelector('.picked, .reach')).toBeNull()
 })

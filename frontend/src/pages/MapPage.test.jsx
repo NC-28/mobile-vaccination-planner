@@ -68,6 +68,9 @@ function open(address = '/map', answers = {}, form = FORM) {
   return { container, fetchMock, user: userEvent.setup() }
 }
 
+const people = (areas) => formatCount(areas.reduce((sum, { population }) => sum + population, 0))
+const title = () => screen.getByRole('heading', { level: 1 }).textContent.replaceAll('\u00a0', ' ')
+
 // how many dots of this kind are on the map
 function drawn(container, kind) {
   return container.querySelectorAll(`.map path.${kind}, .map div.${kind}`).length
@@ -113,6 +116,8 @@ test('shows who has access in the picked county, and the sites', async () => {
     vaccination: sitesAnswer[SITES_KEY].length, candidate: candidatesAnswer[SITES_KEY].length,
   })
   expect(screen.getByText(PICKER)).toBeTruthy()
+  const without = AREAS.filter((area) => !area.has_access)
+  expect(title()).toBe(`${people(without)} people in Broome County have no vaccination site within 5 km`)
   expect(legend()).toEqual([
     `${AREA_LABELS.none}${AREAS.length - SERVED.length}`,
     `${AREA_LABELS.served}${SERVED.length}`,
@@ -202,6 +207,8 @@ test('a campaign shows who gains access and its sites, with its own settings', a
   await expectDrawn(container, {
     served: SERVED.length, gains: GAINING.length, none: AREAS.length - SERVED.length - GAINING.length,
     chosen: deployment.selected_sites.length })
+  // as the backend has counted it
+  expect(title()).toBe(`${formatCount(deployment.metrics.additional_population)} more people in Broome County get a vaccination site within 2.5 km`)
   const numbers = [...container.querySelectorAll('.map div.chosen')]
   expect(numbers.map((mark) => mark.textContent)).toEqual(deployment.selected_sites.map((_, i) => String(i + 1)))
   fireEvent.mouseOver(numbers[0])
@@ -298,8 +305,10 @@ test('says what a radius is in miles, and refuses one that the backend would ref
   fetchMock.mockClear()
   await user.clear(radiusBox())
   await user.type(radiusBox(), '30000')
-  expect(screen.getByText('The radius has to be above 0 and at most 20,037 km.')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: RADIUS_BUTTON }))
+  expect((await screen.findByRole('alert')).textContent.replace('\u00a0', ' ')).toBe('The radius has to be above 0 and at most 20,037 km.')
+  // what was typed is still there to be corrected
+  expect(radiusBox().value).toBe('30000')
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
@@ -318,6 +327,11 @@ test('a picked area says how far the nearest site is, until esc drops it', async
   await user.keyboard('{Escape}')
   expect(screen.queryByText(/people live here/)).toBeNull()
   expect(container.querySelector('.map .picked')).toBeNull()
+  // the button to close it goes away too, and the focus has to stay on the page
+  await pickBiggest(user)
+  await user.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByText(/people live here/)).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('application'))
 })
 
 test('the details do without a distance that cannot be loaded', async () => {

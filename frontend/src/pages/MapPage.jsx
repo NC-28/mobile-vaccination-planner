@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAccount } from '../account.js'
 import { countyName } from '../answer.js'
@@ -6,7 +7,7 @@ import AccessMap from '../components/AccessMap.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Title from '../components/Title.jsx'
-import { formatRadius } from '../format.js'
+import { formatCount, formatRadius } from '../format.js'
 import { CAMPAIGNS, MAP, MAP_TITLE, SIGNUP, resultsPath } from '../pages.js'
 import useLoad from '../useLoad.js'
 import { NO_RESULTS_MSG } from './ResultsPage.jsx'
@@ -21,7 +22,7 @@ export const RADIUS_BUTTON = 'Change radius'
 
 // what's picked stands in the address, like /map?campaign=1 or /map?county=36047&radius=3
 export const CAMPAIGN_PARAM = 'campaign'
-export const RADIUS_PARAM = 'radius'
+const RADIUS_PARAM = 'radius'
 
 // MAX_DISTANCE_KM in geo/distance.py, halfway round the earth
 const MOST_KM = 20037
@@ -32,12 +33,11 @@ const PLACE_HINT =
 // a radius that the backend takes
 const isRadius = (km) => km > 0 && km <= MOST_KM
 
-function radiusHint(km) {
-  if (!isRadius(km)) {
-    return `The radius has to be above 0 and at most ${formatRadius(MOST_KM)}.`
-  }
-  const miles = (km * MILES_A_KM).toLocaleString('en-US', { maximumFractionDigits: 1 })
-  return `${formatRadius(km)} is about ${miles} miles.`
+const RADIUS_MSG = `The radius has to be above 0 and at most ${formatRadius(MOST_KM)}.`
+
+function inMiles(km) {
+  const miles = Number((km * MILES_A_KM).toFixed(1))
+  return `${formatRadius(km)} is ${miles === 0 ? 'less than 0.1' : `about ${formatCount(miles)}`} ${miles === 1 ? 'mile' : 'miles'}.`
 }
 
 function loadPicked(id) {
@@ -57,6 +57,17 @@ function MapPage({ form, county, countyPicker, first }) {
   const campaignId = (loggedIn && params.get(CAMPAIGN_PARAM)) || ''
   const campaigns = useLoad(loadCampaigns, loggedIn)
   const picked = useLoad(loadPicked, campaignId)
+  const asked = Number(params.get(RADIUS_PARAM))
+  const place = useRef(null)
+  const changed = useRef(false)
+
+  // the form starts again with another radius, so its button gets the focus back
+  useEffect(() => {
+    if (changed.current) {
+      changed.current = false
+      place.current?.querySelector('button').focus()
+    }
+  }, [asked])
 
   if (!form.data) {
     return (
@@ -71,14 +82,17 @@ function MapPage({ form, county, countyPicker, first }) {
 
   const radiusField = form.data.find((field) => field.fld_nm === 'radius_km')
   const counties = form.data.find((field) => field.fld_nm === 'county_fips').choices
-  const asked = Number(params.get(RADIUS_PARAM))
   const radius = isRadius(asked) ? asked : radiusField.default
   const { campaign, results } = picked.data ?? {}
   // the results keep the settings they came from
   const shown = results?.settings ?? campaign
   const withResults = (campaigns.data ?? []).filter((one) => one.deployment_id)
 
-  function changeRadius(km) {
+  async function changeRadius({ radius_km: km }) {
+    if (!isRadius(km)) {
+      throw new Error(RADIUS_MSG)
+    }
+    changed.current = km !== radius
     setParams((now) => {
       now.set(RADIUS_PARAM, km)
       return now
@@ -122,7 +136,7 @@ function MapPage({ form, county, countyPicker, first }) {
         <>
           {campaignBox}
           {!campaignId && (
-            <div className="place">
+            <div className="place" ref={place}>
               {countyPicker}
               <FieldsForm
                 key={radius}
@@ -130,8 +144,8 @@ function MapPage({ form, county, countyPicker, first }) {
                 values={{ radius_km: radius }}
                 submitLabel={RADIUS_BUTTON}
                 main={false}
-                hints={(typed) => <p>{radiusHint(Number(typed.radius_km))}</p>}
-                onSubmit={async (values) => isRadius(values.radius_km) && changeRadius(values.radius_km)}
+                hints={(typed) => isRadius(Number(typed.radius_km)) && <p>{inMiles(Number(typed.radius_km))}</p>}
+                onSubmit={changeRadius}
               />
             </div>
           )}

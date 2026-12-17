@@ -19,7 +19,7 @@ function describe({ kind, name, town, people, address, type, number, doses, gain
     `${name}${town ? `, near ${town}` : ''}.`,
     `${formatCount(people)} ${people === 1 ? 'person lives' : 'people live'} here.`,
     // without it, if it can't be loaded
-    distance !== undefined && `The nearest vaccination site is ${formatKm(distance)} away.`,
+    distance !== undefined && `The nearest vaccination site is ${distance < 0.05 ? 'less than 0.1 km' : formatKm(distance)} away.`,
   ]
 }
 

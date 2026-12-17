@@ -9,6 +9,8 @@ test.each([
     '45,007 people in Broome County have no vaccination site within 5 km', "That's 22.65% of the 198,683 people who live there."],
   ['one person', { county: 'Kings', people: 1, total: 2736074, radius: 2.5 },
     '1 person in Kings County has no vaccination site within 2.5 km', "That's less than 0.01% of the 2,736,074 people who live there."],
+  ['nearly all', { county: 'Kings', people: 2736073, total: 2736074, radius: 5 },
+    '2,736,073 people in Kings County have no vaccination site within 5 km', "That's more than 99.99% of the 2,736,074 people who live there."],
   ['nobody', { county: 'Queens', people: 0, total: 2405464, radius: 5 },
     'Everyone in Queens County has a vaccination site within 5 km',
     "A clinic here wouldn't give more people access. Try a smaller radius or another county."],

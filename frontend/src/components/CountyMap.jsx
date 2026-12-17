@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import '../styles/map.css'
 import { LETTERS } from '../grid.js'
+import { formatRadius } from '../format.js'
 import { GrayStreets, Square } from '../marks.js'
 import { STREETS_URL } from '../streets.js'
 import useMedia, { PHONE } from '../useMedia.js'
@@ -14,7 +15,7 @@ export { STREETS_URL }
 export const STREETS_CREDIT =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 const DESCRIPTION = 'Arrow keys move the map, plus and minus zoom. The list after it has the same areas in words.'
-const MIN_ZOOM = 5
+const MIN_ZOOM = 6
 const MAX_ZOOM = 19
 const NUMBER_SIZE = 24
 // in pixels: around dots without squares, and around the squares, whose names need room
@@ -25,7 +26,8 @@ const INSIDE = 4
 const REACH = 22 // how far from a mark a press still counts for it
 const SMALLEST_NAME = 24 // a square with less in view has no name there
 const CORNER = 12 // no tick this close to a corner
-const MARGIN = 40 // around a mark that was picked in the list
+const MARGIN = 40 // around a picked mark
+const DETAILS = 360 // how far the details reach over the map, from its left side
 const LONG = 20 // squares. the lines go on beyond the county
 const SCALE = { least: 12, most: 60 } // in pixels, the most only on a phone. elsewhere it's half the map
 const PLACES = ['vaccination', 'candidate']
@@ -105,6 +107,8 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
   const shownPlace = useRef(null)
   // what the events of the map need of the latest render
   const now = useRef({})
+  // the button that was pressed last, which can go away
+  const pressed = useRef(null)
   const [view, setView] = useState(NOTHING_SEEN)
   const phone = useMedia(PHONE)
 
@@ -112,9 +116,11 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     now.current = { dots, grid, radius, phone, onPick, view }
   })
 
-  // how much of the map's right side the answer covers, from the css. asked of the map, since it can still
-  // move for a moment when react has let go of the box
-  const free = () => parseFloat(getComputedStyle(map.current.getContainer()).getPropertyValue('--free-right')) || 0
+  // a length from the css. asked of the map, since it can still move for a moment when react has let go of
+  // the box
+  const css = (name) => parseFloat(getComputedStyle(map.current.getContainer()).getPropertyValue(name)) || 0
+  // how much of the map's right side the answer covers
+  const free = () => css('--free-right')
 
   function showAll() {
     const { west, north, width, height, cols, rows } = now.current.grid
@@ -154,8 +160,20 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     }
     const see = () => setView(look(shown, now.current, free()))
     shown.on('move zoomend', see)
-    // a county that was in view as a whole stays so in a window of another size
+    // around the middle of the part that's free. leaflet would take the one of the whole map
+    shown.keyboard._zoomKeys = {}
+    shown.on('keydown', ({ originalEvent: { key } }) => {
+      if ('+=-_'.includes(key)) {
+        zoom('+='.includes(key) ? 1 : -1)
+      }
+    })
+    // a county that was in view as a whole stays so in a map of another size
     const resize = () => {
+      const { clientWidth, clientHeight } = shown.getContainer()
+      // a phone's window also changes when its address bar goes away
+      if (shown.getSize().equals([clientWidth, clientHeight])) {
+        return
+      }
       const all = now.current.grid && now.current.view.whole
       shown.invalidateSize({ animate: false, pan: !all })
       if (all) {
@@ -165,11 +183,13 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     }
     window.addEventListener('resize', resize)
     // a press counts for the nearest mark, so that nobody has to hit a small one
-    shown.on('click', ({ containerPoint }) => {
+    shown.on('click', ({ originalEvent }) => {
+      // leaflet's own point is the middle of the mark that was hit
+      const point = shown.mouseEventToContainerPoint(originalEvent)
       let nearest = null
       let least = REACH
       for (const { key, location, radius: size = NUMBER_SIZE / 2 } of now.current.dots) {
-        const away = Math.max(0, shown.latLngToContainerPoint(latLng(location)).distanceTo(containerPoint) - size)
+        const away = Math.max(0, shown.latLngToContainerPoint(latLng(location)).distanceTo(point) - size)
         // the later ones lie on top
         if (away <= least) {
           nearest = key
@@ -228,21 +248,42 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     mark.getElement().classList.add('picked')
     const reach = L.circle(mark.getLatLng(), {
       radius: radius * 1000, pane: 'squares', className: 'reach', interactive: false }).addTo(map.current)
-    // from the list, it can be one that's out of view
-    map.current.panInside(mark.getLatLng(), {
-      paddingTopLeft: [MARGIN, MARGIN], paddingBottomRight: [MARGIN + free(), MARGIN] })
     return () => {
       mark.getElement()?.classList.remove('picked')
       reach.remove()
     }
   }, [dots, picked, radius])
 
+  // it can be out of view, or under its own details
+  useEffect(() => {
+    const at = picked && marks.current.get(picked)?.getLatLng()
+    if (at) {
+      const under = map.current.latLngToContainerPoint(at).x < DETAILS ? css('--details') : 0
+      map.current.panInside(at, {
+        paddingTopLeft: [MARGIN, MARGIN], paddingBottomRight: [MARGIN + free(), MARGIN + under] })
+    }
+  }, [picked])
+
+  // the focus goes to the map if its button is gone or off
+  useEffect(() => {
+    const button = pressed.current
+    if (button && (!button.isConnected || button.disabled)) {
+      pressed.current = null
+      if ([button, document.body].includes(document.activeElement)) {
+        box.current.focus({ preventScroll: true })
+      }
+    }
+  }, [view])
+
   function zoom(by) {
+    pressed.current = document.activeElement
     const { x, y } = map.current.getSize()
-    map.current.setZoomAround([(x - free()) / 2, y / 2], Math.round(map.current.getZoom() + by), { animate: false })
+    // a point in pixels. an array would be a latitude and longitude
+    map.current.setZoomAround(L.point((x - free()) / 2, y / 2), Math.round(map.current.getZoom() + by), { animate: false })
   }
 
   function move(side) {
+    pressed.current = document.activeElement
     const { x, y } = map.current.getSize()
     map.current.panBy({
       north: [0, -y / 2], south: [0, y / 2], west: [-(x - free()) / 2, 0], east: [(x - free()) / 2, 0] }[side])
@@ -269,7 +310,7 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
           <svg width={view.scale} height="10">
             <path d={`M.75 1v8.25h${view.scale - 1.5}V1M${view.scale / 2} 4v5`} />
           </svg>
-          {`${radius.toLocaleString('en-US')} km`}
+          {formatRadius(radius)}
         </div>
       )}
       <MapButtons view={view} label={label} onZoom={zoom} onWhole={whole} onMove={move} />

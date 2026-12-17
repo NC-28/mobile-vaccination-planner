@@ -7,7 +7,9 @@ export function countyName(name) {
 
 function formatShare(part, total) {
   const percent = Number((100 * part / total).toFixed(2))
-  return percent === 0 ? `less than ${formatPercent(0.01)}` : formatPercent(percent)
+  // never nothing or all, if it's only close to it
+  return percent === 0 ? `less than ${formatPercent(0.01)}`
+    : percent === 100 ? `more than ${formatPercent(99.99)}` : formatPercent(percent)
 }
 
 // what the map says today: how many of a county's total have no vaccination site within the radius

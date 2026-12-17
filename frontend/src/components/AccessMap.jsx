@@ -6,7 +6,7 @@ import { makeGrid, squareOf } from '../grid.js'
 import { MAP, MAP_TITLE } from '../pages.js'
 import useLoad from '../useLoad.js'
 import useMedia, { PHONE } from '../useMedia.js'
-import AreasTable from './AreasTable.jsx'
+import AreasTable, { areasTitle } from './AreasTable.jsx'
 import DotDetails from './DotDetails.jsx'
 import ErrorPage, { RELOAD_BUTTON } from './ErrorPage.jsx'
 import Legend, { AREA_LABELS, SITE_LABELS } from './Legend.jsx'
@@ -20,7 +20,7 @@ export const LOADING_MSG = 'Loading the map…'
 export const AREAS_ERROR = 'Could not load the areas'
 export const SITES_ERROR = 'Could not load the vaccination sites'
 export const CANDIDATES_ERROR = 'Could not load the candidate sites'
-export const NO_MAP_MSG = "The map couldn't be loaded. The list has the same areas."
+const NO_MAP_MSG = "The map couldn't be loaded. The list has the same areas."
 const HINT =
   'Each circle is an area, sized by its people. An area is a census tract, the small unit that the Census counts people in. Candidate sites are schools, libraries, town halls, colleges and community centers. Vaccination sites across the county line count too, but aren\'t shown.'
 
@@ -118,7 +118,11 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
   const sites = useLoad(loadSites, county)
   const candidates = useLoad(loadCandidates, county)
   const [hidden, setHidden] = useState({ vaccination: false, candidate: false })
-  const [pickedKey, setPicked] = useState(null)
+  // in another county or campaign, nothing is picked yet
+  const scope = results ?? county
+  const [pick, setPick] = useState({})
+  const pickedKey = pick.scope === scope ? pick.key : null
+  const setPicked = (key) => setPick({ key, scope })
   const mapBox = useRef(null)
 
   const lists = [areas, sites, candidates]
@@ -146,6 +150,14 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
   ] : []), [ready, inAreas, bySite, hidden, results])
   const picked = dots.find(({ key }) => key === pickedKey)
 
+  // the focus stays on the page if it was in the details
+  function drop() {
+    if (mapBox.current.querySelector('.details').contains(document.activeElement)) {
+      mapBox.current.querySelector('.map')?.focus({ preventScroll: true })
+    }
+    setPicked(null)
+  }
+
   // on a phone, the map is above the list
   function pickInList(key) {
     setPicked(key)
@@ -166,12 +178,13 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
   }
 
   return (
-    <div className="sheet" onKeyDown={({ key }) => key === 'Escape' && setPicked(null)}>
+    <div className="sheet" onKeyDown={({ key }) => key === 'Escape' && drop()}>
       <div className="answer">
-        {/* so that another county is read out */}
-        <div aria-live="polite">
+        {/* so that another county is read out, but not the title in between */}
+        <div aria-live="polite" aria-busy={!said}>
           <Title tab={MAP.title}>{said?.title ?? MAP_TITLE}</Title>
-          {said && <p>{note ?? said.text}</p>}
+          {/* it has its place before it's known, so that nothing moves */}
+          <p className="sentence">{said && (note ?? said.text)}</p>
         </div>
         {controls}
         {areas.error && <LoadError what={AREAS_ERROR} loaded={areas} />}
@@ -192,7 +205,7 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
             />
           </Suspense>
         </ErrorPage>
-        <DotDetails dot={picked} onClose={() => setPicked(null)} />
+        <DotDetails dot={picked} onClose={drop} />
       </div>
       <div className="legend-box">
         <Legend
@@ -203,7 +216,7 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
         {action}
       </div>
       <div className="areas">
-        <h2>{AREA_LABELS.none}</h2>
+        <h2>{areasTitle(Boolean(results))}</h2>
         {county && !ready && <p className="waiting">{LOADING_MSG}</p>}
         {ready && areas.data && (
           <AreasTable
@@ -215,10 +228,12 @@ function AccessMap({ county, name, radius, results, controls, note, action, more
             onPick={pickInList}
           />
         )}
-        <p className="small">
-          {HINT}
-          {more}
-        </p>
+        {(ready || !county) && (
+          <p className="small">
+            {HINT}
+            {more}
+          </p>
+        )}
       </div>
     </div>
   )

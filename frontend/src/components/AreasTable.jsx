@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { formatCount, formatRadius } from '../format.js'
 import { AREA_LABELS } from './Legend.jsx'
 
-export const everyoneMsg = (radius) => `Every area has a vaccination site within ${formatRadius(radius)}.`
+const everyoneMsg = (radius) => `Every area has a vaccination site within ${formatRadius(radius)}.`
+// with a plan, some of them gain access
+export const areasTitle = (plan) => (plan ? `${AREA_LABELS.none} today` : AREA_LABELS.none)
 
 // the areas of the map, in words. areas have { key, kind, square, name, town, people, by }, the most
 // people first, and by is the site of a plan that gives them access. squares and plan say whether there
@@ -23,7 +25,7 @@ function AreasTable({ areas, radius, squares, plan, picked, onPick }) {
         </button>
       </td>
       <td className="number">{formatCount(people)}</td>
-      {plan && <td>{kind === 'gains' ? `Gains access from ${by}` : kind === 'none' ? 'Still without' : ''}</td>}
+      {plan && <td>{kind === 'gains' ? `Gains access from\u00a0${by}` : kind === 'none' ? 'Still without' : ''}</td>}
     </tr>
   ))
 
@@ -32,7 +34,7 @@ function AreasTable({ areas, radius, squares, plan, picked, onPick }) {
       <div className="rows">
         {without.length === 0 && <p>{everyoneMsg(radius)}</p>}
         {(without.length > 0 || open) && (
-          <table aria-label={AREA_LABELS.none}>
+          <table aria-label={areasTitle(plan)}>
             <thead>
               <tr>
                 {squares && <th scope="col"><span className="unseen">Square</span></th>}

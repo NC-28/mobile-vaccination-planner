@@ -10,7 +10,7 @@ const AREAS = [
   { key: '3', kind: 'served', square: 'B4', name: 'Area 1', town: undefined, people: 1 },
 ]
 const PROPS = { areas: AREAS, radius: 5, squares: true, plan: false, picked: null }
-const rows = () => screen.getAllByRole('row').map((row) => [...row.cells].map((cell) => cell.textContent))
+const rows = () => screen.getAllByRole('row').map((row) => [...row.cells].map((cell) => cell.textContent.replace('\u00a0', ' ')))
 
 test('lists the areas without access, and the others on demand', async () => {
   const { container } = render(<AreasTable {...PROPS} onPick={vi.fn()} />)
