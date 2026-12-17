@@ -479,8 +479,15 @@ main:has(.sheet) {
     flex-direction: column;
   }
 
-  /* only the rows scroll */
+  /* only the rows scroll. the line and the bar say so */
   .areas .rows {
     overflow: auto;
+    border-bottom: var(--thick) solid var(--ink);
+    scrollbar-color: var(--ink-soft) var(--tint);
+    scrollbar-width: thin;
+  }
+
+  .areas tbody:last-child tr:last-child td {
+    border-bottom: 0;
   }
 }
