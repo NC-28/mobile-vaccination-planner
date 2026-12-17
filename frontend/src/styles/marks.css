@@ -36,6 +36,44 @@
   stroke-width: 1.2px;
 }
 
+/* the inside of a ring that gains access */
+.gains-in {
+  fill: var(--gains);
+  fill-opacity: 1;
+  stroke: none;
+}
+
+/* the picked one is yellow inside. its line says what it is */
+.dot.picked {
+  fill: var(--mark);
+  fill-opacity: 1;
+}
+
+.dot.served.picked {
+  stroke: var(--served);
+  stroke-width: 3.25px;
+}
+
+.dot.vaccination.picked,
+.dot.candidate.picked {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.chosen.picked {
+  background: var(--mark);
+  color: var(--ink);
+}
+
+/* how far a site there reaches */
+.reach {
+  fill: var(--mark);
+  fill-opacity: 0.28;
+  stroke: var(--ink);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5px;
+}
+
 /* a number, for the sites of a plan */
 .chosen {
   border: 2px solid var(--paper);
