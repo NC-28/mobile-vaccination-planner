@@ -128,6 +128,16 @@ npm run dev:local   # use the API on your computer
 
 Then open http://localhost:5173.
 
+### The sample campaign
+
+The example in the screenshots is in `data/bkup/demo.json`: three mobile units,
+the campaign with its results, and a scenario with 500 doses. Sign up on your
+computer, then give it to your account:
+
+```bash
+make load_demo OWNER=<username>
+```
+
 ### Using a cloud database
 
 The app uses local MongoDB unless you tell it otherwise. To use MongoDB Atlas,
@@ -344,7 +354,7 @@ Vercel deploys the API and the frontend on every push to `master`.
 | `routing/` | Assigning sites to mobile units, and the order and days of the visits |
 | `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One package per kind of data: source files, loader and queries |
 | `geo/` | Coordinates and distances |
-| `data/` | `db_connect.py`, the only code that talks to MongoDB, and the checks the packages share |
+| `data/` | `db_connect.py`, the only code that talks to MongoDB, the checks the packages share, and the sample campaign |
 | `frontend/` | The React app |
 | `security/` | Accounts, logins, and the rules for who can do what |
 | `docs/` | Design notes |
