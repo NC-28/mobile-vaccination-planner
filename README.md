@@ -316,8 +316,8 @@ Vercel deploys the API and the frontend on every push to `master`.
 
 ## More documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): the full design, planned endpoints and
-  build order
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the app works, and why it works that
+  way
 - [Geospatial data design](docs/data/geospatial_design.md): collections,
   queries and validation rules
 - [Access model](docs/access_model.md) and

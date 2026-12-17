@@ -51,7 +51,7 @@ def _to_doc(row):
         'state_fips': row['STATEFP'],
         COUNTY_FIPS: county_fips,
         'population': population,
-        # The MVP aims to reach everyone; see docs/data/geospatial_design.md.
+        # Campaigns aim to reach everyone; see docs/data/geospatial_design.md.
         TARGET_POPULATION: population,
         dbc.LOCATION: make_point(row['LATITUDE'], row['LONGITUDE']),
     }

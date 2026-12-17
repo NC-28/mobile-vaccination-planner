@@ -73,8 +73,8 @@ Field meanings:
 - `location` (counties, areas): the center of population, where residents
   actually live, not the geographic center.
 - `population`: total residents in the 2020 Census.
-- `target_population`: the people a campaign aims to reach. Equal to
-  `population` for the MVP.
+- `target_population`: the people a campaign aims to reach. For now that's
+  everyone, so it's equal to `population`.
 - `site_type` (candidate sites): `library`, `college`, `school`, `town_hall`
   or `community_center`.
 - `capacity` (candidate sites): the most doses the site can give over a whole
