@@ -1,10 +1,10 @@
 import { Component } from 'react'
-import { Link } from 'react-router-dom'
 import { MAP } from '../pages.js'
 import Title from './Title.jsx'
 
 export const BROKEN_TITLE = 'This page broke'
-export const RELOAD_BUTTON = 'Reload the page'
+const RELOAD_BUTTON = 'Reload the page'
+export const MAP_LINK = 'Open the map'
 
 export function BrokenPage({ as }) {
   return (
@@ -13,7 +13,8 @@ export function BrokenPage({ as }) {
       <p>Reloading it usually helps. What you saved is still there. What you were typing may be lost.</p>
       <p className="actions">
         <button type="button" className="main" onClick={() => window.location.reload()}>{RELOAD_BUTTON}</button>
-        <Link to={MAP.path}>Open the map</Link>
+        {/* not a <Link>: if the map is what broke, it has to start again */}
+        <a href={MAP.path}>{MAP_LINK}</a>
       </p>
     </div>
   )

@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { getAccount, setAccount } from './account.js'
 import {
@@ -12,7 +12,7 @@ import App, { DEFAULT_COUNTY, ENDED_MSG } from './App.jsx'
 import { LOG_IN, PASSWORD_LABEL, PRIVATE_MSG, USERNAME_LABEL } from './components/AccountForm.jsx'
 import { AREA_LABELS } from './components/AccessMap.jsx'
 import { COUNTIES_ERROR, COUNTY_LABEL } from './components/CountyPicker.jsx'
-import { BROKEN_TITLE } from './components/ErrorPage.jsx'
+import { BROKEN_TITLE, MAP_LINK } from './components/ErrorPage.jsx'
 import { LOG_OUT } from './components/Header.jsx'
 import { RETRY_BUTTON } from './components/LoadError.jsx'
 import areasAnswer from './testdata/areas.json'
@@ -25,7 +25,6 @@ import login from './testdata/login.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
 import { NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
-import { MAP_LINK } from './pages/NotFoundPage.jsx'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
@@ -59,11 +58,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// gets every address the app is at
+const address = vi.fn()
+function Address() {
+  const { pathname, search } = useLocation()
+  address(pathname + search)
+}
+
 // render the app starting at the given url
 function renderAt(url) {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <App />
+      <Address />
     </MemoryRouter>,
   )
 }
@@ -76,15 +83,15 @@ test('shows the app name and all nav links', () => {
   }
 })
 
-test.each(['/'])('with an account, opens the campaigns page at %s', (url) => {
-  renderAt(url)
+test('with an account, opens the campaigns page at /', () => {
+  renderAt('/')
   expect(screen.getByRole('heading', { level: 1, name: 'Campaigns' })).toBeTruthy()
 })
 
-test.each(['/'])('a visitor starts on the map at %s', async (url) => {
+test('a visitor starts on the map at /', async () => {
   setAccount(null)
   fakeApi(OPEN_ANSWERS)
-  renderAt(url)
+  renderAt('/')
   expect(await screen.findByRole('heading', { level: 1, name: 'Map' })).toBeTruthy()
 })
 
@@ -266,6 +273,26 @@ test('a visitor comes back to the private page that was asked for', async () => 
   await waitFor(() => expect(asked(fetchMock)).toEqual(new Set([HELLO_PATH, FORM_PATH])))
   act(() => setAccount(login))
   expect(await screen.findByRole('heading', { level: 1, name: 'Mobile units' })).toBeTruthy()
+  expect(address).toHaveBeenLastCalledWith('/units?from=mail')
+})
+
+test.each(['/map', '/campaigns/1/results'])('%s has a title while it loads, and if it fails', async (url) => {
+  renderAt(url)
+  const [title] = document.title.split(' | ')
+  expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy()
+  cleanup()
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  renderAt(url)
+  expect((await screen.findAllByText(new RegExp(NO_ANSWER_MSG))).length).toBeGreaterThan(0)
+  expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy()
+})
+
+test('logging out on an open page puts the focus on its title', async () => {
+  fakeApi(OPEN_ANSWERS)
+  const user = userEvent.setup()
+  renderAt('/sites')
+  await user.click(screen.getByRole('button', { name: LOG_OUT }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Sites' }))
 })
 
 test('a page that fails says so, and the others still work', async () => {

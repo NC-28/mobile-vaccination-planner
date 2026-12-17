@@ -54,7 +54,8 @@ header {
 
 .bar {
   display: grid;
-  grid-template: 'name who' 64px 'nav nav' 48px / 1fr auto;
+  /* higher if the browser's text is bigger */
+  grid-template: 'name who' minmax(64px, auto) 'nav nav' minmax(48px, auto) / 1fr auto;
   align-items: center;
 }
 
@@ -121,14 +122,14 @@ nav a.active {
 
 @media (min-width: 1200px) {
   .bar {
-    grid-template: 'name nav who' 64px / auto 1fr auto;
+    grid-template: 'name nav who' minmax(64px, auto) / auto 1fr auto;
     column-gap: var(--s32);
   }
 }
 
 @media (max-width: 719px) {
   .bar {
-    grid-template: 'name button' 56px 'menu menu' auto / 1fr auto;
+    grid-template: 'name button' minmax(56px, auto) 'menu menu' auto / 1fr auto;
   }
 
   .site-name {
@@ -238,9 +239,12 @@ footer {
   font: 600 var(--t16) var(--text);
 }
 
-.account-page .hint,
-.account-page .message {
+.account-page .hint {
   flex: 1 1 100%;
+  margin: 0;
+}
+
+.person-check .message {
   margin: 0;
 }
 
@@ -248,9 +252,10 @@ footer {
   color: var(--ink-soft);
 }
 
-/* as big as cloudflare's widget, so nothing moves once it's there */
+/* as big as cloudflare's widget with the line it stands on, so nothing moves once it's there */
 .person-check {
-  min-height: 65px;
+  flex: 1 1 100%;
+  min-height: 72px;
 }
 
 @media (max-width: 719px) {

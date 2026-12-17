@@ -13,7 +13,7 @@ export const SIGN_UP = SIGNUP.title
 export const PRIVATE_MSG = LOGIN.lead
 export const NO_RESET_MSG =
   "A forgotten password can't be reset, so let your browser save it or write it down."
-export const FORGOTTEN_MSG =
+const FORGOTTEN_MSG =
   "A forgotten password can't be reset. You can sign up again with another username."
 export const NO_PROOF_MSG = "Wait until the check that you're a person is done, then try again"
 export const USERNAME_LABEL = 'Username'

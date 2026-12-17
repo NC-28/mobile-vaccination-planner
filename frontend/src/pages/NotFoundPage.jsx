@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
+import { MAP_LINK } from '../components/ErrorPage.jsx'
 import Title from '../components/Title.jsx'
 import { MAP, NOT_FOUND_TITLE } from '../pages.js'
-
-export const MAP_LINK = 'Open the map'
 
 function NotFoundPage({ as }) {
   return (

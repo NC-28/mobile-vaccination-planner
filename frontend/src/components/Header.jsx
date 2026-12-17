@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { setAccount, useAccount } from '../account.js'
 import { CAMPAIGNS, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
 import Icon from './Icon.jsx'
@@ -7,7 +7,7 @@ import Logo from './Logo.jsx'
 
 export const LOG_OUT = 'Log out'
 export const MENU_BUTTON = 'Menu'
-export const SKIP_LINK = 'Skip to content'
+const SKIP_LINK = 'Skip to content'
 // the id of <main>
 export const CONTENT = 'content'
 
@@ -15,12 +15,15 @@ export const CONTENT = 'content'
 // is the same one
 function Header() {
   const account = useAccount()
-  const [open, setOpen] = useState(false)
+  const { key } = useLocation()
+  // where the menu was opened, so that it's closed after any link and on the way back
+  const [openAt, setOpenAt] = useState(null)
+  const open = openAt === key
   const button = useRef(null)
 
   function onKeyDown(event) {
     if (open && event.key === 'Escape') {
-      setOpen(false)
+      setOpenAt(null)
       button.current.focus()
     }
   }
@@ -39,13 +42,12 @@ function Header() {
           className="menu-button"
           aria-expanded={open}
           aria-controls="menu"
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpenAt(open ? null : key)}
         >
           {MENU_BUTTON}
           <Icon name="chevron" turn={open ? 180 : 0} />
         </button>
-        {/* a press on any of its links closes it */}
-        <div id="menu" className={open ? 'menu open' : 'menu'} onClick={() => setOpen(false)}>
+        <div id="menu" className={open ? 'menu open' : 'menu'}>
           <nav aria-label="Main">
             {(account ? [CAMPAIGNS, UNITS, MAP, SITES] : [MAP, SITES]).map(({ path, title }) => (
               <NavLink key={path} to={path}>{title}</NavLink>

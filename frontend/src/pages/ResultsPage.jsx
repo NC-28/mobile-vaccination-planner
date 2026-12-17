@@ -5,7 +5,7 @@ import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
 import RunsTable from '../components/RunsTable.jsx'
 import Title from '../components/Title.jsx'
-import { CAMPAIGNS, MAP } from '../pages.js'
+import { CAMPAIGNS, MAP, RESULTS } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading results…'
@@ -33,14 +33,15 @@ function CampaignResults({ id, form }) {
   const [shownId, setShownId] = useState(null)
   const [waiting, setWaiting] = useState(false)
 
-  if (form.error) {
-    return <LoadError what={FORM_ERROR} loaded={form} />
-  }
-  if (loaded.error) {
-    return <LoadError what={ERROR_MSG} loaded={loaded} />
-  }
-  if (!loaded.data || !form.data) {
-    return <p className="waiting">{LOADING_MSG}</p>
+  if (form.error || loaded.error || !loaded.data || !form.data) {
+    return (
+      <section>
+        <Title>{RESULTS.title}</Title>
+        {form.error && <LoadError what={FORM_ERROR} loaded={form} />}
+        {!form.error && loaded.error && <LoadError what={ERROR_MSG} loaded={loaded} />}
+        {!form.error && !loaded.error && <p className="waiting">{LOADING_MSG}</p>}
+      </section>
+    )
   }
 
   const { campaign, results, scenarios, sites } = loaded.data

@@ -39,11 +39,13 @@ function MapPage({ form, county, countyPicker }) {
   const picked = useLoad(loadPicked, campaignId)
   const [typedRadius, setTypedRadius] = useState(null)
 
-  if (form.error) {
-    return <LoadError what={FORM_ERROR} loaded={form} />
-  }
   if (!form.data) {
-    return <p className="waiting">{LOADING_MSG}</p>
+    return (
+      <section>
+        <Title>{MAP.title}</Title>
+        {form.error ? <LoadError what={FORM_ERROR} loaded={form} /> : <p className="waiting">{LOADING_MSG}</p>}
+      </section>
+    )
   }
 
   const radiusField = form.data.find((field) => field.fld_nm === 'radius_km')

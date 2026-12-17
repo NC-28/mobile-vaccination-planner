@@ -30,27 +30,28 @@ export const ENDED_MSG =
 const PartsPage = import.meta.env.DEV && lazy(() => import('./pages/PartsPage.jsx'))
 
 // another page opens at its top, with the focus on its title, or on <main> while it's still loading. on
-// the way back, the browser scrolls to the old place itself
-function PageChange() {
+// the way back, the place is up to the browser. someone else's page starts fresh, so it gets the focus too
+function PageChange({ username }) {
   const { pathname } = useLocation()
   const back = useNavigationType() === 'POP'
-  const last = useRef(pathname)
+  const last = useRef({ pathname, username })
 
   useEffect(() => {
-    if (last.current === pathname) {
+    const before = last.current
+    last.current = { pathname, username }
+    if (before.pathname === pathname && before.username === username) {
       return
     }
-    last.current = pathname
     // the first page can be a redirect. nobody has done anything yet, so the focus stays with the browser
     if (navigator.userActivation?.hasBeenActive === false) {
       return
     }
-    if (!back) {
+    if (before.pathname !== pathname && !back) {
       window.scrollTo(0, 0)
     }
     const title = document.querySelector('h1') ?? document.getElementById(CONTENT)
     title.focus({ preventScroll: true })
-  }, [pathname, back])
+  }, [pathname, username, back])
 
   return null
 }
@@ -109,7 +110,7 @@ function App() {
         </ErrorPage>
       </main>
       <Footer />
-      <PageChange />
+      <PageChange username={account?.username} />
     </>
   )
 }

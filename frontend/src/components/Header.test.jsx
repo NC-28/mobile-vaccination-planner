@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
 import { setAccount } from '../account.js'
+import { SITE_NAME } from '../pages.js'
 import login from '../testdata/login.json'
 import Header, { MENU_BUTTON } from './Header.jsx'
 
@@ -40,7 +41,10 @@ test('the menu of a phone opens and closes with its button, with esc and with a 
   await user.keyboard('{Escape}')
   expect(isOpen()).toBe('false')
   expect(document.activeElement).toBe(menu())
-  await user.click(menu())
-  await user.click(screen.getByRole('link', { name: 'Map' }))
-  expect(isOpen()).toBe('false')
+  for (const name of ['Map', SITE_NAME]) {
+    await user.click(menu())
+    expect(isOpen()).toBe('true')
+    await user.click(screen.getByRole('link', { name }))
+    expect(isOpen()).toBe('false')
+  }
 })

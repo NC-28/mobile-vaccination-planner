@@ -31,7 +31,8 @@ export const PAGES = [MAP, SITES, LOGIN, SIGNUP]
 
 // these need an account
 export const CAMPAIGNS = { path: '/campaigns', title: 'Campaigns' }
-export const RESULTS = { path: '/campaigns/:id/results' }
+// its title is the campaign's name, once that's known
+export const RESULTS = { path: '/campaigns/:id/results', title: 'Results' }
 export const UNITS = { path: '/units', title: 'Mobile units' }
 export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, UNITS].map(({ path }) => path)
 
