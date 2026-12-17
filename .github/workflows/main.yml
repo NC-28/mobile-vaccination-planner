@@ -25,7 +25,7 @@ jobs:
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       - name: Set up Python 3.13
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           # Semantic version range syntax or exact version of a Python version
           python-version: '3.13'
@@ -36,7 +36,7 @@ jobs:
         run: python -c "import sys; print(sys.version)"
 
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
       - name: Install MongoDB in a Docker container.
         uses: supercharge/mongodb-github-action@1.12.1
