@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { setAccount, useAccount, useLoginEnded } from './account.js'
 import { getForm } from './api/client.js'
@@ -17,6 +17,9 @@ export const DEFAULT_COUNTY = '36007'
 export const LOG_OUT = 'Log out'
 export const ENDED_MSG =
   "Your login has ended, so please log in again. If you were saving something, it wasn't saved."
+
+// every part of the design, only with the development server. the build leaves it out
+const PartsPage = import.meta.env.DEV && lazy(() => import('./pages/PartsPage.jsx'))
 
 function App() {
   const account = useAccount()
@@ -60,6 +63,7 @@ function App() {
             path="/units"
             element={withAccount(<UnitsPage county={county} countyPicker={countyPicker} />)}
           />
+          {PartsPage && <Route path="/parts" element={<Suspense><PartsPage /></Suspense>} />}
           {/* visitors start on the map, and go there from an unknown address */}
           <Route path="*" element={<Navigate to={account ? '/campaigns' : '/map'} replace />} />
         </Routes>

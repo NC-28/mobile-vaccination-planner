@@ -1,0 +1,66 @@
+/* only for the page Parts */
+
+.parts {
+  padding: var(--s24) 0;
+  border-top: 1px solid var(--line);
+}
+
+.parts > div {
+  min-width: 0;
+}
+
+.parts p:last-child {
+  margin-bottom: 0;
+}
+
+.parts .strip {
+  vertical-align: top;
+}
+
+.parts-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts-colors li {
+  display: flex;
+  flex-direction: column;
+}
+
+.parts-color {
+  height: var(--s48);
+  border: 1px solid var(--line);
+}
+
+.parts-space {
+  display: flex;
+  align-items: center;
+  gap: var(--s12);
+}
+
+.parts-space span {
+  height: var(--s12);
+  background: var(--ink);
+}
+
+.parts-narrow {
+  width: 180px;
+}
+
+.parts-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--s16);
+}
+
+@media (min-width: 1200px) {
+  .parts {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s32);
+  }
+}
