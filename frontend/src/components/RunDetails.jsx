@@ -87,7 +87,7 @@ function RunDetails({ run, settings, fields, sites, units, onSimulate }) {
         <>
           <RunResults metrics={run.metrics} />
           {/* it can change how to read the coverage */}
-          {!route.data && route.loading && <p>{ROUTE_LOADING_MSG}</p>}
+          {!route.data && route.loading && <p className="waiting">{ROUTE_LOADING_MSG}</p>}
           {route.data?.unassigned.length > 0 && (
             <NoVisitWarning unassigned={route.data.unassigned} chosen={run.selected_sites.length} />
           )}

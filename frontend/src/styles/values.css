@@ -1,0 +1,113 @@
+/* every color, size, corner, space and time of the app, named by its job */
+
+@font-face {
+  font-family: 'Public Sans Variable';
+  src: url('@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'National Park Variable';
+  src: url('@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* arial, made as wide and as high as the real faces, so nothing jumps when they come. a touch
+   wider, or the browser counts a title a second time, and much later */
+@font-face {
+  font-family: 'Public Sans Fallback';
+  src: local('Arial');
+  size-adjust: 102.9%;
+  ascent-override: 92.3%;
+  descent-override: 21.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'National Park Fallback';
+  src: local('Arial Bold');
+  font-weight: 700;
+  size-adjust: 101.5%;
+  ascent-override: 103.3%;
+  descent-override: 30.1%;
+  line-gap-override: 0%;
+}
+
+:root {
+  /* one ink */
+  --ink: #12332c;
+  --ink-soft: #4b615b;
+  --line: #b4c2bd;
+  --tint: #eef3f0;
+  --paper: #ffffff;
+  /* picked, pointed at, and where the keyboard is. always with ink on or around it */
+  --mark: #ffe14d;
+  --error: #a5122d;
+  /* people on a map. never for text */
+  --none: #cc4a0c;
+  --served: #4590cf;
+  --gains: #1453a0;
+  --land: #f3f4f2;
+  /* ink over the page behind a question */
+  --veil: rgb(18 51 44 / 35%);
+
+  /* titles, buttons and the letters on a map, and everything else */
+  --title: 'National Park Variable', 'National Park Fallback', sans-serif;
+  --text: 'Public Sans Variable', 'Public Sans Fallback', sans-serif;
+
+  /* size and line, for the font shorthand. they grow with the browser's own setting */
+  --t60: 3.75rem/3.75rem;
+  --t40: 2.5rem/2.625rem;
+  --t30: 1.875rem/2.0625rem;
+  --t24: 1.5rem/1.75rem;
+  --t20: 1.25rem/1.75rem;
+  --t18: 1.125rem/1.75rem;
+  --t16: 1rem/1.5rem;
+  --t14: 0.875rem/1.25rem;
+  /* between the letters of a title */
+  --tight40: -0.025em;
+  --tight30: -0.02em;
+  --tight24: -0.01em;
+
+  --s4: 4px;
+  --s8: 8px;
+  --s12: 12px;
+  --s16: 16px;
+  --s24: 24px;
+  --s32: 32px;
+  --s48: 48px;
+  --s72: 72px;
+
+  --thick: 1.5px;
+  --corner: 3px;
+
+  /* a control, and one in a table row, which is lower with a mouse */
+  --control: 44px;
+  --row-control: 44px;
+
+  --fast: 100ms;
+  --open: 200ms;
+  --close: 120ms;
+  --fill: 300ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (pointer: fine) {
+  :root {
+    --row-control: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --open: 0ms;
+    --close: 0ms;
+    --fill: 0ms;
+  }
+}
+
+/* the layout changes at 720px (phone to tablet) and at 1200px (to two columns), nowhere else. css
+   can't read a variable there, so the two numbers are written out */

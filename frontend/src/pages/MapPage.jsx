@@ -41,7 +41,7 @@ function MapPage({ form, county, countyPicker }) {
     return <LoadError what={FORM_ERROR} loaded={form} />
   }
   if (!form.data) {
-    return <p>{LOADING_MSG}</p>
+    return <p className="waiting">{LOADING_MSG}</p>
   }
 
   const radiusField = form.data.find((field) => field.fld_nm === 'radius_km')
@@ -86,7 +86,7 @@ function MapPage({ form, county, countyPicker }) {
         </>
       )}
       {picked.error && <LoadError what={CAMPAIGN_ERROR} loaded={picked} />}
-      {campaignId && !picked.data && picked.loading && <p>{LOADING_MSG}</p>}
+      {campaignId && !picked.data && picked.loading && <p className="waiting">{LOADING_MSG}</p>}
       {campaign && (
         <>
           <p>{`${counties[shown.county_fips] ?? shown.county_fips} · ${shown.radius_km} km`}</p>

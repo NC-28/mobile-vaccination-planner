@@ -38,7 +38,7 @@ function CampaignResults({ id, form }) {
     return <LoadError what={ERROR_MSG} loaded={loaded} />
   }
   if (!loaded.data || !form.data) {
-    return <p>{LOADING_MSG}</p>
+    return <p className="waiting">{LOADING_MSG}</p>
   }
 
   const { campaign, results, scenarios, sites } = loaded.data

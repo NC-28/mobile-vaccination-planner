@@ -1,0 +1,339 @@
+/* what every page has: text, links, buttons, messages and the question */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--t16) var(--text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--s12);
+  text-wrap: balance;
+}
+
+/* long names and addresses */
+h1,
+h2,
+h3,
+p,
+li,
+dd {
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font: 700 var(--t30) var(--title);
+  letter-spacing: var(--tight30);
+}
+
+h2 {
+  font: 700 var(--t24) var(--title);
+  letter-spacing: var(--tight24);
+}
+
+h3 {
+  font: 700 var(--t20) var(--title);
+}
+
+/* under 80 characters in a line */
+p {
+  max-width: 40em;
+  margin: 0 0 var(--s16);
+}
+
+a {
+  color: inherit;
+  text-decoration: underline var(--thick);
+  text-underline-offset: 3px;
+}
+
+/* where the keyboard is: yellow, then ink around it */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--mark);
+}
+
+button,
+.button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s8);
+  min-height: var(--control);
+  margin: 0;
+  padding: var(--s8) 20px;
+  border: var(--thick) solid var(--ink);
+  border-radius: var(--corner);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 var(--t16) var(--title);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* the yellow of a button that's pointed at. only its opacity changes */
+button::before,
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--mark);
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+button:active,
+.button:active {
+  transform: translateY(1px);
+}
+
+/* the one heavy button of a place, with a thin line inside that turns yellow */
+button.main,
+button.danger,
+.button.main {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+button.main::before,
+button.main::after,
+button.danger::before,
+button.danger::after,
+.button.main::before,
+.button.main::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--paper);
+  background: none;
+  opacity: 0.7;
+}
+
+button.main::before,
+button.danger::before,
+.button.main::before {
+  z-index: 1;
+  border-color: var(--mark);
+  opacity: 0;
+}
+
+/* only in a question */
+button.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+button.quiet {
+  padding: var(--s8);
+  border-color: transparent;
+  background: none;
+  text-decoration: underline var(--thick);
+  text-underline-offset: 4px;
+}
+
+button:disabled {
+  border-color: var(--line);
+  background: var(--tint);
+  color: var(--ink-soft);
+  cursor: default;
+  transform: none;
+}
+
+button:disabled::before,
+button:disabled::after {
+  display: none;
+}
+
+/* a touch screen would keep it yellow after a press */
+@media (hover: hover) {
+  a:hover {
+    background: var(--mark);
+  }
+
+  button:hover::before,
+  .button:hover::before {
+    opacity: 1;
+  }
+}
+
+/* the actions of one thing, joined, with shared lines. it wraps */
+.strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: var(--thick) 0 0 var(--thick);
+}
+
+.strip > * {
+  min-height: var(--row-control);
+  margin: calc(-1 * var(--thick)) 0 0 calc(-1 * var(--thick));
+  border-radius: unset;
+}
+
+.strip > :first-child {
+  border-top-left-radius: var(--corner);
+  border-bottom-left-radius: var(--corner);
+}
+
+.strip > :last-child {
+  border-top-right-radius: var(--corner);
+  border-bottom-right-radius: var(--corner);
+}
+
+/* their lines lie over those of a button that's off */
+.strip > :not(:disabled) {
+  z-index: 1;
+}
+
+.strip > :focus-visible {
+  z-index: 2;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2px;
+  stroke-linecap: square;
+}
+
+.icon path {
+  vector-effect: non-scaling-stroke;
+}
+
+.logo {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+/* something needs attention, or went wrong */
+.message {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s12);
+  margin: 0 0 var(--s16);
+  padding: var(--s12) var(--s16);
+  border: var(--thick) solid var(--ink);
+  color: var(--ink);
+}
+
+/* the middle of the icon at the middle of the first line */
+.message > .icon {
+  position: relative;
+  top: 4px;
+}
+
+.message p {
+  margin: 0;
+}
+
+.message-text {
+  min-width: 0;
+  max-width: 40em;
+  overflow-wrap: anywhere;
+}
+
+.message.error {
+  border-color: var(--error);
+  color: var(--ink);
+}
+
+.message.error > .icon {
+  color: var(--error);
+}
+
+/* 300ms, so that a quick answer shows nothing in between */
+.waiting {
+  color: var(--ink-soft);
+  animation: appear 1ms 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog {
+  width: min(460px, 100vw - 2 * var(--s16));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--s16));
+  padding: var(--s24);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--thick) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  animation: arrive var(--open) var(--ease);
+}
+
+dialog::backdrop {
+  background: var(--veil);
+  animation: appear var(--open) var(--ease);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12);
+  margin-top: var(--s24);
+}
+
+@media (max-width: 719px) {
+  .answers {
+    flex-direction: column;
+  }
+}
+
+/* the system's own colors, where the shape has to say what the color did */
+@media (forced-colors: active) {
+  button.main,
+  button.danger,
+  .button.main {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+
+  button:disabled {
+    border: var(--thick) dashed GrayText;
+    background: ButtonFace;
+    color: GrayText;
+  }
+
+  .message.error {
+    border-width: 3px;
+  }
+}

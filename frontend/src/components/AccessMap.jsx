@@ -101,7 +101,7 @@ function AccessMap({ county, radius, results }) {
       {areas.error && <LoadError what={AREAS_ERROR} loaded={areas} />}
       {sites.error && <LoadError what={SITES_ERROR} loaded={sites} />}
       {candidates.error && <LoadError what={CANDIDATES_ERROR} loaded={candidates} />}
-      {!ready && <p>{LOADING_MSG}</p>}
+      {!ready && <p className="waiting">{LOADING_MSG}</p>}
       <CountyMap place={county} dots={dots} />
       <ul className="legend">
         {Object.entries(AREA_LABELS).map(([kind, label]) => (kind !== 'gains' || results) && (
