@@ -1,6 +1,7 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { answer, countyName, planAnswer } from '../answer.js'
 import { areasQuery, getAreas, getCandidateSites, getSites } from '../api/client.js'
+import { areaRadius, countPeople, kindOf, sitesOfAreas } from '../dots.js'
 import { areaName, formatCount, formatName, nearTown, townsOf } from '../format.js'
 import { makeGrid, squareOf } from '../grid.js'
 import { MAP, MAP_TITLE } from '../pages.js'
@@ -34,30 +35,8 @@ const loadSites = ifKnown(getSites)
 const loadCandidates = ifKnown(getCandidateSites)
 
 const KINDS = { none: 'without access', gains: 'gains access with this plan', served: 'with access' }
-const SMALLEST_AREA = 4
-// in pixels. on a phone, everything is a bit smaller
-const sizes = (phone) => ({ person: phone ? 6.5 : 5.5, site: phone ? 2.5 : 3.5 })
-
-// which of a plan's sites gives each area access, by the area's id
-function sitesOfAreas(results) {
-  return new Map((results?.selected_sites ?? []).flatMap(
-    ({ new_area_ids: ids }, i) => ids.map((id) => [id, i + 1])))
-}
-
-function kindOf({ id, has_access: hasAccess }, gaining) {
-  return hasAccess ? 'served' : gaining.has(id) ? 'gains' : 'none'
-}
-
-// how many areas of each kind there are, and how many people live in them
-function countPeople(areas, gaining) {
-  const found = { areas: { none: 0, gains: 0, served: 0 }, people: { none: 0, gains: 0, served: 0 } }
-  for (const area of areas) {
-    const kind = kindOf(area, gaining)
-    found.areas[kind] += 1
-    found.people[kind] += area.population
-  }
-  return found
-}
+// half of a site's square, in pixels
+const siteRadius = (phone) => (phone ? 2.5 : 3.5)
 
 // the areas with what the list and the details say about them, the most people first
 function describeAreas(areas, gaining, grid, towns, phone) {
@@ -67,8 +46,7 @@ function describeAreas(areas, gaining, grid, towns, phone) {
     const [name, town, square] = [areaName(area), nearTown(location, towns), squareOf(grid, location)]
     return {
       key: id, kind, location, people, name, town, square, by: gaining.get(id),
-      // so that the size of the circle goes with the people
-      radius: Math.max(SMALLEST_AREA, Math.sqrt(people) / sizes(phone).person),
+      radius: areaRadius(people, phone),
       label: `${[name, town && `near ${town}`, square].filter(Boolean).join(', ')}: ${formatCount(people)} ${
         people === 1 ? 'person' : 'people'}, ${KINDS[kind]}`,
     }
@@ -80,7 +58,7 @@ function describeSites(kind, sites, phone) {
     // what someone wrote stays as it is
     const shown = [name, address].map((text) => (text && !owner ? formatName(text) : text))
     return {
-      key: id, kind, location, type, name: shown[0], address: shown[1], radius: sizes(phone).site,
+      key: id, kind, location, type, name: shown[0], address: shown[1], radius: siteRadius(phone),
       // the address can be blank
       label: shown.filter(Boolean).join(', '),
     }

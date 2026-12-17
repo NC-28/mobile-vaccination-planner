@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { answer, planAnswer } from './answer.js'
 
 // a no-break space keeps a number and its unit together, and St. and its name
-const plain = ({ title, text }) => [title, text].map((part) => part.replaceAll(' ', ' '))
+const plain = ({ title, text }) => [title, text].map((part) => part.replaceAll('\u00a0', ' '))
 
 test.each([
   ['some', { county: 'Broome', people: 45007, total: 198683, radius: 5 },
@@ -30,6 +30,6 @@ test.each([
 
 test('a title breaks neither after St. nor before km', () => {
   const { title } = answer({ county: 'St. Lawrence', people: 55289, total: 108505, radius: 5 })
-  expect(title).toContain('St. Lawrence')
-  expect(title).toContain('5 km')
+  expect(title).toContain('St.\u00a0Lawrence')
+  expect(title).toContain('5\u00a0km')
 })
