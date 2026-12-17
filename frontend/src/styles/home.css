@@ -12,6 +12,7 @@
 .home h1 {
   font: 700 var(--t40) var(--title);
   letter-spacing: var(--tight40);
+  margin-bottom: var(--s16);
   text-wrap: pretty;
 }
 

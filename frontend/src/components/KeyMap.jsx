@@ -40,12 +40,13 @@ function draw(counties) {
   for (const dot of dots.toSorted((a, b) => b.population - a.population)) {
     const { x, y, r, name } = dot
     const wide = name.length * LETTER
+    const away = Math.max(r, YELLOW.else) + GAP // also once it's yellow
     // right of it, left of it, above, below
     const label = [
-      { anchor: 'start', at: x + r + GAP, left: x + r + GAP, top: y - HIGH / 2 },
-      { anchor: 'end', at: x - r - GAP, left: x - r - GAP - wide, top: y - HIGH / 2 },
-      { anchor: 'middle', at: x, left: x - wide / 2, top: y - r - GAP - HIGH },
-      { anchor: 'middle', at: x, left: x - wide / 2, top: y + r + GAP },
+      { anchor: 'start', at: x + away, left: x + away, top: y - HIGH / 2 },
+      { anchor: 'end', at: x - away, left: x - away - wide, top: y - HIGH / 2 },
+      { anchor: 'middle', at: x, left: x - wide / 2, top: y - away - HIGH },
+      { anchor: 'middle', at: x, left: x - wide / 2, top: y + away },
     ].map((side) => ({ ...side, right: side.left + wide, bottom: side.top + HIGH }))
       .find((box) => box.left >= 0 && box.right <= WIDTH && box.top >= 0 && box.bottom <= height
         && taken.every((other) => apart(box, other)))

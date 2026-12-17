@@ -41,6 +41,9 @@ test('shows the example today and with its plan', async () => {
   expect(map()).toBe("Broome County today: 45 areas have access, 12 don't.")
   expect(container.querySelectorAll('.dots .dot.none')).toHaveLength(12)
   expect(container.querySelector('.dots .gains, .dots .stop')).toBeNull()
+  // the first number stands for all of them
+  expect([...container.querySelectorAll('.key li')].map((item) => item.textContent)).toEqual([
+    'Area without access', 'Area with access', 'Area that gains access', "1This plan's sites, in the order they were chosen"])
   await user.click(screen.getByRole('button', { name: WITH_PLAN, pressed: false }))
   expect(said(container)).toBe('32,422 more people get one, with three mobile units out for two days. 12,585 still have none.')
   expect(map()).toBe("Broome County with three mobile units: 7 more areas get access, 5 still don't.")

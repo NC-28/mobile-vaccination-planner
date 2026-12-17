@@ -16,14 +16,18 @@ export const CONTENT = 'content'
 function Header() {
   const account = useAccount()
   const { key } = useLocation()
-  // where the menu was opened, so that it's closed after any link and on the way back
-  const [openAt, setOpenAt] = useState(null)
-  const open = openAt === key
+  const [open, setOpen] = useState(false)
   const button = useRef(null)
+  // any link closes the menu, and so does the way back
+  const [lastKey, setLastKey] = useState(key)
+  if (key !== lastKey) {
+    setLastKey(key)
+    setOpen(false)
+  }
 
   function onKeyDown(event) {
     if (open && event.key === 'Escape') {
-      setOpenAt(null)
+      setOpen(false)
       button.current.focus()
     }
   }
@@ -42,7 +46,7 @@ function Header() {
           className="menu-button"
           aria-expanded={open}
           aria-controls="menu"
-          onClick={() => setOpenAt(open ? null : key)}
+          onClick={() => setOpen(!open)}
         >
           {MENU_BUTTON}
           <Icon name="chevron" turn={open ? 180 : 0} />

@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
 import { setAccount } from '../account.js'
 import { SITE_NAME } from '../pages.js'
@@ -9,8 +9,13 @@ import Header, { MENU_BUTTON } from './Header.jsx'
 
 beforeEach(() => setAccount(null))
 
+function Back() {
+  const navigate = useNavigate()
+  return <button type="button" onClick={() => navigate(-1)}>Back</button>
+}
+
 function open() {
-  render(<MemoryRouter initialEntries={['/sites']}><Header /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/sites']}><Header /><Back /></MemoryRouter>)
   return userEvent.setup()
 }
 
@@ -45,6 +50,9 @@ test('the menu of a phone opens and closes with its button, with esc and with a 
     await user.click(menu())
     expect(isOpen()).toBe('true')
     await user.click(screen.getByRole('link', { name }))
+    expect(isOpen()).toBe('false')
+    // also where it was opened before
+    await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(isOpen()).toBe('false')
   }
 })
