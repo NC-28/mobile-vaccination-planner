@@ -3,6 +3,7 @@ Expected values come from the raw files, the Census files and MongoDB, so
 these tests check the loader against its sources rather than against
 copied numbers.
 """
+import ast
 import json
 import os
 from collections import Counter, defaultdict
@@ -44,6 +45,25 @@ def test_every_raw_file_is_loaded():
             if name.endswith('.geojson')} == {
                 *load.NYSED_FILES, load.USGS_TOWN_HALLS,
                 load.OSM_COMMUNITY_CENTRES}
+
+
+def test_the_community_centres_keep_only_the_tags_we_read():
+    """
+    Others on OpenStreetMap are email addresses and phone numbers. The script
+    that makes the file is only read here, since it needs a package that the
+    project doesn't.
+    """
+    read = {load.OSM_NAME, load.OSM_HOUSE_NUMBER, load.OSM_STREET,
+            load.OSM_CITY, load.OSM_STATE, load.OSM_ZIP}
+    assert read == {tag for feature in raw_features(load.OSM_COMMUNITY_CENTRES)
+                    for tag in feature[load.PROPERTIES][load.OSM_TAGS]}
+    script = os.path.join(load.RAW_DATA, 'extract_community_centres.py')
+    with open(script, encoding=load.ENCODING) as source:
+        kept, = [ast.literal_eval(line.value)
+                 for line in ast.parse(source.read()).body
+                 if isinstance(line, ast.Assign)
+                 and line.targets[0].id == 'KEPT_TAGS']
+    assert read == set(kept)
 
 
 @pytest.fixture(scope='module')

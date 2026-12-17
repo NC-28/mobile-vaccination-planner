@@ -76,13 +76,18 @@ They come from Geofabrik's New York extract `new-york-261208.osm.pbf`
 data as of 2026-12-08, downloaded on 2026-12-09. Its MD5,
 `9ccb0b0154bf09338f63ff51ce48ced7`, matched Geofabrik's. The extract is
 500 MB, so it isn't kept. `extract_community_centres.py` keeps every
-`amenity=community_centre` as one point, with its tags unchanged:
+`amenity=community_centre` as one point, with the 6 tags the loader reads, its
+name and address, unchanged. It leaves out the other 150, since some of them are
+email addresses, phone and fax numbers:
 
     pip install osmium  # pyosmium 4.3.2 was used; the project doesn't need it
     python extract_community_centres.py new-york-261208.osm.pbf osm_community_centres.geojson
 
-Run on the same extract, it gives this file byte for byte. The file is not
-edited after that. The extract reaches a little past the state line. Every
-site is inside New York's bounding box. The only out-of-state ZIP code is
-Fishers Island Community Center's (06390, Connecticut), and Fishers Island is
-in New York. 225 sites have no ZIP code to check.
+At first it kept every tag, and gave that file byte for byte when run again on
+the same extract. On 2026-12-16 the other tags were taken out of the file, with
+the script's own `feature`, since the extract was gone.
+
+The extract reaches a little past the state line. Every site is inside New
+York's bounding box. The only out-of-state ZIP code is Fishers Island Community
+Center's (06390, Connecticut), and Fishers Island is in New York. 225 sites have
+no ZIP code to check.

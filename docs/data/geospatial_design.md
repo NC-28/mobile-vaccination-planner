@@ -166,6 +166,8 @@ sites and radius it was worked out from, so one for old data isn't used again.
   content exactly as downloaded, renamed after what they hold (for example
   `census_counties.txt`). The package README records each file's original
   name, source URL and download date. Loaders do any matching and filtering.
+  One file is the exception: of the community centers' tags, only the 6 that the
+  loader reads are kept, since others are email addresses and phone numbers.
 - `make load_data` makes each collection the same as its raw files, and writes
   only what differs. It says how much that was: nothing, if no file has
   changed. What's new is written before what's gone is deleted, so the app keeps

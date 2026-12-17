@@ -3,7 +3,8 @@
 Load candidate sites into the candidate_sites collection.
 
 raw_data/ holds the source files with their content kept exactly as
-downloaded; README.md records where each one came from. A site's county is
+downloaded, but for most tags of the community centres; README.md records
+where each one came from. A site's county is
 the one its source names. Where the source names none, or names a county
 with no area within MAX_KM_FROM_COUNTY of the building (a wrong label), it is
 the county of the nearest census tract. Buildings without a name are skipped

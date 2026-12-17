@@ -3,8 +3,8 @@ Rebuilds osm_community_centres.geojson from a Geofabrik New York extract.
 
 Keeps every OpenStreetMap amenity=community_centre as one GeoJSON point:
 a node's own location, or the centre of the bounding box of a way or
-multipolygon relation (what Overpass `out center` gives). Tags are kept as
-they are.
+multipolygon relation (what Overpass `out center` gives). Of its tags, only
+KEPT_TAGS stay, as they are: many others are email addresses and phone numbers.
 
 Needs pyosmium (pip install osmium), which the project itself does not use.
 Usage: python extract_community_centres.py <extract.osm.pbf> <output.geojson>
@@ -24,6 +24,10 @@ ENCODING = 'utf-8'
 WRITE = 'w'
 COMPACT = (',', ':')
 COORD_DECIMALS = 7
+
+# The tags that candidate_sites/load.py reads
+KEPT_TAGS = ('name', 'addr:housenumber', 'addr:street', 'addr:city',
+             'addr:state', 'addr:postcode')
 
 # GeoJSON
 TYPE = 'type'
@@ -56,7 +60,9 @@ def feature(osm_type, osm_id, osm_tags, point):
     return {TYPE: FEATURE,
             GEOMETRY: {TYPE: POINT,
                        COORDINATES: [round(c, COORD_DECIMALS) for c in point]},
-            PROPERTIES: {OSM_TYPE: osm_type, OSM_ID: osm_id, TAGS: osm_tags}}
+            PROPERTIES: {OSM_TYPE: osm_type, OSM_ID: osm_id,
+                         TAGS: {key: value for key, value in osm_tags.items()
+                                if key in KEPT_TAGS}}}
 
 
 def main(pbf, out):
