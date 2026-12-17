@@ -1,8 +1,10 @@
 import { UNITS_PATH, getCounties, getPlaces, getUnits } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import Records from '../components/Records.jsx'
+import Title from '../components/Title.jsx'
 import { HOURS, INT, NUMERIC, START, YES_NO } from '../form.js'
 import { formatCount, formatHours } from '../format.js'
+import { UNITS } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 export const READY = 'Ready'
@@ -50,7 +52,7 @@ function UnitsPage({ county, countyPicker }) {
 
   return (
     <section>
-      <h2>Mobile units</h2>
+      <Title>{UNITS.title}</Title>
       {countyPicker}
       <p>{START_HINT}</p>
       {counties.error && <LoadError what={CENTERS_ERROR} loaded={counties} />}

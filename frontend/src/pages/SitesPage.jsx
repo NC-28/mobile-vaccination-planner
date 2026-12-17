@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useAccount } from '../account.js'
 import { CANDIDATES_PATH, SITES_PATH, getCandidateSites, getSites } from '../api/client.js'
 import Records from '../components/Records.jsx'
+import Title from '../components/Title.jsx'
 import { HOURS, INT, NUMERIC, POINT, YES_NO } from '../form.js'
 import { formatCount, formatHours } from '../format.js'
+import { SITES } from '../pages.js'
 
 export const OPEN = 'Open'
 export const CLOSED = 'Closed'
@@ -88,7 +90,7 @@ function SitesPage({ county, countyPicker }) {
 
   return (
     <section>
-      <h2>Sites</h2>
+      <Title>{SITES.title}</Title>
       {/* another list would hide why a change was refused */}
       <fieldset className="plain" disabled={waiting}>
         {countyPicker}

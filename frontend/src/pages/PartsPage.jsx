@@ -1,10 +1,15 @@
 import { useState } from 'react'
+import AccountForm, { LOG_IN, SIGN_UP } from '../components/AccountForm.jsx'
+import { ServerNotice } from '../components/ApiStatus.jsx'
+import { BrokenPage } from '../components/ErrorPage.jsx'
 import Icon from '../components/Icon.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Logo from '../components/Logo.jsx'
 import Message from '../components/Message.jsx'
 import { useQuestion } from '../components/Question.jsx'
+import Title from '../components/Title.jsx'
 import '../styles/parts.css'
+import NotFoundPage from './NotFoundPage.jsx'
 
 const COLORS = {
   '--ink': 'Text, lines, the main button', '--ink-soft': 'Quieter text, the border of boxes',
@@ -180,17 +185,27 @@ const PARTS = {
     </>
   ),
   'K12 Waiting': <p className="waiting">Loading…</p>,
+  'K18 Server notice': (
+    <>
+      <ServerNotice loading={false} />
+      <ServerNotice loading />
+    </>
+  ),
+  'K19 Error page': <BrokenPage as="h3" />,
+  'P16 Not found': <NotFoundPage as="h3" />,
+  'K20 Log in': <AccountForm mode={LOG_IN} as="h3" />,
+  'K20 Sign up': <AccountForm mode={SIGN_UP} as="h3" />,
 }
 
 // every part in every state, for development
 function PartsPage() {
   return (
     <section>
-      <h2>Parts</h2>
+      <Title>Parts</Title>
       <p>Every part of the design. Point at one, press it, or reach it with the Tab key to see its other states.</p>
       {Object.entries(PARTS).map(([name, part]) => (
         <section key={name} className="parts" aria-label={name}>
-          <h3>{name}</h3>
+          <h2>{name}</h2>
           <div>{part}</div>
         </section>
       ))}

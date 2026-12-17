@@ -5,6 +5,11 @@
   border-top: 1px solid var(--line);
 }
 
+.parts > h2 {
+  font: 700 var(--t20) var(--title);
+  letter-spacing: 0;
+}
+
 .parts > div {
   min-width: 0;
 }

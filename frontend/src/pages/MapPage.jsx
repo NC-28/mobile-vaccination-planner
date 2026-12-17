@@ -5,6 +5,8 @@ import { getCampaign, getCampaigns } from '../api/client.js'
 import AccessMap from '../components/AccessMap.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
+import Title from '../components/Title.jsx'
+import { MAP } from '../pages.js'
 import useLoad from '../useLoad.js'
 import { NO_RESULTS_MSG } from './ResultsPage.jsx'
 
@@ -54,7 +56,7 @@ function MapPage({ form, county, countyPicker }) {
 
   return (
     <section>
-      <h2>Map</h2>
+      <Title>{MAP.title}</Title>
       {campaigns.error && <LoadError what={CAMPAIGNS_ERROR} loaded={campaigns} />}
       {loggedIn && (
         <label className="county-picker">

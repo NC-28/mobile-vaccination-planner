@@ -80,7 +80,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
       )}
       {editing && (
         <>
-          <h3>{`${EDIT_BUTTON} ${editing.name}`}</h3>
+          <h2>{`${EDIT_BUTTON} ${editing.name}`}</h2>
           <FieldsForm
             fields={fields}
             values={editing}
@@ -99,7 +99,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
           <thead>
             <tr>
               {columns.map(([header]) => <th key={header}>{header}</th>)}
-              <th />
+              <td />
             </tr>
           </thead>
           <tbody>

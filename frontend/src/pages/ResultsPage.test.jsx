@@ -298,7 +298,7 @@ test('one more than the backend keeps replaces the oldest', async () => {
     [...kept.slice(1), added].map(({ settings }) => String(settings.available_doses))))
   // named as they would be after a reload, and the new one is on screen
   expect(comparison().at(-1)[0]).toBe(`${SCENARIO_NAME} 20`)
-  expect(screen.getByRole('heading', { level: 3, name: `${SCENARIO_NAME} 20` })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 2, name: `${SCENARIO_NAME} 20` })).toBeTruthy()
 })
 
 test('stays on the run on screen until a simulation is answered', async () => {

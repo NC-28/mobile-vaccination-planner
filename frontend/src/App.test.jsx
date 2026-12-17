@@ -5,14 +5,18 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { getAccount, setAccount } from './account.js'
 import {
   API_URL, AREAS_KEY, AREAS_PATH, CAMPAIGNS_KEY, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG,
-  FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_PATH,
+  FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_KEY,
+  UNITS_PATH,
 } from './api/client.js'
-import App, { DEFAULT_COUNTY, ENDED_MSG, LOG_OUT } from './App.jsx'
+import App, { DEFAULT_COUNTY, ENDED_MSG } from './App.jsx'
 import { LOG_IN, PASSWORD_LABEL, PRIVATE_MSG, USERNAME_LABEL } from './components/AccountForm.jsx'
 import { AREA_LABELS } from './components/AccessMap.jsx'
 import { COUNTIES_ERROR, COUNTY_LABEL } from './components/CountyPicker.jsx'
+import { BROKEN_TITLE } from './components/ErrorPage.jsx'
+import { LOG_OUT } from './components/Header.jsx'
 import { RETRY_BUTTON } from './components/LoadError.jsx'
 import areasAnswer from './testdata/areas.json'
+import { noProblems } from './testdata/axe.js'
 import campaignsAnswer from './testdata/campaigns.json'
 import candidatesAnswer from './testdata/candidateSites.json'
 import { answer, fakeApi } from './testdata/fakeApi.js'
@@ -20,6 +24,8 @@ import formAnswer from './testdata/form.json'
 import login from './testdata/login.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
+import { NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
+import { MAP_LINK } from './pages/NotFoundPage.jsx'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
@@ -55,7 +61,7 @@ afterEach(() => {
 
 // render the app starting at the given url
 function renderAt(url) {
-  render(
+  return render(
     <MemoryRouter initialEntries={[url]}>
       <App />
     </MemoryRouter>,
@@ -64,23 +70,33 @@ function renderAt(url) {
 
 test('shows the app name and all nav links', () => {
   renderAt('/campaigns')
-  expect(screen.getByRole('heading', { name: 'Mobile Vaccination Planner' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: SITE_NAME })).toBeTruthy()
   for (const name of ['Campaigns', 'Sites', 'Map', 'Mobile units']) {
     expect(screen.getByRole('link', { name })).toBeTruthy()
   }
 })
 
-// the results used to have an address of their own
-test.each(['/', '/results', '/nothing/here'])('with an account, opens the campaigns page at %s', (url) => {
+test.each(['/'])('with an account, opens the campaigns page at %s', (url) => {
   renderAt(url)
-  expect(screen.getByRole('heading', { level: 2, name: 'Campaigns' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Campaigns' })).toBeTruthy()
 })
 
-test.each(['/', '/results', '/nothing/here'])('a visitor starts on the map at %s', async (url) => {
+test.each(['/'])('a visitor starts on the map at %s', async (url) => {
   setAccount(null)
   fakeApi(OPEN_ANSWERS)
   renderAt(url)
-  expect(await screen.findByRole('heading', { level: 2, name: 'Map' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Map' })).toBeTruthy()
+})
+
+// the results used to have an address of their own
+test.each(['/results', '/nothing/here'])('an unknown address says so, and where to go next: %s', (url) => {
+  for (const account of [login, null]) {
+    setAccount(account)
+    const page = renderAt(url)
+    expect(screen.getByRole('heading', { level: 1, name: NOT_FOUND_TITLE })).toBeTruthy()
+    expect(screen.getByRole('link', { name: MAP_LINK }).getAttribute('href')).toBe('/map')
+    page.unmount()
+  }
 })
 
 test.each(PRIVATE_PAGES)('%s asks a visitor to log in, and then shows the page', async (url, path) => {
@@ -103,7 +119,7 @@ test.each([['Map', [AREAS_PATH, SITES_PATH, CANDIDATES_PATH]], ['Sites', [SITES_
     setAccount(null)
     const fetchMock = fakeApi(OPEN_ANSWERS)
     renderAt(`/${name.toLowerCase()}`)
-    expect(await screen.findByRole('heading', { level: 2, name })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
     await waitFor(() => expect(asked(fetchMock)).toEqual(new Set([HELLO_PATH, FORM_PATH, ...paths])))
     // nor does it send a login
     expect(fetchMock.mock.calls.filter(([, { headers }]) => headers)).toEqual([])
@@ -185,7 +201,7 @@ test.each(['Sites', 'Mobile units'])('clicking a nav link opens that page: %s', 
   const user = userEvent.setup()
   renderAt('/campaigns')
   await user.click(screen.getByRole('link', { name }))
-  expect(await screen.findByRole('heading', { level: 2, name })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy()
 })
 
 test('the county stays picked on another page and back', async () => {
@@ -202,17 +218,17 @@ test('the county stays picked on another page and back', async () => {
   expect(picker.value).toBe(DEFAULT_COUNTY)
   await user.selectOptions(picker, OTHER_COUNTY)
   await user.click(screen.getByRole('link', { name: 'Campaigns' }))
-  await screen.findByRole('heading', { level: 2, name: 'Campaigns' })
+  await screen.findByRole('heading', { level: 1, name: 'Campaigns' })
   fetchMock.mockClear()
   await user.click(screen.getByRole('link', { name: 'Sites' }))
-  await screen.findByRole('heading', { level: 2, name: 'Sites' })
+  await screen.findByRole('heading', { level: 1, name: 'Sites' })
   expect(screen.getByLabelText(COUNTY_LABEL).value).toBe(OTHER_COUNTY)
   // and its sites are the ones asked for
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
     [expect.stringContaining(`${COUNTY_ARG}=${OTHER_COUNTY}`)])
   // on the map too
   await user.click(screen.getByRole('link', { name: 'Map' }))
-  await screen.findByRole('heading', { level: 2, name: 'Map' })
+  await screen.findByRole('heading', { level: 1, name: 'Map' })
   expect(screen.getByLabelText(COUNTY_LABEL).value).toBe(OTHER_COUNTY)
   await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => url)).toContainEqual(
     expect.stringContaining(`${AREAS_PATH}?${COUNTY_ARG}=${OTHER_COUNTY}`)))
@@ -222,10 +238,54 @@ test('still shows the pages when the backend is down, and recovers', async () =>
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   renderAt('/sites')
   expect(await screen.findByText(`${COUNTIES_ERROR}: ${NO_ANSWER_MSG}`)).toBeTruthy()
-  expect(screen.getByRole('heading', { level: 2, name: 'Sites' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Sites' })).toBeTruthy()
   // once it's back, the counties can be loaded without opening the app again
   fakeApi({ [`GET ${FORM_PATH}`]: formAnswer })
   const [retryCounties] = screen.getAllByRole('button', { name: RETRY_BUTTON })
   await userEvent.click(retryCounties)
   await waitFor(() => expect(screen.getByLabelText(COUNTY_LABEL).disabled).toBe(false))
 })
+
+test('each page has a title of its own in the tab, and the focus after a click', async () => {
+  fakeApi({ ...OPEN_ANSWERS, [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer, [`GET ${UNITS_PATH}`]: unitsAnswer })
+  const user = userEvent.setup()
+  renderAt('/sites')
+  expect(document.title).toBe('Sites | Mobile Vaccination Planner')
+  // the first page leaves the focus to the browser
+  expect(document.activeElement).toBe(document.body)
+  await user.click(screen.getByRole('link', { name: 'Mobile units' }))
+  expect(document.title).toBe('Mobile units | Mobile Vaccination Planner')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Mobile units' }))
+})
+
+test('a visitor comes back to the private page that was asked for', async () => {
+  setAccount(null)
+  const fetchMock = fakeApi(OPEN_ANSWERS)
+  renderAt('/units?from=mail')
+  expect(await screen.findByRole('heading', { level: 1, name: LOG_IN })).toBeTruthy()
+  await waitFor(() => expect(asked(fetchMock)).toEqual(new Set([HELLO_PATH, FORM_PATH])))
+  act(() => setAccount(login))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Mobile units' })).toBeTruthy()
+})
+
+test('a page that fails says so, and the others still work', async () => {
+  // react tells the console about it
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  fakeApi({ ...OPEN_ANSWERS, [`GET ${UNITS_PATH}`]: { [UNITS_KEY]: [null] } })
+  const user = userEvent.setup()
+  renderAt('/units')
+  expect(await screen.findByRole('heading', { level: 1, name: BROKEN_TITLE })).toBeTruthy()
+  await user.click(screen.getByRole('link', { name: 'Sites' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sites' })).toBeTruthy()
+  expect(screen.queryByText(BROKEN_TITLE)).toBeNull()
+  vi.restoreAllMocks()
+})
+
+test.each(['/map', '/sites', '/campaigns', '/units', '/login', '/nothing/here'])(
+  'axe finds nothing wrong with the whole page at %s', async (url) => {
+    setAccount(url === '/login' ? null : login)
+    fakeApi({ ...OPEN_ANSWERS, [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer, [`GET ${UNITS_PATH}`]: unitsAnswer })
+    const { container } = renderAt(url)
+    await waitFor(() => expect(container.textContent).not.toContain('Loading'))
+    expect(await noProblems(container)).toEqual([])
+  })

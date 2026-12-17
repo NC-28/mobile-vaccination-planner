@@ -4,6 +4,8 @@ import { getResults, getUnits, simulate } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
 import RunsTable from '../components/RunsTable.jsx'
+import Title from '../components/Title.jsx'
+import { CAMPAIGNS, MAP } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading results…'
@@ -67,12 +69,12 @@ function CampaignResults({ id, form }) {
 
   return (
     <section>
-      <h2>{campaign.name}</h2>
+      <Title>{campaign.name}</Title>
       <p>{`${counties[campaign.county_fips] ?? campaign.county_fips} · ${campaign.status}`}</p>
-      {results ? <p><Link to={`/map?campaign=${campaign.id}`}>{MAP_LINK}</Link></p> : (
+      {results ? <p><Link to={`${MAP.path}?campaign=${campaign.id}`}>{MAP_LINK}</Link></p> : (
         <p>
           {`${NO_RESULTS_MSG} `}
-          <Link to="/campaigns">Go to the campaigns</Link>
+          <Link to={CAMPAIGNS.path}>Go to the campaigns</Link>
         </p>
       )}
       {runs.length > (results ? 1 : 0) && (
@@ -88,7 +90,7 @@ function CampaignResults({ id, form }) {
           <p>{KEPT_MSG}</p>
         </>
       )}
-      {shown && <h3>{shown.name}</h3>}
+      {shown && <h2>{shown.name}</h2>}
       <RunDetails
         key={shown?.id}
         run={shown}

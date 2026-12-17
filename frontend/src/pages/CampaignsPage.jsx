@@ -8,7 +8,9 @@ import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Message from '../components/Message.jsx'
 import { useQuestion } from '../components/Question.jsx'
+import Title from '../components/Title.jsx'
 import { formatSetting } from '../format.js'
+import { CAMPAIGNS, UNITS, resultsPath } from '../pages.js'
 import { UNITS_ERROR, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
 
@@ -45,10 +47,6 @@ export const DELETE_QUESTION = "Its results and scenarios go with it. This can't
 // the text on an action's button, like Optimize
 export function actionLabel(action) {
   return action[0].toUpperCase() + action.slice(1)
-}
-
-function resultsPath({ id }) {
-  return `/campaigns/${id}/results`
 }
 
 // create campaigns, edit them, and move them through their lifecycle
@@ -93,7 +91,7 @@ function CampaignsPage({ form, county }) {
   async function act(campaign, action) {
     await runAction(campaign, action)
     if (action === OPTIMIZE && open.current) {
-      navigate(resultsPath(campaign))
+      navigate(resultsPath(campaign.id))
     }
   }
 
@@ -116,14 +114,14 @@ function CampaignsPage({ form, county }) {
 
   return (
     <section>
-      <h2>Campaigns</h2>
+      <Title>{CAMPAIGNS.title}</Title>
       {questionBox}
       {form.error && <LoadError what={FORM_ERROR} loaded={form} />}
       {units.error && <LoadError what={UNITS_ERROR} loaded={units} />}
       {ready && !canCreate && (
         <p>
           {`${NO_UNITS_MSG} `}
-          <Link to="/units">{UNITS_LINK}</Link>
+          <Link to={UNITS.path}>{UNITS_LINK}</Link>
         </p>
       )}
       {ready && canCreate && (
@@ -141,7 +139,7 @@ function CampaignsPage({ form, county }) {
       )}
       {ready && editing && (
         <>
-          <h3>{`${EDIT_BUTTON} ${editing.name}`}</h3>
+          <h2>{`${EDIT_BUTTON} ${editing.name}`}</h2>
           {editing.deployment_id && <p>{CLEARS_RESULTS_MSG}</p>}
           <FieldsForm
             fields={withUnits(form.data, units.data, editing.unit_ids)}
@@ -163,7 +161,7 @@ function CampaignsPage({ form, county }) {
             <tr>
               {form.data.map((field) => <th key={field.fld_nm}>{field.question}</th>)}
               <th>{STATUS_HEADER}</th>
-              <th />
+              <td />
             </tr>
           </thead>
           <tbody>
@@ -174,7 +172,7 @@ function CampaignsPage({ form, county }) {
                 ))}
                 <td>{campaign.status}</td>
                 <td className="buttons">
-                  <Link to={resultsPath(campaign)}>{RESULTS_LINK}</Link>
+                  <Link to={resultsPath(campaign.id)}>{RESULTS_LINK}</Link>
                   {campaign.actions.map((action) => (
                     <button
                       key={action}

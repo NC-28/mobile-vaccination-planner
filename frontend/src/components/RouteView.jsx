@@ -33,7 +33,7 @@ function RouteView({ routes }) {
       <p>{ROUTE_HINT}</p>
       {routes.map(({ unit, doses, distance_km: distance, visits }) => (
         <section key={unit.id} aria-label={unit.name}>
-          <h4>{`${unit.name} · ${formatCount(doses)} doses · ${formatKm(distance)}`}</h4>
+          <h3>{`${unit.name} · ${formatCount(doses)} doses · ${formatKm(distance)}`}</h3>
           {visits.length === 0 ? <p>{NO_VISITS_MSG}</p> : (
             <table className="data-table">
               <thead>

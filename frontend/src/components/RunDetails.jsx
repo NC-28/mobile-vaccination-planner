@@ -91,7 +91,7 @@ function RunDetails({ run, settings, fields, sites, units, onSimulate }) {
           {route.data?.unassigned.length > 0 && (
             <NoVisitWarning unassigned={route.data.unassigned} chosen={run.selected_sites.length} />
           )}
-          <h3>Selected sites</h3>
+          <h2>Selected sites</h2>
           <SelectedSitesTable
             sites={run.selected_sites}
             leftOut={leftOut}
@@ -100,14 +100,14 @@ function RunDetails({ run, settings, fields, sites, units, onSimulate }) {
           />
           {run.selected_sites.length > 0 && (
             <>
-              <h3>{ROUTE_TITLE}</h3>
+              <h2>{ROUTE_TITLE}</h2>
               {route.error && <LoadError what={ROUTE_ERROR} loaded={route} />}
               {route.data && <RouteView routes={route.data.routes} />}
             </>
           )}
         </>
       )}
-      <h3>{SIMULATE_TITLE}</h3>
+      <h2>{SIMULATE_TITLE}</h2>
       <p>{SIMULATE_HINT}</p>
       {alreadyOut.length > 0 && (
         <fieldset className="left-out">
