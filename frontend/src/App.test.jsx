@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { getAccount, setAccount } from './account.js'
 import {
   API_URL, AREAS_KEY, AREAS_PATH, CAMPAIGNS_KEY, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG,
-  FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_KEY,
+  DEPLOYMENTS_PATH, FORM_PATH, HELLO_PATH, LOGIN_PATH, NO_ANSWER_MSG, SITES_KEY, SITES_PATH, UNITS_KEY,
   UNITS_PATH,
 } from './api/client.js'
 import App, { DEFAULT_COUNTY, ENDED_MSG } from './App.jsx'
@@ -17,17 +17,22 @@ import { LOG_OUT } from './components/Header.jsx'
 import { RETRY_BUTTON } from './components/LoadError.jsx'
 import areasAnswer from './testdata/areas.json'
 import { noProblems } from './testdata/axe.js'
+import campaign from './testdata/campaign.json'
 import campaignsAnswer from './testdata/campaigns.json'
 import candidatesAnswer from './testdata/candidateSites.json'
+import deployment from './testdata/deployment.json'
 import { answer, fakeApi } from './testdata/fakeApi.js'
 import formAnswer from './testdata/form.json'
 import login from './testdata/login.json'
+import route from './testdata/route.json'
+import scenariosAnswer from './testdata/scenarios.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
 import { NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
+const RESULTS_URL = `/campaigns/${campaign.id}/results`
 const ENDED = 'This login has ended or is not valid. Please log in again'
 // each private page, and something private it asks for
 const PRIVATE_PAGES = [
@@ -308,10 +313,19 @@ test('a page that fails says so, and the others still work', async () => {
   vi.restoreAllMocks()
 })
 
-test.each(['/map', '/sites', '/campaigns', '/units', '/login', '/nothing/here'])(
+test.each(['/map', '/sites', '/campaigns', RESULTS_URL, '/units', '/login', '/signup', '/nothing/here'])(
   'axe finds nothing wrong with the whole page at %s', async (url) => {
-    setAccount(url === '/login' ? null : login)
-    fakeApi({ ...OPEN_ANSWERS, [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer, [`GET ${UNITS_PATH}`]: unitsAnswer })
+    setAccount(['/login', '/signup'].includes(url) ? null : login)
+    fakeApi({
+      ...OPEN_ANSWERS,
+      [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer,
+      [`GET ${UNITS_PATH}`]: unitsAnswer,
+      [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,
+      [`GET ${CAMPAIGNS_PATH}/${campaign.id}/deployment`]: deployment,
+      [`GET ${CAMPAIGNS_PATH}/${campaign.id}/scenarios`]: scenariosAnswer,
+      [`GET ${DEPLOYMENTS_PATH}/${deployment.id}/route`]: route,
+      [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: candidatesAnswer,
+    })
     const { container } = renderAt(url)
     await waitFor(() => expect(container.textContent).not.toContain('Loading'))
     expect(await noProblems(container)).toEqual([])

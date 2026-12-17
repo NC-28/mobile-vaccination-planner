@@ -60,8 +60,8 @@ function Header() {
             </div>
           ) : (
             <div className="who">
-              <Link to={LOGIN.path}>{LOGIN.title}</Link>
-              <Link className="button" to={SIGNUP.path}>{SIGNUP.title}</Link>
+              <NavLink to={LOGIN.path}>{LOGIN.title}</NavLink>
+              <NavLink className={({ isActive }) => (isActive ? 'button active' : 'button')} to={SIGNUP.path}>{SIGNUP.title}</NavLink>
             </div>
           )}
         </div>

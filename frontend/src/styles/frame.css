@@ -23,6 +23,11 @@ main {
   padding-bottom: var(--s72);
 }
 
+/* while a page is loading, the footer waits below the window, or it would jump once the page is there */
+main:has(.waiting) {
+  min-height: 100dvh;
+}
+
 /* all around it, so the ring has to be inside */
 main:focus-visible {
   outline-offset: -3px;
@@ -97,7 +102,7 @@ nav a,
 }
 
 /* the page you're on */
-nav a.active {
+.bar a.active {
   text-decoration: underline 3px;
   text-underline-offset: 8px;
 }
@@ -109,8 +114,11 @@ nav a.active {
   gap: var(--s8);
 }
 
+/* as quiet as the links of the menu */
 .who .quiet {
   margin-right: calc(-1 * var(--s8));
+  font: 400 var(--t16) var(--text);
+  text-decoration: none;
 }
 
 .username {
@@ -228,6 +236,13 @@ footer {
   margin-top: var(--s24);
 }
 
+/* a link that stands alone is as high as a button */
+.actions a:not(.button) {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
 /* log in and sign up */
 .account-page {
   max-width: 360px;
@@ -239,9 +254,10 @@ footer {
   font: 600 var(--t16) var(--text);
 }
 
+/* closer to its own box than to the next one */
 .account-page .hint {
   flex: 1 1 100%;
-  margin: 0;
+  margin: calc(-1 * var(--s8)) 0 var(--s12);
 }
 
 .person-check .message {
