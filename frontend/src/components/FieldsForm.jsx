@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { Fragment, useId, useState } from 'react'
 import {
   CENTER, CUSTOM, DATE, HOURS, INT, NUMERIC, PASSWORD, PLACE, POINT, START, WEEK, YES_NO, noHours,
   toTyped, toValue,
 } from '../form.js'
+import Message from './Message.jsx'
 
 export const CANCEL_BUTTON = 'Cancel'
 export const LATITUDE = 'Latitude'
@@ -24,12 +25,13 @@ const BOX_TYPES = { [DATE]: 'date', [PASSWORD]: 'password' }
 
 // the box for a field with one value. the browser checks the simple limits
 // before sending
-function FieldInput({ field, value, onChange }) {
+function FieldInput({ field, value, onChange, hintId }) {
   if (field.input_type === YES_NO) {
     return <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
   }
   const props = {
     name: field.fld_nm, value, required: !field.optional, onChange: (e) => onChange(e.target.value),
+    'aria-describedby': hintId,
   }
   if (field.choices) {
     // a value that isn't a choice is shown as it is, not as another one
@@ -52,6 +54,7 @@ function FieldInput({ field, value, onChange }) {
       type={BOX_TYPES[field.input_type]}
       minLength={field.min_length}
       autoComplete={field.autocomplete}
+      spellCheck={field.spellcheck}
     />
   )
 }
@@ -182,6 +185,7 @@ const GROUPS = { [POINT]: PointInputs, [START]: StartInputs, [HOURS]: HoursInput
 // what's typed so far and gives what to show about it, and children go above the
 // button
 function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmit, onCancel, children }) {
+  const id = useId()
   const start = Object.fromEntries(
     fields.map((field) => [field.fld_nm, toTyped(field, values[field.fld_nm])]))
   const [typed, setTyped] = useState(start)
@@ -227,18 +231,21 @@ function FieldsForm({ fields, values = {}, submitLabel, disabled, hints, onSubmi
               <Group {...props} />
             </fieldset>
           ) : (
-            <label key={field.fld_nm}>
-              {field.question}
-              <FieldInput {...props} />
-            </label>
+            <Fragment key={field.fld_nm}>
+              <label>
+                {field.question}
+                <FieldInput {...props} hintId={field.hint && `${id}-${field.fld_nm}`} />
+              </label>
+              {field.hint && <p id={`${id}-${field.fld_nm}`} className="hint">{field.hint}</p>}
+            </Fragment>
           )
         })}
         {children}
-        <button type="submit">{submitLabel}</button>
+        <button type="submit" className="main">{submitLabel}</button>
         {onCancel && <button type="button" onClick={onCancel}>{CANCEL_BUTTON}</button>}
       </fieldset>
       {hints?.(typed)}
-      {error && <p className="error">{error}</p>}
+      {error && <Message error alert>{error}</Message>}
     </form>
   )
 }

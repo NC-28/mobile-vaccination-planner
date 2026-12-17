@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Message from './Message.jsx'
 
 // cloudflare turnstile, which checks that a person is there. it's only loaded for
 // the sign-up form
@@ -63,7 +64,7 @@ function PersonCheck({ onProof }) {
   return (
     <div className="person-check">
       <div ref={box} />
-      {failed && <p className="error">{CHECK_ERROR}</p>}
+      {failed && <Message error alert>{CHECK_ERROR}</Message>}
     </div>
   )
 }
