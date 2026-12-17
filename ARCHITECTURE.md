@@ -1,100 +1,83 @@
-# Mobile Vaccination Access Planning and Deployment Optimization
+# Architecture
 
-A geographic decision-support app that helps an organization decide where to send a limited number of mobile vaccination clinics. It manages geographic data and campaigns, finds areas with poor access to existing providers, recommends mobile clinic sites, splits doses among them within the constraints, and plans routes and what-if scenarios.
+How the Mobile Vaccination Planner works, and why it works that way. The
+[README](README.md) says what the app does, how to run it and how to use its API.
 
 The app answers four questions in order:
 
-**Where is access poor? → Where should we deploy? → How should we deploy? → What changes if the constraints change?**
+**Where is access poor? → Where should clinics go? → Who goes where, and when? → What changes if the limits change?**
 
-The app measures geographic access to vaccination. It doesn't try to predict who medically needs a vaccine.
+It measures geographic access to vaccination. It doesn't try to predict who medically needs a vaccine.
 
 ## Technology
 
-| Requirement | Technology | Use in this project |
-| --- | --- | --- |
-| Language / OS | Python 3.9+ on a UNIX-like system | Backend, analysis, optimization, tests |
-| Testing / lint | pytest, flake8 | Unit, API, geospatial and algorithm tests; quality gate |
-| API | Flask + Flask-RESTX | REST resources, validation, Swagger docs |
-| Database | MongoDB | Project data, 2dsphere geospatial indexes and queries |
-| Build | make | Dev, lint, test and production commands |
-| CI/CD | GitHub Actions and Vercel | Automated lint and tests; Vercel deploys every push to `master` |
-| Cloud | Vercel | Hosts the Flask backend and the React frontend |
-| Frontend | React, Leaflet | Campaign UI, CRUD screens, maps, results |
-| Team workflow | GitHub Kanban + Slack | Task ownership, issues, communication |
+| Part | Technology |
+| --- | --- |
+| API | Python with Flask and Flask-RESTX, which also makes the Swagger docs |
+| Database | MongoDB, with 2dsphere indexes for nearest and radius queries |
+| Frontend | React, built with Vite. Leaflet draws the map |
+| Tests and lint | pytest and flake8, run with make. Vitest and oxlint for the frontend |
+| CI and hosting | GitHub Actions runs every test on each push. Vercel deploys every push to `master` |
 
-## Starting point
-
-The project builds on our copy of the course's geodata starter repo ([at5790/Software-Class-SESA](https://github.com/at5790/Software-Class-SESA)). It already has:
-
-- a Flask-RESTX API in `server/endpoints.py`
-- MongoDB access through `data/db_connect.py`
-- a `states/` geodata module with `states.csv`
-- form helpers in `examples/form_filler.py`
-- a security stub in `security/`
-- flake8 and pytest targets in `common.mk`
-- a GitHub Actions workflow that starts MongoDB
-- PythonAnywhere deploy scripts (`deploy.sh`, `rebuild.sh`)
-
-Because all of that exists, the team's time goes into product features rather than setup.
-
-A few things need fixing before building on it:
-
-- `db_connect.py` has another account's MongoDB cluster hard-coded. It should read the connection string from an environment variable.
-- The database read functions crash if they're called before `connect_db()`.
-- `make all_tests` only runs the `server` tests.
-- The deploy and backup scripts point at the old course account.
-
-## Architecture
+## How it fits together
 
 ```mermaid
 flowchart LR
-    UI["React Frontend<br/>campaigns, CRUD, map, results"] -->|HTTP / JSON| API["Flask-RESTX API<br/>server/"]
-    API --> GEO["Geospatial Data<br/>areas, sites, geo queries"]
-    API --> OPT["Access + Optimization<br/>baseline, coverage, site selection"]
-    API --> RT["Routing + Simulation<br/>unit assignment, routes, what-if"]
-    OPT --> RT
-    GEO --> OPT
-    GEO --> DB["data/db_connect.py"]
-    OPT --> DB
-    RT --> DB
-    DB --> M[("MongoDB<br/>2dsphere indexes")]
-    OPT -.-> C["RAM cache"]
+    UI["React frontend<br/>frontend/"] -->|HTTP / JSON| API["Flask-RESTX API<br/>server/"]
+    API --> SEC["Accounts and permissions<br/>security/"]
+    API --> CAMP["Campaigns and mobile units<br/>campaigns/, mobile_units/"]
+    API --> PLAN["Plans and routes<br/>deployments/"]
+    API --> OPT["Access and optimizer<br/>access/"]
+    API --> GEO["Places<br/>states/, counties/, areas/,<br/>vaccination_sites/, candidate_sites/"]
+    PLAN --> OPT
+    PLAN --> RT["Routing<br/>routing/"]
+    PLAN --> CAMP
+    PLAN --> GEO
+    SEC --> DB["data/db_connect.py"]
+    CAMP --> DB
+    PLAN --> DB
+    GEO --> DB
+    DB --> M[("MongoDB")]
 ```
 
-Requests come into the endpoints in `server/`, which call the matching module. Only `data/db_connect.py` talks to MongoDB. The optimizer and routing logic take plain Python data and return results without touching the database, so they can be tested on their own.
+Requests come into the endpoints in `server/`, which call the matching package. Only `data/db_connect.py` talks to MongoDB. The optimizer and the routing take plain Python data and return results without touching the database, so they can be tested on their own.
 
-## Modules
+## Packages
 
-| Module | What it owns | Packages in the repo |
-| --- | --- | --- |
-| A. Geospatial Data | Population areas, existing vaccination sites, candidate sites, coordinate handling, 2dsphere indexes, nearest and radius queries, data import | `data/`, `geo/`, `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` |
-| B. Campaign & CRUD API | Flask-RESTX resources for vaccination sites, candidate sites, campaigns, mobile units and deployments; validation, error responses, filtering, pagination, Swagger models | `server/`, `campaigns/`, `mobile_units/`, `security/` |
-| C. Access Analysis | Baseline access, underserved areas, which areas each candidate site reaches, before/after impact | `access/` |
-| D. Optimization | Picks candidate sites that add the most new coverage within the site, dose and capacity limits; greedy maximum coverage first | `access/optimizer.py`, `deployments/` |
-| E. Routing, Scheduling & Simulation | Assigns chosen sites to mobile units, orders visits, respects operating windows and capacities, reruns scenarios | `routing/`, `deployments/route.py`, `deployments/optimize.py` |
-| F. React Frontend & Maps | Campaign builder, CRUD screens, access map, results, before/after comparison, simulation controls | `frontend/` |
-| G. Cache & Platform | In-memory cache for repeated calculations; make, pytest, flake8, GitHub Actions and Vercel setup | `access/cache`, `common.mk`, `makefile`, `.github/`, `wsgi.py`, `frontend/vercel.json` |
+| Package | What it does |
+| --- | --- |
+| `server/` | The API: `endpoints.py` creates the app, and each group of routes is a RESTX namespace in its own `*_endpoints.py` file |
+| `security/` | Accounts, logins, the check that a person is signing up, and who can do what |
+| `campaigns/`, `mobile_units/` | Checks and storage. `campaigns/` also has the lifecycle, and the description that the campaign form is built from |
+| `deployments/` | Reads a campaign's data, runs the optimizer on it or on a what-if scenario, saves the results and works out their routes |
+| `access/` | Who has access, whom each candidate site would reach, which sites to choose and how many doses each gets |
+| `routing/` | Which mobile unit takes which site, in what order, and on which day |
+| `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One kind of place each: `raw_data/` with the source files, `load.py`, and `query.py` |
+| `geo/` | Coordinates and distances |
+| `data/` | `db_connect.py`, and the checks that the packages share |
+| `examples/` | Helpers to describe a form |
+| `frontend/` | The React app |
 
-Every backend package follows the layout of `states/`: a `query.py` with the logic, a `tests/` folder, and a makefile that includes `common.mk`. Packages that start from source data also have a `load.py` and a `raw_data/` folder.
+Every Python package has a `tests/` folder, and a makefile that includes `common.mk`.
 
 ## Data model
 
-Locations are stored as GeoJSON points with 2dsphere indexes, so MongoDB can answer "what's within X miles of here" and "what's nearest" queries.
+Locations are GeoJSON points, longitude first. Places are a hierarchy: **state → county → area**, where an area is a census tract. Every site records its state and county, and a campaign plans for one county.
 
-Geography is a hierarchy: **state → county → area**. Everything else records its state and county, so the MVP can focus on one county and more can be loaded later.
+| Collection | What's in it |
+| --- | --- |
+| `states` | code, name, FIPS, location |
+| `counties` | name, FIPS, state, population, location |
+| `areas` | name, GEOID, state, county, population, target_population, location. The location is the center of population: where the residents live, not the middle of the map |
+| `vaccination_sites` | name, address, state, county, location, capacity, active, owner |
+| `candidate_sites` | name, address, site_type, state, county, location, capacity, availability (the days and hours it can host a clinic), owner |
+| `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start), owner |
+| `campaigns` | name, county_fips, available_doses, unit_ids (the mobile units that go), first_day, last_day, radius_km, objective, status, deployment_id (its current results), owner |
+| `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario. Their routes aren't saved: see [Routes and scenarios](#routes-and-scenarios) |
+| `accounts` | username, password_hash, wrong_passwords, locked_until. A password is only stored as a hash |
+| `secrets` | The key that the API signs logins with. It makes the key itself |
 
-| Collection | Key data | Geospatial | Purpose |
-| --- | --- | --- | --- |
-| `states` | code, name, FIPS, location | Yes | Existing geodata, loaded from `states.csv` |
-| `counties` | FIPS, name, state, location, population | Yes | The service area for a campaign |
-| `areas` | name, county, population, target_population, location (center of population) | Yes | Population units; start with census tracts |
-| `vaccination_sites` | name, address, location, capacity, active | Yes | Existing permanent vaccination providers |
-| `candidate_sites` | name, address, location, capacity, availability | Yes | Possible mobile clinic locations |
-| `campaigns` | name, county_fips, available_doses, unit_ids (the mobile units that go), first_day, last_day, radius_km, objective, status, deployment_id | No | Planning constraints, lifecycle state and current results |
-| `mobile_units` | name, dose_capacity, active, operating_window (the days and hours it works), base_location (where its routes start) | No | The vehicles and teams that run clinics |
-| `deployments` | campaign_id, selected_sites (with the name, address, location and doses of each), metrics, the settings they came from, is_scenario | No | Saved optimizer results. Their routes aren't saved: see [Routing and simulation](#routing-and-simulation) |
-| `accounts` | username, password_hash, wrong_passwords, locked_until | No | Who can log in. A password is only stored as a hash |
-| `secrets` | key | No | What the API signs logins with. It makes the key itself |
+[docs/data/geospatial_design.md](docs/data/geospatial_design.md) has the rules for places: their sources, checks, loading and queries.
 
 ## Permissions
 
@@ -111,30 +94,25 @@ Anyone can look around without an account. With one, a person works in a private
 
 What a person adds has their username as its `owner`, which the server takes from their login. Their own sites count only on their own map and in their own plans, and their campaigns send out only their own mobile units. An account can have 100 sites of each kind, 20 mobile units and 20 campaigns, so nobody can fill the database. The rules are in `security/security.py`, and the tests compare it with this table. [security/security.md](security/security.md) says why they're in the code.
 
-## Core analysis and optimization flow
+## From access to a plan
 
-1. **Baseline access.** For each population area, look for an existing vaccination site within the campaign's service radius. An area with none is marked underserved. Each area is measured from its center of population, and covered areas are tracked by ID.
-2. **Candidate coverage matrix.** For each candidate site, work out which underserved areas fall within the service radius. The result is cached because optimization and every simulation reuse it.
-3. **Unique-coverage scoring.** Score each candidate by how many still-uncovered people it would reach. Pick the best one, mark its areas covered, and score the rest again. Re-scoring after each pick is what stops overlapping sites from counting the same people twice.
-4. **Constraints.** Stop when the maximum number of sites is reached or the doses run out. Each mobile unit visits one site on every day it works, so the maximum is the units' working days between the campaign's first and last day, added up. The doses are the campaign's, or what its units carry together if that's less. Each site's doses are capped by its capacity and by the population it can reach.
-5. **Deployment metrics.** Record coverage before and after, how many more people now have access, the doses at each site, and each site's impact.
-6. **Operations layer.** Assign the chosen sites to mobile units, order the visits, enforce operating and site windows, and rerun when the constraints change.
+1. **Baseline access.** An area has access if an active vaccination site is within the campaign's service radius of its center of population. An area without one is underserved.
+2. **Coverage matrix.** For each candidate site, work out which underserved areas are within the radius.
+3. **Choosing sites.** Pick the candidate site that reaches the most people who aren't reached yet, mark its areas as reached, and score the rest again. Scoring again after each pick is what stops overlapping sites from counting the same people twice.
+4. **Limits.** Stop when there are enough sites or nobody new can be reached. Each mobile unit visits one site on every day it works, so there are at most as many sites as the units' working days between the campaign's first and last day, added up. The doses are the campaign's, or what its units carry together if that's less. Each site gets doses for the people it newly reaches, up to its capacity and the doses left.
+5. **Results.** Save the chosen sites with their doses, and the share of people with access before and after.
 
-Greedy maximum coverage comes first because it's simple to explain and test, and it lands reliably close to the best possible answer. An exact solver can be added later without changing the rest of the system.
+Picking one site at a time is simple to explain and to test. It isn't always the best possible choice, but it always reaches at least 63% of the people that the best choice of as many sites would: that's the known limit of this method. [docs/access_algorithm.md](docs/access_algorithm.md) has an example and the assumptions, and [docs/access_contract.md](docs/access_contract.md) the exact inputs and outputs.
 
-## Routing and simulation
+## Routes and scenarios
 
-The routing layer starts simple:
+- **Who takes which site.** The chosen sites are split among the campaign's mobile units by the doses each has left. A unit only takes a site if it has a day for it, and its other sites keep theirs. One that was deleted or can't be sent out since stays home. Between equals, the nearest goes.
+- **Order.** Each unit goes to the nearest of its sites next, starting from its base.
+- **Schedule.** One site a day, on the days the unit works, between the campaign's first and last day. A site that's closed that day waits for the next one it isn't.
 
-- **Unit assignment.** Chosen sites are split among the campaign's mobile units, balancing doses against each unit's capacity. A unit that was deleted or can't be sent out since stays home. Between equals, the nearest goes.
-- **Visit order.** Each unit visits its sites in nearest-next order, starting from its base.
-- **Schedule.** Visits are placed into each unit's operating window, one site a day, between the campaign's first and last day. A site is skipped if it's unavailable that day, and waits for the next day it isn't. A unit only takes a site if it has a day for it, and the other sites keep theirs.
+A route isn't saved with the results. Each request works it out with the units and the sites' opening hours as they are then, so a unit that breaks down shows at once. Distances are in a straight line, which is enough to say who goes where, but isn't a driving plan. [docs/routing.md](docs/routing.md) has the rules and their limits.
 
-A route isn't saved with the results. Each request works it out with the units and the sites' opening hours as they are then, so a unit that breaks down shows at once. [docs/routing.md](docs/routing.md) has the rules and their limits.
-
-A distance-based route like this is enough for the class project. A more advanced routing solver is optional, and it shouldn't hold up the optimizer.
-
-**Simulation** reruns optimization and routing with changed inputs: fewer doses, other units or days, a different radius, or sites that become unavailable. Each run is saved as a scenario. Scenarios don't change the campaign itself and can be compared side by side.
+**A scenario** reruns the plan with other doses, units, days or radius, or without some of the sites. It's saved next to the campaign, which stays as it is, so they can be compared.
 
 ## Campaign lifecycle
 
@@ -153,157 +131,59 @@ stateDiagram-v2
     Draft --> Archived: archive
 ```
 
-Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses are deleted, and of its scenarios only the newest 20 are kept. Deleting a campaign deletes them all. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. Each campaign also has a `version`, worked out from its contents. A page sends back the one it showed, so a change to a campaign that someone else has changed since is refused instead of overwriting theirs. Without one, only the first check applies. The campaign form is described on the backend with the existing `examples/form_filler.py` helpers, and the React form is built from that description.
+Editing the settings of an Optimized or Approved campaign sends it back to Draft, since the old results no longer apply. A Draft has no results: reopening a campaign clears them too. Renaming one keeps its status and results. Results a campaign no longer uses are deleted, and of its scenarios only the newest 20 are kept. Deleting a campaign deletes them all. Deployed and Archived campaigns can't be edited. An edit or action is saved only if the campaign is still exactly as that request read it, so a change someone else makes at the same moment isn't overwritten. Each campaign also has a `version`, worked out from its contents. A page sends back the one it showed, so a change to a campaign that someone else has changed since is refused instead of overwriting theirs. Without one, only the first check applies. The campaign form is described by the API, and the frontend builds it from that description.
 
 ## Caching
 
-Nearest-site lookups, baseline coverage and the candidate coverage matrix are cached in memory. The cache is cleared whenever areas, vaccination sites or candidate sites change, and when it's full. Vercel can run several copies of the API at once, each with its own cache, and clearing one doesn't clear the others. So a cache key has to include everything its result depends on, as the coverage matrix's key does with its sites, areas and radius.
+Every scenario with the same radius uses the same coverage matrix, so it's kept in memory. The cache is emptied when someone adds, changes or deletes a site, and when it's full. Vercel can run several copies of the API at once, each with its own cache, and emptying one doesn't empty the others. So a saved matrix is found by everything it depends on: the exact sites, areas and radius.
 
 ## API
 
-Every endpoint gets a pytest test and Flask-RESTX (Swagger) documentation. `server/endpoints.py` creates the app, and each group of routes is a RESTX namespace in its own `server/*_endpoints.py` file. New routes follow the same style, and every route for an item that people add says what it needs with `needs()`, which checks the permissions in `security/` first. A login is a signed token that works for 7 days, sent as `Authorization: Bearer <token>`, so the server stores none.
+The README has the [list of endpoints](README.md#api), and the API's own start page has the Swagger docs, with every field and answer. What holds for all of them:
 
-### Core 12 endpoints
+- **Permissions.** Every route for an item that people add says what it needs with `needs()`, which refuses a request without a login before it reads anything else. `check_item()` then answers the same for someone else's item as for one that doesn't exist, so nothing gives away that it's there.
+- **Logins.** A login is a signed token that works for 7 days, so the server stores no sessions.
+- **Checks.** Each package's `query.py` checks what it stores, and raises `ValueError` with the reason. The endpoint turns that into a 400 with the same words.
+- **Two changes at once.** A campaign is saved only if it's still as it was read. A site that changed meanwhile is checked again with both changes, since two valid ones can make an invalid site.
+- **Docs.** Tests go through every route the app has, and fail for one that isn't documented or that doesn't say who may use it.
 
-The first 8 are basic CRUD and can be built early. Numbers 9–12 are the core of the project and need the population data loaded first.
-
-| # | Method | Endpoint | What it does |
-| --- | --- | --- | --- |
-| 1 | GET | `/vaccination-sites?county=` | List a county's existing vaccination sites |
-| 2 | POST | `/vaccination-sites` | Add a vaccination site |
-| 3 | PUT | `/vaccination-sites/<id>` | Update a site (e.g., mark it inactive) |
-| 4 | DELETE | `/vaccination-sites/<id>` | Remove a site |
-| 5 | GET | `/candidate-sites?county=` | List a county's possible mobile clinic sites |
-| 6 | POST | `/candidate-sites` | Add a candidate site with its capacity |
-| 7 | GET | `/campaigns/<id>` | Get a campaign's settings |
-| 8 | POST | `/campaigns` | Create a campaign |
-| 9 | GET | `/areas/<id>/access` | Whether an area has access, and to which sites |
-| 10 | GET | `/areas/<id>/nearest-provider` | The nearest vaccination site to an area, and its distance |
-| 11 | POST | `/campaigns/<id>/optimize` | Run the optimizer: chosen sites and dose allocation |
-| 12 | GET | `/campaigns/<id>/deployment` | The saved deployment with before/after metrics |
-
-### Additional endpoints
-
-| Method | Endpoint | What it does |
-| --- | --- | --- |
-| GET | `/vaccination-sites/<id>`, `/candidate-sites/<id>` | Get one site |
-| PUT, DELETE | `/candidate-sites/<id>`, `/campaigns/<id>` | Update or remove |
-| GET | `/campaigns` | List campaigns |
-| GET | `/candidate-sites/<id>/coverage` | The underserved population a candidate site would reach |
-| GET | `/areas?county=&radius=` | Every area in a county, and whether it has access, for the map |
-| GET | `/access/underserved?county=&radius=` | Underserved areas, biggest population first |
-| GET, POST, PUT, DELETE | `/mobile-units`, `/mobile-units/<id>` | Manage mobile units |
-| POST | `/campaigns/<id>/<action>` | Move a campaign through its lifecycle: `approve`, `deploy`, `reopen` or `archive`. Each campaign lists which of these, and `optimize`, it allows now, as `actions`. These, `PUT` and `DELETE` take the campaign's `version` |
-| POST | `/campaigns/<id>/simulate` | Rerun with changed doses, units, days, radius or sites, and save it as a scenario |
-| GET | `/campaigns/<id>/scenarios` | The campaign's scenarios, to compare them |
-| GET | `/deployments/<id>/route` | Unit assignments, visit order and schedule, for a campaign's results or a scenario |
-| GET | `/states/<code>/counties` | Counties in a state, built on the existing `/states` route |
-| GET | `/campaigns/form` | The campaign form description for the frontend |
-| POST | `/signup` | Make an account, after Cloudflare Turnstile has checked that a person is there |
-| POST | `/login` | Log in. After 10 wrong passwords, the account takes no logins for 15 minutes |
-
-Full CRUD on vaccination sites, candidate sites and campaigns alone adds up to 15 endpoints, so the 12-endpoint minimum is covered early.
+Anyone can sign up, so the API also limits what one account or one script can do: the size of a request and of any text, how much an account can store, and how often a wrong password can be tried. On the live site, a firewall rule limits how many requests one address can send.
 
 ## Data
 
-Planning doesn't depend on any live outside service. The app uses two. OpenStreetMap gives the streets behind the map's dots, and the map works without them. Cloudflare Turnstile checks that a person is signing up, and only new accounts have to wait if it can't be reached. All data is downloaded once, saved in the repo as CSV, and loaded by each package's `load.py`. A single make target runs every load and then creates the indexes.
+All data is downloaded once and kept in the repo. `make load_data` makes the database the same as those files, and writes only what differs.
 
 | Data | Source |
 | --- | --- |
-| States | `states/raw_data/states.csv`, already in the repo |
-| Counties and areas | Census Bureau [Centers of Population for the 2020 Census](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html) (county and tract files include population and coordinates) |
-| Vaccination sites | Vaccines.gov provider locations on data.cdc.gov, or OpenStreetMap pharmacies and clinics |
-| Candidate sites | A hand-built list of libraries, schools and community centers in the county |
-| Mobile units | A small sample set in the demo data |
+| Counties and areas | US Census Bureau, [Centers of Population for the 2020 Census](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html). States also use its FIPS codes |
+| Vaccination sites | Retail pharmacies in the New York State Medicaid Enrolled Provider Listing |
+| Candidate sites | Libraries, colleges and public schools from the New York State Education Department, town halls from the USGS National Map, and community centers from OpenStreetMap |
+
+Planning doesn't need any outside service. The app uses two: OpenStreetMap draws the streets behind the map's dots, and the map works without them. Cloudflare Turnstile checks that a person is signing up, and only new accounts have to wait if it can't be reached.
 
 ## Testing and deployment
 
-- Geo queries, data validation, the access calculations, the optimizer and routing all get unit tests with small hand-built examples. These cover overlapping sites, dose and capacity limits, empty inputs and ties.
-- Each package's database code is tested against a separate test database.
-- Every endpoint has a test in `server/tests/` that uses the Flask test client.
-- `make all_tests` runs every package's lint and tests, and the GitHub Actions workflow runs it on each push.
-- Vercel hosts the backend and the frontend as two projects, and deploys both on every push to `master`. The database connection string comes from environment variables, not the code.
+- Expected values in the tests come from the source files, from MongoDB or from a second way to work them out, not from copied numbers. The access calculations, the optimizer and the routing also have small hand-made examples: overlapping sites, limits, empty inputs and ties.
+- Database tests use their own database, so they never touch real data.
+- The frontend's tests use real answers of the API, saved in `frontend/src/testdata/`, and never call one.
+- The tests read the Permissions table and the lifecycle diagram from this file, so the code and these two can't drift apart.
+- The API and the frontend are two projects on Vercel. The database's connection string and the Turnstile secret are environment variables there, not in the code.
 
-## Team
+## Decisions
 
-| Person | Ownership | Key deliverables | Testing / docs |
-| --- | --- | --- | --- |
-| 1. Geospatial Data | MongoDB + spatial data | Collections, imports, indexes, nearest and radius queries, coverage data access | Geo query tests, data validation, query docs |
-| 2. API + Campaigns | Flask-RESTX domain API | CRUD, campaign lifecycle, mobile-unit and deployment resources, validation | Endpoint tests, Swagger models and docs |
-| 3. Access + Optimization | Decision engine | Baseline access, underserved areas, coverage matrix, site selection, dose allocation | Algorithm tests, edge cases, impact docs |
-| 4. Frontend + Maps | React app | Campaign builder, CRUD views, map layers, results and simulation UI | Component and API integration tests where feasible, UI docs |
-| 5. Routing + Simulation | Operational planning | Unit assignment, visit order, schedule constraints, what-if simulation | Routing and simulation tests, endpoint docs |
-
-Each person needs at least 20 meaningful commits. Split each subsystem into small working slices: the data model, query logic, endpoint or UI hookup, validation, tests, docs, then refactoring and performance work. Each slice maps to a Kanban issue. Agree on JSON formats between the frontend, API, optimizer and routing early, and use mock responses so everyone can work in parallel.
-
-## Build order
-
-### Phase 0: Team setup
-- Set up the GitHub Kanban board and Slack, and agree on branch and pull request conventions.
-- Confirm module ownership and the JSON formats between modules.
-- Get the repo running locally and fix the issues listed under "Starting point".
-- Pick the county.
-
-### Phase 1: Domain foundation
-- Add the collections and seed data, starting with moving `states/` into MongoDB.
-- Build vaccination-site, candidate-site and campaign CRUD.
-- Set up the React app shell and API client.
-
-### Phase 2: Geospatial access analysis
-- Add the spatial indexes and the nearest and radius queries.
-- Build baseline coverage and underserved-area analysis.
-- Show vaccination sites and areas on the map.
-
-### Phase 3: Site optimization
-- Build the candidate coverage matrix and the overlap-safe greedy optimizer.
-- Add the dose and capacity limits, impact metrics, and the optimize endpoint.
-- Show the results in React.
-
-### Phase 4: Operations and simulation
-- Add mobile-unit assignment, simple routing and scheduling.
-- Add what-if re-optimization for fewer doses, fewer units or unavailable sites.
-
-### Phase 5: Quality and deployment
-- Finish test coverage, Swagger docs, caching and flake8 cleanup.
-- Finish the make targets and check GitHub Actions.
-- Deploy to Vercel and prepare the final demo dataset.
-
-## Milestones
-
-| Milestone | Minimum working result | Evidence |
+| Question | Answer | Why |
 | --- | --- | --- |
-| M1: CRUD complete | Core entities can be created, read, updated and deleted through documented endpoints | Swagger + passing endpoint tests |
-| M2: Access model works | Population areas are classified by how close they are to existing vaccination sites | Geo tests + map view |
-| M3: Optimizer works | A campaign returns chosen sites and dose allocation without counting anyone twice | Algorithm tests + before/after metrics |
-| M4: End-to-end product | React can create a campaign, run optimization and show the recommendations | Demo on the local stack |
-| M5: Ready to submit | Cache, tests, lint, CI/CD and Vercel deployment all pass | GitHub Actions + hosted API + docs |
+| Which county to show the app with? | Broome (`36007`) | It has a city and a rural area with a real gap, and many candidate sites that reach it. In New York City, everyone has a pharmacy within 5 km already |
+| How small are the areas? | Census tracts | Small enough to show gaps, and the Census gives each one's center of population |
+| Default service radius? | 5 km | Each campaign can use another |
+| Whom does a campaign aim to reach? | Everyone who lives there | Planning for certain ages needs other Census data |
+| What does a plan optimize? | The most people with access | It's the only objective for now |
+| How many doses does a site get? | Up to 250 | What FEMA expects a mobile clinic to give in a day |
 
-## Scope and risks
+## Limits
 
-- **Data realism.** Measure geographic access only. Start with a clear, defensible access model and a documented sample dataset.
-- **Routing complexity.** Routing must not block the optimizer. A simple distance-based route comes first.
-- **External APIs.** Nothing in the MVP depends on a live outside service. Import the data first. Only the map's streets and the check on new accounts come from one.
-- **Team integration.** Agree on the JSON formats early and use mock responses so modules can be built in parallel.
-- **Commits.** Size Kanban issues so that 20 commits per person reflect real progress.
-
-## Final demo
-
-The demo walks through one complete workflow:
-
-1. Load a county with its population and existing vaccination sites.
-2. Create a campaign: which mobile units go, when, and with how many doses.
-3. Show current access.
-4. Run the optimizer.
-5. Show the recommended sites and dose allocation.
-6. Compare coverage before and after.
-7. Change one constraint and rerun.
-
-That one flow shows CRUD, geospatial queries, optimization, the map, caching, testing and deployment.
-
-## Open questions
-
-- Which county to use
-- Census tracts for the MVP, or the finer block groups later
-- Default service radius (around 1 mile for a city, 5 to 10 miles for a rural county)
-- What `target_population` means for a campaign (for example, adults only)
-- What the `objective` field on a campaign allows besides maximum coverage
+- Distances are straight lines. A river or a mountain in between doesn't count.
+- The population is from the 2020 Census, and each area is one point.
+- Pharmacies stand in for all existing vaccination sites.
+- New York State is the only state with areas and sites. Another one needs its Census file and its own sites.
+- Each campaign is planned by itself: two can send out the same unit on the same day.
