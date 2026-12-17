@@ -83,3 +83,11 @@
   font: 700 var(--t14) var(--title);
   text-align: center;
 }
+
+/* between the squares of a map */
+.square-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.16;
+  stroke-width: 1px;
+}

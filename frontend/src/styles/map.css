@@ -50,10 +50,3 @@
 .map .leaflet-tooltip::before {
   display: none;
 }
-
-.square-line {
-  fill: none;
-  stroke: var(--ink);
-  stroke-opacity: 0.16;
-  stroke-width: 1px;
-}

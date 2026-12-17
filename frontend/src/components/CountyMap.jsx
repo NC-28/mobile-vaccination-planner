@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import '../styles/map.css'
-import { LETTERS } from '../grid.js'
+import { NUMBER_SIZE, ROOM, insideRadius } from '../dots.js'
 import { formatRadius } from '../format.js'
+import { LETTERS } from '../grid.js'
 import { GrayStreets, Square } from '../marks.js'
-import { STREETS_URL } from '../streets.js'
+import { COPYRIGHT, STREETS_URL } from '../streets.js'
 import useMedia, { PHONE } from '../useMedia.js'
 import MapButtons from './MapButtons.jsx'
 import MapFrame from './MapFrame.jsx'
@@ -13,16 +14,12 @@ import MapFrame from './MapFrame.jsx'
 // the streets behind the dots. the map works without them too
 export { STREETS_URL }
 export const STREETS_CREDIT =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  `&copy; <a href="${COPYRIGHT}">OpenStreetMap</a> contributors`
 const DESCRIPTION = 'Arrow keys move the map, plus and minus zoom. The list after it has the same areas in words.'
 const MIN_ZOOM = 6
 const MAX_ZOOM = 19
-const NUMBER_SIZE = 24
-// in pixels: around dots without squares, and around the squares, whose names need room
+// in pixels, around dots without squares
 const PADDING = [20, 20]
-const ROOM = { near: 28, far: 8 }
-// the ring of an area that gains access has a circle in it, this much smaller
-const INSIDE = 4
 const REACH = 22 // how far from a mark a press still counts for it
 const SMALLEST_NAME = 24 // a square with less in view has no name there
 const CORNER = 12 // no tick this close to a corner
@@ -230,7 +227,7 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
       layer.current.addLayer(drawn[i])
       if (kind === 'gains') {
         layer.current.addLayer(L.circleMarker(latLng(location), {
-          radius: Math.max(1, size - INSIDE), className: 'gains-in', interactive: false }))
+          radius: insideRadius(size), className: 'gains-in', interactive: false }))
       }
     })
   }, [place, dots, grid])
