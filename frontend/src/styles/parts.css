@@ -42,6 +42,10 @@
   gap: var(--s12);
 }
 
+.parts-space + .parts-row {
+  margin-top: var(--s16);
+}
+
 .parts-space span {
   height: var(--s12);
   background: var(--ink);

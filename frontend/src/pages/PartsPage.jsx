@@ -74,8 +74,8 @@ const PARTS = {
       ))}
       {TEXTS.map((size) => (
         <p key={size} style={{ font: `400 var(--${size}) var(--text)` }}>
-          {`${size}: They have no vaccination site within 5 km. `}
-          <strong>1,234,567,890</strong>
+          {`${size}: They have no vaccination site within 5\u00a0km. All figures are as wide: `}
+          <strong>1234567890</strong>
         </p>
       ))}
     </>
@@ -130,9 +130,9 @@ const PARTS = {
           <button type="button" className="main">Results</button>
           <button type="button">Optimize</button>
           <button type="button" disabled>Approve</button>
-          <button type="button">Reopen</button>
+          <button type="button" className="quiet">Reopen</button>
           <button type="button">Edit</button>
-          <button type="button">Delete</button>
+          <button type="button" className="quiet">Delete</button>
         </span>
       </p>
     </>
