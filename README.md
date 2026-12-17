@@ -339,8 +339,9 @@ The Python tests need MongoDB running. They use a separate database,
 `seDB_test`, so your data is safe, but two runs at the same time will break each
 other.
 
-GitHub Actions runs all of these on every push and pull request to `master`, and
-Vercel deploys the API and the frontend on every push to `master`.
+GitHub Actions runs all of these on every push and pull request to `master`. Vercel
+builds the API and the frontend on every push to `master`, and puts them live once
+the tests have passed.
 
 ## Project layout
 

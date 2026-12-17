@@ -17,7 +17,7 @@ It measures geographic access to vaccination. It doesn't try to predict who medi
 | Database | MongoDB, with 2dsphere indexes for nearest and radius queries |
 | Frontend | React, built with Vite. Leaflet draws the map |
 | Tests and lint | pytest and flake8, run with make. Vitest and oxlint for the frontend |
-| CI and hosting | GitHub Actions runs every test on each push. Vercel deploys every push to `master` |
+| CI and hosting | GitHub Actions runs every test on each push. Vercel puts every push to `master` live, once the tests have passed |
 
 ## How it fits together
 

@@ -1,4 +1,5 @@
-# Lints and tests the app. Vercel deploys it.
+# Lints and tests the app. Vercel only puts a push live once the job `build` has
+# passed, so its name has to stay the same as in Vercel's Deployment Checks.
 
 name: Tests
 
