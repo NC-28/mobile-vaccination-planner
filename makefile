@@ -47,6 +47,12 @@ load_data: FORCE
 	python3 -m vaccination_sites.load
 	python3 -m candidate_sites.load
 
+# Save one account's mobile units and campaigns in data/bkup/demo.json, or give
+# the saved ones to an account: make load_demo OWNER=<username>
+# For the cloud database, add CLOUD_MONGO=1, as above.
+save_demo load_demo: FORCE
+	python3 -m deployments.demo $(@:_demo=) -- $(OWNER)
+
 dev_env: FORCE
 	pip install -r $(REQ_DIR)/requirements-dev.txt
 	@echo "You should set PYTHONPATH to: "
