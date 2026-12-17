@@ -45,7 +45,7 @@ test('shows the example today and with its plan', async () => {
   expect([...container.querySelectorAll('.key li')].map((item) => item.textContent)).toEqual([
     'Area without access', 'Area with access', 'Area that gains access', "1This plan's sites, in the order they were chosen"])
   await user.click(screen.getByRole('button', { name: WITH_PLAN, pressed: false }))
-  expect(said(container)).toBe('32,422 more people get one, with three mobile units out for two days. 12,585 still have none.')
+  expect(said(container)).toBe('With three mobile units out for two days, 32,422 more people in Broome County have a vaccination site within 5 km. 12,585 still have none.')
   expect(map()).toBe("Broome County with three mobile units: 7 more areas get access, 5 still don't.")
   expect(container.querySelectorAll('.dots .dot.gains')).toHaveLength(7)
   expect([...container.querySelectorAll('.dots .stop')].map((stop) => stop.textContent)).toEqual(['1', '2', '3', '4', '5', '6'])

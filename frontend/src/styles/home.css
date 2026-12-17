@@ -114,7 +114,7 @@ figcaption {
 
 /* as high as the longer sentence, so that nothing moves */
 .plan-switch p {
-  min-height: 3lh;
+  min-height: 4lh;
   margin: var(--s12) 0 0;
 }
 

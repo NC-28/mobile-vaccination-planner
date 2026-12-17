@@ -80,8 +80,9 @@ function HomePage() {
         <PlanSwitch planned={planned} onChange={setPlanned} label={WITH_PLAN}>
           {planned ? (
             <>
+              {`${WITH_PLAN} out for ${DAYS}, `}
               <strong>{formatCount(people.gains)}</strong>
-              {` more people get one, with ${UNITS} out for ${DAYS}. ${formatCount(people.none)} still have none.`}
+              {` more people in ${countyName(COUNTY)} have a vaccination site within ${formatRadius(campaign.radius_km)}. ${formatCount(people.none)} still have none.`}
             </>
           ) : (
             <>
