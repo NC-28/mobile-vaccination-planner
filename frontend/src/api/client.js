@@ -1,4 +1,5 @@
 import { getAccount, setAccount } from '../account.js'
+import { formatName } from '../format.js'
 
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
@@ -123,11 +124,13 @@ export async function getCandidateSites(county) {
 
 // every site of either kind in a county, to pick where a mobile unit starts: its
 // point by its name and address, since some share a name. the few that share the
-// address too are next to each other, so any of them will do
+// address too are next to each other, so any of them will do. names in capitals are
+// written normally, but not what someone typed
 export async function getPlaces(county) {
   const sites = (await Promise.all([getCandidateSites(county), getSites(county)])).flat()
-  return new Map(sites.map(({ name, address, location }) => (
-    [[name, address].filter(Boolean).join(', '), location])).sort(([a], [b]) => a.localeCompare(b)))
+  return new Map(sites.map(({ name, address, location, owner }) => (
+    [[name, address].filter(Boolean).map((text) => (owner ? text : formatName(text))).join(', '), location]))
+    .sort(([a], [b]) => a.localeCompare(b)))
 }
 
 // a county's areas, and if each has a vaccination site within the radius. query

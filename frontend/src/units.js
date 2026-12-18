@@ -7,10 +7,10 @@ export const DELETED = 'A mobile unit that was deleted'
 export const UNITS_ERROR = 'Could not load the mobile units'
 
 // what to show about a unit in the list to tick, like
-// Van 1 · Mon, Tue 09:00–17:00 · 500 doses
+// Van 1, Mon to Fri, 9:00 AM–5:00 PM, 500 doses
 export function unitLabel({ name, operating_window: hours, dose_capacity: doses, active }) {
   const parts = [name, formatHours(hours), `${formatCount(doses)} doses`]
-  return (active ? parts : [...parts, CANNOT_GO]).join(' · ')
+  return (active ? parts : [...parts, CANNOT_GO]).join(', ')
 }
 
 // the campaign form's fields, with the units to choose from: those that can be

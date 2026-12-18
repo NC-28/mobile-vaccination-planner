@@ -139,7 +139,7 @@ test('lists the candidate sites, with their type and hours', async () => {
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
     SITES.candidate.map(({ name, address, site_type: type, capacity, availability, owner }) => [
-      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed 09:00–17:00' : ANY_TIME,
+      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed, 9:00 AM–5:00 PM' : ANY_TIME,
       owner ? YOU : '']))
 })
 

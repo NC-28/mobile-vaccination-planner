@@ -1,5 +1,5 @@
 import { formatDate } from './dates.js'
-import { DATE, NUMERIC } from './form.js'
+import { DATE, NUMERIC, WEEK } from './form.js'
 
 export const ANY_TIME = 'Any time'
 
@@ -30,10 +30,25 @@ export function formatSetting(field, value) {
   return field.choices?.[value] ?? value
 }
 
-// opening hours, like Mon, Tue 09:00–17:00
+// three or more days in a row become Mon to Fri
+export function formatDays(days) {
+  const sorted = WEEK.filter((day) => days.includes(day))
+  const first = WEEK.indexOf(sorted[0])
+  const inARow = sorted.every((day, i) => day === WEEK[first + i])
+  return sorted.length > 2 && inARow ? `${sorted[0]} to ${sorted.at(-1)}` : sorted.join(', ')
+}
+
+// 17:00 as 5:00 PM, like the box it's typed in. by hand, since Intl puts another kind of space before
+// AM in some versions
+export function formatTime(text) {
+  const [hour, minute] = text.split(':')
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+// opening hours, like Mon to Fri, 9:00 AM–5:00 PM
 // a place without any is always open
 export function formatHours(hours) {
-  return hours ? `${hours.days.join(', ')} ${hours.start}–${hours.end}` : ANY_TIME
+  return hours ? `${formatDays(hours.days)}, ${formatTime(hours.start)}–${formatTime(hours.end)}` : ANY_TIME
 }
 
 // a distance, like 29.8 km

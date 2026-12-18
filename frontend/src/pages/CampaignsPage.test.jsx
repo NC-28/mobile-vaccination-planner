@@ -410,7 +410,7 @@ const broken = (unit) => ({ ...unit, active: false })
 test('only offers units that can be sent out, and none is ticked to start with', async () => {
   await open({ [READ_UNITS]: { [UNITS_KEY]: [broken(FIRST), SECOND] } })
   expect(offered()).toEqual([[unitLabel(SECOND), false]])
-  expect(unitLabel(SECOND)).toBe('Van 2 · Mon, Tue, Wed, Thu, Fri 09:00–17:00 · 500 doses')
+  expect(unitLabel(SECOND)).toBe('Van 2, Mon to Fri, 9:00 AM–5:00 PM, 500 doses')
 })
 
 test('a unit that cannot go anymore stays in its campaign, and can be unticked', async () => {

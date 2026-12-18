@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { SITES_KEY } from './api/client.js'
-import { areaName, formatName, nearTown, townOf, townsOf } from './format.js'
+import { ANY_TIME, areaName, formatDays, formatHours, formatName, formatTime, nearTown, townOf, townsOf } from './format.js'
 import candidatesAnswer from './testdata/candidateSites.json'
 
 // names as they are in the source files
@@ -42,4 +42,27 @@ test('a point is near the town of the nearest place that has one', () => {
   const here = { ...school, address: '' }
   expect(nearTown(school.location, townsOf([here, ...candidatesAnswer[SITES_KEY]]))).toBe('Harpursville')
   expect(nearTown(school.location, townsOf([here]))).toBeUndefined()
+})
+
+test.each([
+  [['Wed'], 'Wed'],
+  [['Mon', 'Tue'], 'Mon, Tue'],
+  [['Fri', 'Mon', 'Wed', 'Thu', 'Tue'], 'Mon to Fri'],
+  [['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'Mon to Sun'],
+  [['Mon', 'Wed', 'Thu', 'Fri'], 'Mon, Wed, Thu, Fri'],
+  [['Sat', 'Sun', 'Mon'], 'Mon, Sat, Sun'],
+])('the days %j are written as %s', (days, shown) => {
+  expect(formatDays(days)).toBe(shown)
+})
+
+test.each([
+  ['00:00', '12:00 AM'], ['00:30', '12:30 AM'], ['09:00', '9:00 AM'], ['11:59', '11:59 AM'], ['12:00', '12:00 PM'],
+  ['13:05', '1:05 PM'], ['17:00', '5:00 PM'], ['23:45', '11:45 PM'],
+])('the time %s is written as %s', (time, shown) => {
+  expect(formatTime(time)).toBe(shown)
+})
+
+test('hours are the days and both times, and without any a place is open at any time', () => {
+  expect(formatHours({ days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '09:00', end: '17:00' })).toBe('Mon to Fri, 9:00 AM–5:00 PM')
+  expect(formatHours(null)).toBe(ANY_TIME)
 })

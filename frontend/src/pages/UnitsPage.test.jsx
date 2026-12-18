@@ -5,6 +5,7 @@ import { setAccount } from '../account.js'
 import { API_URL, CANDIDATES_PATH, COUNTIES_KEY, COUNTY_ARG, SITES_KEY, SITES_PATH, UNITS_KEY } from '../api/client.js'
 import { FROM, LATITUDE, LONGITUDE, PLACE_LABEL, TO, WAY } from '../components/FieldsForm.jsx'
 import { CENTER, CUSTOM, PLACE } from '../form.js'
+import { formatName } from '../format.js'
 import { EDIT_BUTTON, SAVE_BUTTON } from '../components/Records.jsx'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import countiesAnswer from '../testdata/counties.json'
@@ -86,7 +87,7 @@ test('lists the mobile units', async () => {
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
     UNITS.map(({ name, dose_capacity: doses, active, base_location: { coordinates: [lon, lat] } }) => [
-      name, String(doses), active ? READY : NOT_READY, 'Mon, Tue, Wed, Thu, Fri 09:00–17:00', `${lat}, ${lon}`]))
+      name, String(doses), active ? READY : NOT_READY, 'Mon to Fri, 9:00 AM–5:00 PM', `${lat}, ${lon}`]))
 })
 
 test('adds a unit with exactly the fields the backend takes', async () => {
@@ -125,7 +126,7 @@ test('or from any site of the county, by its name and address', async () => {
   const offered = () => [...document.getElementById(box(PLACE_LABEL).getAttribute('list')).children].map(({ value }) => value)
   await waitFor(() => expect(offered()).toHaveLength(PLACES.length))
   expect(offered()).toEqual(offered().toSorted((a, b) => a.localeCompare(b)))
-  typeIn(PLACE_LABEL, `${name}, ${address}`)
+  typeIn(PLACE_LABEL, `${formatName(name)}, ${formatName(address)}`)
   await add(user)
   expect(sent()[0][1].base_location).toEqual(location)
 })
@@ -135,7 +136,7 @@ test('a place of another county has to be picked again', async () => {
   await fillIn(user)
   await user.selectOptions(box(WAY), PLACE)
   const [{ name, address }] = PLACES
-  typeIn(PLACE_LABEL, `${name}, ${address}`)
+  typeIn(PLACE_LABEL, `${formatName(name)}, ${formatName(address)}`)
   page.rerender(shown(OTHER_COUNTY))
   await add(user)
   expect(sent()).toEqual([])

@@ -6,11 +6,9 @@ const FORMAT = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 })
 
-// like Mon 11 Jan 2027. made from its parts, to have them in this order
+// like Mon, Jan 11, 2027, as the date box shows it
 export function formatDate(text) {
-  const parts = Object.fromEntries(
-    FORMAT.formatToParts(new Date(text)).map(({ type, value }) => [type, value]))
-  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`
+  return FORMAT.format(new Date(text))
 }
 
 const DAY = 24 * 60 * 60 * 1000 // in ms
