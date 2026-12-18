@@ -78,3 +78,19 @@ test('the place that is set is a square on the map, and axe finds nothing wrong'
   expect(container.querySelectorAll('path.dot.point')).toHaveLength(1)
   expect(await noProblems(container)).toEqual([])
 })
+
+test('one place alone is shown as close as a set one, not closer', async () => {
+  giveSize()
+  const maps = vi.spyOn(L, 'map')
+  render(<PointPicker value={null} around={[LIBRARY.location]} onChange={() => {}} />)
+  await screen.findByRole('application')
+  expect(maps.mock.results[0].value.getZoom()).toBe(14)
+})
+
+test('a press on the map changes nothing while its form is off', async () => {
+  giveSize()
+  const onChange = vi.fn()
+  render(<fieldset disabled><PointPicker value={null} around={[LIBRARY.location, OTHER.location]} onChange={onChange} /></fieldset>)
+  fireEvent.click(await screen.findByRole('application', { name: PICKER_NAME }), { clientX: 300, clientY: 160 })
+  expect(onChange).not.toHaveBeenCalled()
+})

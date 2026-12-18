@@ -64,6 +64,10 @@ p.parts-narrow {
   width: 180px;
 }
 
+.parts-form {
+  max-width: 720px;
+}
+
 /* in its place on the page, it lies over the map */
 .parts-details .details > div {
   position: static;

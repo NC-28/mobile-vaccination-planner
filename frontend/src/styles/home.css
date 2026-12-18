@@ -257,6 +257,11 @@ figcaption {
     grid-area: 1 / 2 / 3 / 3;
   }
 
+  /* the column is narrower than below 1200px, so the longer sentence takes a line more */
+  .plan-switch p {
+    min-height: 3lh;
+  }
+
   .counties,
   .limits {
     grid-column: 1 / -1;

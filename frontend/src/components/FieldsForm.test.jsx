@@ -410,6 +410,15 @@ test('says next to each box what is wrong, in words, and puts the focus on the f
   expect(document.activeElement).toBe(box('name'))
 })
 
+test('the browser shows nothing of its own about a wrong box', async () => {
+  const { user } = renderForm()
+  const shown = []
+  // the form hears it first, so the box sees whether the form stopped the browser's own bubble
+  box('name').addEventListener('invalid', (event) => shown.push(!event.defaultPrevented))
+  await submit(user)
+  expect(shown).toEqual([false])
+})
+
 test.each([
   ['0', 'At least 1.'],
   ['-1', 'At least 1.'],
@@ -530,4 +539,26 @@ test('a check of its own can say what is wrong with several fields at once', asy
   await fill(user, { available_doses: 3, last_day: '2027-01-12' })
   await submit(user)
   expect(onSubmit).toHaveBeenCalledTimes(1)
+})
+
+test('the wheel never changes a number: the box lets go of the focus first', () => {
+  renderForm({ fields: [...FIELDS, ...SITE_FIELDS] })
+  for (const number of [box('available_doses'), box('radius_km'), screen.getByLabelText(LATITUDE), screen.getByLabelText(LONGITUDE)]) {
+    number.focus()
+    fireEvent.wheel(number, { deltaY: 100 })
+    expect(document.activeElement).not.toBe(number)
+  }
+})
+
+test('the focus stays where the person put it while the form was sending', async () => {
+  const { onSubmit, user } = renderForm()
+  let answer
+  onSubmit.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  const elsewhere = document.body.appendChild(document.createElement('button'))
+  await fill(user, TYPED)
+  await submit(user)
+  elsewhere.focus()
+  await act(async () => answer())
+  expect(document.activeElement).toBe(elsewhere)
+  elsewhere.remove()
 })

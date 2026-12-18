@@ -97,7 +97,8 @@ function look(map, { grid, radius, phone }, free) {
 // and stays where it is when only the dots change. label is the place's name, radius how far a site
 // reaches, in km, and picked the key of the dot that's picked. onPick gets the key of another, or null.
 // with onPoint, a press gives its point instead, [lon, lat], and so does a button for the middle. start
-// is where to look at a new place instead of the dots: { center, zoom } or { bounds }, latitude first
+// is where to look at a new place instead of the dots: { center, zoom } or { bounds } with zoom as the
+// closest, latitude first
 function CountyMap({
   place, dots, grid = null, label = '', radius = 0, picked = null, onPick, onPoint, start,
   name = `Map of ${label}`, description = DESCRIPTION,
@@ -188,6 +189,10 @@ function CountyMap({
     // a press counts for the nearest mark, so that nobody has to hit a small one
     shown.on('click', ({ originalEvent }) => {
       if (now.current.onPoint) {
+        // not while its form is off
+        if (shown.getContainer().closest('fieldset:disabled')) {
+          return
+        }
         const { lat, lng } = shown.mouseEventToLatLng(originalEvent)
         now.current.onPoint([lng, lat])
         return
@@ -231,7 +236,7 @@ function CountyMap({
       if (start?.center) {
         map.current.setView(start.center, start.zoom, { animate: false })
       } else if (start) {
-        map.current.fitBounds(start.bounds, { padding: PADDING })
+        map.current.fitBounds(start.bounds, { padding: PADDING, maxZoom: start.zoom })
       } else if (grid) {
         showAll()
       } else {

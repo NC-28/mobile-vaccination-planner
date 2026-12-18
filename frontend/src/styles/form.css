@@ -89,6 +89,12 @@ div.field > label,
   cursor: pointer;
 }
 
+/* off while something is sent, like a button */
+.tick:has(:disabled) {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
 /* the mobile units that go, with a line between them */
 .tick-list .tick {
   padding: var(--s8) 0;
@@ -197,8 +203,10 @@ div.field > label,
   }
 }
 
-/* a map to press on for a place, without squares, and a cross in its middle */
+/* a map to press on for a place, without squares, and a cross in its middle. nothing lies over it */
 .point-picker .frame {
+  --free-right: 0px;
+
   height: 320px;
 }
 
@@ -247,6 +255,11 @@ div.field > label,
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s12);
+}
+
+/* why it was refused, below the button and as wide as the form */
+.fields-form + .message {
+  max-width: 720px;
 }
 
 /* only after 400ms, so that a quick answer shows nothing */

@@ -23,7 +23,8 @@ const six = (n) => Number(n.toFixed(6))
 // has the points to show while there's none, and onChange gets the new [lon, lat]
 function PointPicker({ value, around = NOWHERE, onChange }) {
   const start = value ? { center: [value[1], value[0]], zoom: CLOSE }
-    : { bounds: around.length > 0 ? around.map(({ coordinates: [lon, lat] }) => [lat, lon]) : STATE }
+    // one place alone isn't shown closer than a set one
+    : { bounds: around.length > 0 ? around.map(({ coordinates: [lon, lat] }) => [lat, lon]) : STATE, zoom: CLOSE }
   const dots = value
     ? [{ key: 'point', kind: 'point', location: { type: 'Point', coordinates: value }, radius: SIZE, label: POINT_LABEL }]
     : NOWHERE

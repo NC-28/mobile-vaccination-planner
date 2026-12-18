@@ -33,12 +33,16 @@ const BOX_TYPES = { [DATE]: 'date', [PASSWORD]: 'password' }
 
 const lower = (text) => text[0].toLowerCase() + text.slice(1)
 
-// what's wrong with a box, in words. name is what it asks for. the own messages of a box come first
+// or the wheel would change the number of a box that has the focus
+const letGo = (event) => event.currentTarget.blur()
+
+// what's wrong with a box, in words. name is what it asks for. the own messages of a box come first, and
+// a date or a time that's only half typed is still missing
 function problem(box, name) {
   const { validity } = box
   if (validity.customError) return box.validationMessage
-  if (validity.badInput) return 'Enter a number.'
-  if (validity.valueMissing) return `Fill in ${lower(name)}.`
+  if (validity.badInput && box.type === 'number') return 'Enter a number.'
+  if (validity.valueMissing || validity.badInput) return `Fill in ${lower(name)}.`
   if (validity.rangeUnderflow) return `At least ${box.min}.`
   if (validity.rangeOverflow) return `At most ${box.max}.`
   if (validity.stepMismatch) return 'A whole number, please.'
@@ -77,8 +81,7 @@ function FieldInput({ field, value, onChange, box, own }) {
         min={field.low_value}
         step={whole ? 1 : 'any'}
         inputMode={whole ? 'numeric' : 'decimal'}
-        // or the wheel would change the number of a box that has the focus
-        onWheel={(e) => e.currentTarget.blur()}
+        onWheel={letGo}
       />
     )
   }
@@ -158,6 +161,7 @@ function PointInputs({ field, value, onChange, box }) {
               aria-invalid={box['aria-invalid']}
               value={value[name]}
               onChange={(e) => onChange({ ...value, [name]: e.target.value })}
+              onWheel={letGo}
             />
           </label>
         ))}
@@ -293,21 +297,26 @@ function FieldsForm({
   const back = useRef(null)
 
   useEffect(() => {
-    if (!sending && back.current) {
+    // unless the person has put it somewhere else meanwhile
+    const lost = [document.body, null].includes(document.activeElement) || form.current.contains(document.activeElement)
+    if (!sending && back.current && lost) {
       form.current.querySelector(back.current)?.focus()
+    }
+    if (!sending) {
       back.current = null
     }
   }, [sending])
 
   // the browser checks each box before it sends, and says here what's wrong. it shows nothing itself
   function handleInvalid(event) {
-    event.preventDefault()
     const box = event.target
     const name = box.closest('[data-field]')?.dataset.field
     const field = fields.find(({ fld_nm: fieldName }) => fieldName === name)
+    // a box that isn't one of the fields says it the browser's way
     if (!field) {
       return
     }
+    event.preventDefault()
     if (tried.current) {
       tried.current = false
       box.focus()

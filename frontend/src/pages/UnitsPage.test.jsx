@@ -131,6 +131,16 @@ test('or from any site of the county, by its name and address', async () => {
   expect(sent()[0][1].base_location).toEqual(location)
 })
 
+test('the places are offered with their names in normal letters', async () => {
+  const user = await open(ADDED, [])
+  await user.selectOptions(box(WAY), PLACE)
+  const offered = () => [...document.getElementById(box(PLACE_LABEL).getAttribute('list')).children].map(({ value }) => value)
+  await waitFor(() => expect(offered()).toHaveLength(PLACES.length))
+  // BROOME COUNTY PUBLIC LIBRARY, 185 COURT STREET, BINGHAMTON, NY 13901 in candidateSites.json
+  expect(offered()).toContain('Broome County Public Library, 185 Court Street, Binghamton, NY 13901')
+  expect(offered().filter((name) => name === name.toUpperCase())).toEqual([])
+})
+
 test('a place of another county has to be picked again', async () => {
   const user = await open(ADDED, [])
   await fillIn(user)

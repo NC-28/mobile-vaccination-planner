@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { FORM_KEY, SITES_KEY, UNITS_KEY } from '../api/client.js'
-import Field from '../components/Field.jsx'
 import FieldsForm from '../components/FieldsForm.jsx'
 import MapFrame from '../components/MapFrame.jsx'
 import Message from '../components/Message.jsx'
 import PointPicker, { NO_PICKER_MSG } from '../components/PointPicker.jsx'
-import { DATE, HOURS, NUMERIC, POINT, START, YES_NO } from '../form.js'
+import { HOURS, NUMERIC, POINT, START, YES_NO } from '../form.js'
 import { formatName } from '../format.js'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import formAnswer from '../testdata/form.json'
@@ -21,7 +20,10 @@ const AROUND = SITES.map(({ location }) => location)
 const [VAN, OTHER_VAN, THIRD_VAN] = unitsAnswer[UNITS_KEY]
 const UNITS = [VAN, { ...OTHER_VAN, name: LONG('Mobile unit 2') }, { ...THIRD_VAN, active: false }]
 const CAMPAIGN = withUnits(formAnswer[FORM_KEY], UNITS, [THIRD_VAN.id, 'deleted'])
-const [, COUNTY, DOSES, TICKS, FIRST_DAY] = CAMPAIGN
+const [, COUNTY, DOSES, TICKS, FIRST_DAY, LAST_DAY] = CAMPAIGN
+// as the campaign form will say it
+const beforeFirst = ({ first_day: first, last_day: last }) => (
+  first && last && last < first ? { last_day: 'The last day is before the first day.' } : {})
 
 const NAME = { fld_nm: 'name', question: 'Name' }
 const WITH_HINT = { ...DOSES, hint: 'All you have. A loaded site gets up to 250.' }
@@ -58,10 +60,9 @@ export const FORM_PARTS = {
   'K40 Field': (
     <>
       {form([WITH_HINT])}
-      <Tried>{form([WITH_HINT], { doses: 0 })}</Tried>
-      <Field name="off" label="Name" hint="While something is sent, nothing can be typed.">
-        {(box) => <input {...box} disabled value="Broome flu clinics" readOnly />}
-      </Field>
+      <Tried>{form([WITH_HINT], { available_doses: 0 })}</Tried>
+      {/* while something else is sent */}
+      <FieldsForm fields={[WITH_HINT]} values={{ available_doses: 1500 }} submitLabel="Save" disabled onSubmit={nothing} />
     </>
   ),
   'K41 Text box': (
@@ -83,7 +84,16 @@ export const FORM_PARTS = {
     <>
       {form([FIRST_DAY])}
       {form([FIRST_DAY], { first_day: '2027-01-11' })}
-      <Tried>{form([{ fld_nm: 'last_day', question: 'Last day', input_type: DATE }])}</Tried>
+      <Tried>{form([LAST_DAY])}</Tried>
+      <Tried>
+        <FieldsForm
+          fields={[FIRST_DAY, LAST_DAY]}
+          values={{ first_day: '2027-01-12', last_day: '2027-01-11' }}
+          check={beforeFirst}
+          submitLabel="Save"
+          onSubmit={nothing}
+        />
+      </Tried>
     </>
   ),
   'K44 Days and hours': (
@@ -103,7 +113,7 @@ export const FORM_PARTS = {
     <>
       {form([OPEN])}
       {form([OPEN], { active: false })}
-      <Field name="off" label="Open" tick>{(box) => <input {...box} type="checkbox" disabled checked readOnly />}</Field>
+      <FieldsForm fields={[OPEN]} submitLabel="Save" disabled onSubmit={nothing} />
     </>
   ),
   'K47 Tick list': (
@@ -113,13 +123,14 @@ export const FORM_PARTS = {
     </>
   ),
   'K48 Place on the map': (
-    <>
+    // as wide as a form
+    <div className="parts-form">
       <div className="point-picker"><MapFrame across={[]} down={[]} /></div>
       <Picker start={null} />
       <Picker start={SITES[0].location.coordinates} />
       <div className="point-picker"><Message error>{NO_PICKER_MSG}</Message></div>
       {form([PLACE], { location: SITES[1].location })}
-    </>
+    </div>
   ),
   'K49 Start of a mobile unit': (
     <>
