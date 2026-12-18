@@ -11,13 +11,27 @@ then loads the live database.
 1. Merge the pull request that adds this folder. The run makes its worktree from `master`, so the package has to be
    there.
 2. Read [handoff.md](handoff.md), "Before the run".
-3. In a new session, paste the goal text from [goal.md](goal.md).
+3. In a new session, open [goal.md](goal.md), copy all of it, and paste it. The whole file is the goal, and it starts
+   with `/goal`.
+
+## How a goal works
+
+- `/goal` sets a condition, and the session keeps working until a separate checker finds it met. The checker looks
+  after every turn, and it only sees the conversation: it can't read files or run commands. That's why the run prints
+  each check with its real output, and ends with a final report.
+- The condition is the text after `/goal`, word for word, at most 4,000 characters. A path isn't opened: with
+  `/goal plans/usa_data/build_package/goal.md`, the path itself would be the goal, and the checker would have nothing
+  to judge. That's why goal.md holds the goal text and nothing else, and you paste all of it. The text names the
+  files that the run reads first.
+- Pasted again, goal.md goes on where the run stopped: the run starts with the first round that isn't ticked.
+- The text approves commits and pushes on the run's branch, one pull request, and the downloads of the data plan.
+  It doesn't approve loading the live database: that's for the owner, after the merge ([handoff.md](handoff.md)).
 
 ## What's in it
 
 | File | What's in it | Who reads it |
 | --- | --- | --- |
-| [goal.md](goal.md) | The goal text to paste, and how a goal works | The owner, once |
+| [goal.md](goal.md) | The goal: the whole file is the text to paste, starting with `/goal` | The owner, once |
 | [handoff.md](handoff.md) | What the owner does before, during and after the run | The owner |
 | [workflow.md](workflow.md) | How the run works: start, the loop of every phase, the checks, the tools, the reports, the rules, the end | The run, at its start and after every summary |
 | [phases/](phases) | One file for each phase: its tasks, checks and rounds | The run, one phase at a time |

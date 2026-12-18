@@ -6,8 +6,9 @@ What the owner does before the run, while it works, and after it.
 
 1. **Merge the pull request that adds this package.** The run makes its worktree from `master`.
 2. **Plug in the laptop and turn off sleep.** The run takes many hours.
-3. **Start a new session in VS Code, as always.** Opus 5.5, your usual effort, and the mode "auto". Paste the goal
-   text from [goal.md](goal.md), all of it, with `/goal` at the start. The session stays open.
+3. **Start a new session in VS Code, as always.** Opus 5.5, your usual effort, and the mode "auto". Open
+   [goal.md](goal.md), copy all of it, and paste it: the whole file is the goal, and it starts with `/goal`. The
+   session stays open.
 
 Nothing else is needed. The run starts its own MongoDB on port 27128 and leaves yours on 27017 alone, so other
 sessions can go on working meanwhile, also with tests.
@@ -20,9 +21,9 @@ stopped before its final report, its last line says why:
 | It says | What to do |
 | --- | --- |
 | "Goal paused", or it waits after a usage limit | Send "go on". This can also come after some rounds, without a fault |
-| "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then paste the same goal text again |
-| It stopped by itself and printed what's left | Read what it tried. If you can fix the cause, paste the goal text again |
-| It used up its 90 turns | Change the 90 at the end of the goal text to a higher number, and paste it again |
+| "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then paste goal.md again |
+| It stopped by itself and printed what's left | Read what it tried. If you can fix the cause, paste goal.md again |
+| It used up its 90 turns | Paste goal.md again, with the 90 at its end changed to a higher number |
 
 Pasted again, it goes on with the first round that isn't ticked, so nothing is done twice. Leave the worktree as it
 is: the run goes on with what's there.
