@@ -59,8 +59,8 @@ function PrivacyPage() {
 
       <h2>Deleting</h2>
       <p>
-        You can delete your campaigns, mobile units and sites at any time. A campaign takes its results and scenarios with it. Results
-        keep the name and address of a site that you delete later. An account can&apos;t be deleted yet.
+        You can delete your campaigns, mobile units and sites at any time. A campaign takes its results and scenarios with it. If you
+        delete a site later, the results that have it still show its name and address. An account can&apos;t be deleted yet.
       </p>
 
       <h2>Terms</h2>

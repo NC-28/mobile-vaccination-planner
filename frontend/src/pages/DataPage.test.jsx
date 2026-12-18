@@ -26,16 +26,16 @@ const ROWS = {
   'Public schools, libraries and colleges': {
     readme: ['4,391 public schools', '762 libraries', '332 colleges'],
     page: ['4,391 schools', '762 libraries', '332 colleges'],
-    asOf: `Downloaded ${day(PLACES.match(/downloaded on (\d{4}-\d\d-\d\d), renamed/)[1])}. The service gives no date`,
+    asOf: `${day(PLACES.match(/downloaded on (\d{4}-\d\d-\d\d), renamed/)[1])}, when it was downloaded. The service gives no date`,
   },
   'City, town and village halls': {
     readme: ['1,220 town halls'],
     page: ['1,220'],
-    asOf: (([, first, last, got]) => `Downloaded ${day(got)}. Its records are from ${year(first)} to ${year(last)}`)(
+    asOf: (([, first, last, got]) => `${day(got)}, when it was downloaded. Its records are from ${year(first)} to ${year(last)}`)(
       PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. The query response is saved as downloaded on (\d{4}-\d\d-\d\d)/)),
   },
   'Community centers': { readme: ['535 community centers'], page: ['535'], asOf: day(PLACES.match(/data as of (\d{4}-\d\d-\d\d)/)[1]) },
-  'Streets behind the maps': { readme: [], page: ['Only to look at. No number depends on them'], asOf: 'Today' },
+  'Streets behind the maps': { readme: [], page: ["None. They're only to look at, and no number depends on them"], asOf: 'Today' },
 }
 
 test('every source with its date, its numbers and its link, as the docs have them', async () => {

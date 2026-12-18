@@ -6,7 +6,7 @@ import {
   COUNTY, areas, campaign, capital, counts, days, inWords, people, results, scenario, units,
 } from '../example/example.js'
 import { formatCount, formatPercent, formatRadius } from '../format.js'
-import { DOSES_PER_SITE, GREEDY_SHARE, MAX_CAMPAIGNS, MAX_OWN_SITES, MAX_UNITS } from '../limits.js'
+import { DOSES_PER_SITE, FEMA_PLAYBOOK, GREEDY_SHARE, MAX_CAMPAIGNS, MAX_OWN_SITES, MAX_UNITS } from '../limits.js'
 import { EXAMPLE, HOW, SIGNUP } from '../pages.js'
 
 export const THE_EXAMPLE = 'See the example plan'
@@ -61,12 +61,14 @@ function HowPage() {
         {`It stops when there are as many places as your mobile units can visit, or when no place would reach anyone new. Each mobile unit visits one place a day, so ${inWords(units.length)} of them can visit ${inWords(units.length * days)} places in ${inWords(days)} days.`}
       </p>
       <p>
-        {`This is easy to check, but not always the best choice there is. It reaches at least ${GREEDY_SHARE}% of the people that the best choice of as many places would.`}
+        {`This is easy to follow and to check by hand, but not always the best choice there is. It always reaches at least ${GREEDY_SHARE}% of the people that the best choice of as many places would: that's the known limit of this method.`}
       </p>
 
       <h2>How the doses are split</h2>
       <p>
-        {`Each place gets doses for the people it newly reaches, up to ${DOSES_PER_SITE}, until there are none left. ${DOSES_PER_SITE} a day is what FEMA expects a mobile clinic to give. For a place that you add yourself, you say how many it can give. A place that would get no doses isn't in the plan.`}
+        {`Each place gets doses for the people it newly reaches, up to ${DOSES_PER_SITE}, until there are none left. ${DOSES_PER_SITE} a day is what `}
+        <a href={FEMA_PLAYBOOK}>FEMA&apos;s playbook for vaccination centers</a>
+        {' expects a mobile clinic to give. For a place that you add yourself, you say how many it can give. A place that would get no doses isn\'t in the plan.'}
       </p>
 
       <h2>Who goes where, and when</h2>
@@ -78,7 +80,7 @@ function HowPage() {
 
       <h2>{`What comes out in ${county}`}</h2>
       <p>
-        {`${capital(inWords(units.length))} mobile units with ${formatCount(units[0].dose_capacity)} doses each, on ${WHEN}: ${inWords(PLACES)} places, and ${formatCount(people.gains)} more people with a vaccination site within ${RADIUS}. The share of people with access goes from ${formatPercent(results.metrics.baseline_coverage_pct)} to ${formatPercent(results.metrics.post_coverage_pct)}. With ${formatCount(scenario.settings.available_doses)} doses in all, it's ${inWords(scenario.selected_sites.length)} places and ${formatPercent(scenario.metrics.post_coverage_pct)}.`}
+        {`${capital(inWords(units.length))} mobile units with ${formatCount(units[0].dose_capacity)} doses each, on ${WHEN}: ${inWords(PLACES)} places, and ${formatCount(people.gains)} more people with a vaccination site within ${RADIUS}. The share of people with access goes from ${formatPercent(results.metrics.baseline_coverage_pct)} to ${formatPercent(results.metrics.post_coverage_pct)}. With ${formatCount(scenario.settings.available_doses)} doses in all, it's ${inWords(scenario.selected_sites.length)} places, and ${formatPercent(scenario.metrics.post_coverage_pct)} of people have access.`}
       </p>
       <p className="actions"><Link to={EXAMPLE.path}>{THE_EXAMPLE}</Link></p>
 

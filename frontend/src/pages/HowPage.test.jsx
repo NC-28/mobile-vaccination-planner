@@ -33,11 +33,12 @@ test('explains the method with the numbers of the example plan', async () => {
   expect(scenario.selected_sites).toHaveLength(2)
   expect(text).toContain(`Three mobile units with 500 doses each, on January 11 and 12, 2027: six places, and ${count(peopleIn.gains)} more people with a vaccination site within ${campaign.radius_km} km.`)
   expect(peopleIn.gains).toBe(results.metrics.additional_population)
-  expect(text).toContain(`The share of people with access goes from ${results.metrics.baseline_coverage_pct}% to ${results.metrics.post_coverage_pct}%. With ${count(scenario.settings.available_doses)} doses in all, it's two places and ${scenario.metrics.post_coverage_pct}%.`)
+  expect(text).toContain(`The share of people with access goes from ${results.metrics.baseline_coverage_pct}% to ${results.metrics.post_coverage_pct}%. With ${count(scenario.settings.available_doses)} doses in all, it's two places, and ${scenario.metrics.post_coverage_pct}% of people have access.`)
   expect(screen.getByRole('link', { name: 'See the example plan' }).getAttribute('href')).toBe('/example')
   expect(text).toContain('up to 20 campaigns, 20 mobile units and 100 sites of each kind')
-  expect(text).toContain('It reaches at least 63% of the people')
+  expect(text).toContain('It always reaches at least 63% of the people that the best choice of as many places would')
   expect(text).toContain('Each place gets doses for the people it newly reaches, up to 250, until there are none left.')
+  expect(screen.getByRole('link', { name: "FEMA's playbook for vaccination centers" }).getAttribute('href')).toMatch(/^https:\/\/www\.fema\.gov\//)
   expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
     'Area:', 'Access:', 'Vaccination site:', 'Candidate site:', 'Mobile unit:', 'Campaign:', 'Scenario:', 'Square:'])
   // with a space after the word, also for a screen reader and a copy

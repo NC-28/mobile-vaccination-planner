@@ -1,6 +1,6 @@
 import { Cell, Row, Table } from '../components/Table.jsx'
 import Title from '../components/Title.jsx'
-import { DOSES_PER_SITE } from '../limits.js'
+import { DOSES_PER_SITE, FEMA_PLAYBOOK } from '../limits.js'
 import { DATA } from '../pages.js'
 import { COPYRIGHT } from '../streets.js'
 
@@ -32,17 +32,17 @@ export const SOURCES = [
       name: "New York State Education Department, published by the state's ITS Geospatial Services",
       url: 'https://nysgeohub.ny.gov/arcgis/rest/services/Education/NYS_Schools/MapServer',
     },
-    asOf: 'Downloaded December 9, 2026. The service gives no date',
+    asOf: 'December 9, 2026, when it was downloaded. The service gives no date',
     count: '4,391 schools, 762 libraries and 332 colleges',
   },
   {
     what: 'City, town and village halls',
     from: { name: 'US Geological Survey, The National Map', url: 'https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer' },
-    asOf: 'Downloaded December 10, 2026. Its records are from 2018 to 2026',
+    asOf: 'December 10, 2026, when it was downloaded. Its records are from 2018 to 2026',
     count: '1,220',
   },
   { what: 'Community centers', from: OSM, asOf: 'December 8, 2026', count: '535' },
-  { what: 'Streets behind the maps', from: OSM, asOf: 'Today', count: 'Only to look at. No number depends on them' },
+  { what: 'Streets behind the maps', from: OSM, asOf: 'Today', count: "None. They're only to look at, and no number depends on them" },
 ]
 
 // each source, what it gives, how old it is and how many
@@ -83,7 +83,9 @@ function DataPage() {
         <li>Nobody has checked that each pharmacy is open today, or which vaccines it gives.</li>
         <li>Nobody has asked the candidate sites either. A school may say no. None of the loaded places has opening hours.</li>
         <li>
-          {`Every loaded candidate site counts as big enough for ${DOSES_PER_SITE} doses a day. That's FEMA's planning figure for a mobile clinic, not a fact about the building.`}
+          {`Every loaded candidate site counts as big enough for ${DOSES_PER_SITE} doses a day. That's `}
+          <a href={FEMA_PLAYBOOK}>FEMA&apos;s planning figure for a mobile clinic</a>
+          {', not a fact about the building.'}
         </li>
         <li>
           Reaching an area isn&apos;t vaccinating everyone in it. An area counts as reached when a clinic comes within the radius for a

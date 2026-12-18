@@ -23,7 +23,7 @@ function AccessibilityPage() {
       <ul>
         <li>The streets behind the map are a picture, without a version in words.</li>
         <li>The map shows vaccination sites and candidate sites, but only the page Sites lists them.</li>
-        <li>Cloudflare&apos;s check on the sign-up page isn&apos;t ours, and we can&apos;t change it.</li>
+        <li>Cloudflare&apos;s check on the sign-up page isn&apos;t part of the app, so the app can&apos;t change it.</li>
         <li>Date and time boxes are the browser&apos;s own, so they look and work differently in each browser.</li>
       </ul>
 
