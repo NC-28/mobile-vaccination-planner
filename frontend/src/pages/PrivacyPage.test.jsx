@@ -10,7 +10,7 @@ const ACCOUNTS = readFileSync('../security/accounts.py', 'utf8')
 test('says what is stored, as the code stores it', async () => {
   const { container } = render(<PrivacyPage />)
   const text = container.textContent
-  expect(document.title).toBe('Privacy and terms | Mobile Vaccination Planner')
+  expect(document.title).toBe('Privacy and terms | Reach')
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
     "What's stored about you", "What's in your browser", 'Who else sees something', 'Deleting', 'Terms'])
   // what an account has in the database: its name, a hash, the wrong passwords and the lock

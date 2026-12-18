@@ -36,7 +36,7 @@ const map = () => screen.getByRole('img').getAttribute('aria-label')
 
 test('shows the example today and with its plan', async () => {
   const { container, user } = open()
-  expect(document.title).toBe('Mobile Vaccination Planner for New York State')
+  expect(document.title).toBe('Reach: plan mobile vaccination clinics in New York State')
   expect(said(container)).toBe('45,007 people in Broome County have no vaccination site within 5 km.')
   expect(map()).toBe("Broome County today: 45 areas have access, 12 don't.")
   expect(container.querySelectorAll('.dots .dot.none')).toHaveLength(12)

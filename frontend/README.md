@@ -1,6 +1,6 @@
 # Frontend
 
-React app for the Mobile Vaccination Planner, built with Vite.
+React app for Reach, built with Vite.
 
 ## Running it
 

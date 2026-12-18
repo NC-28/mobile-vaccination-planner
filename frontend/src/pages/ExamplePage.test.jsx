@@ -29,7 +29,7 @@ const points = (n) => `${Number(n.toFixed(2))}%`
 test('shows the question, the answer and its numbers, without the api', async () => {
   const { container } = open()
   const text = words(container)
-  expect(document.title).toBe('Example plan | Mobile Vaccination Planner')
+  expect(document.title).toBe('Example plan | Reach')
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('An example plan: flu clinics in Broome County')
   expect([units.length, campaign.available_doses, campaign.first_day, campaign.last_day]).toEqual([3, 1500, '2027-01-11', '2027-01-12'])
   expect(text).toContain('Three mobile units, 1,500 doses, two days: Mon, Jan 11 to Tue, Jan 12, 2027. Which places should they go to?')

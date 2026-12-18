@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { SITE_NAME } from '../pages.js'
+import { HOME, SITE_NAME } from '../pages.js'
 import { CONTENT } from './Header.jsx'
 
 // the title of a page. tab is its name in the browser's tab, if it's another one. as a smaller
@@ -9,7 +9,8 @@ function Title({ as: Heading = 'h1', tab, children }) {
   const name = tab ?? children
   useEffect(() => {
     if (Heading === 'h1') {
-      document.title = name.startsWith(SITE_NAME) ? name : `${name} | ${SITE_NAME}`
+      // the home page's title has the name in it already. a campaign's name may start with the name too
+      document.title = name === HOME.title ? name : `${name} | ${SITE_NAME}`
     }
   }, [Heading, name])
 

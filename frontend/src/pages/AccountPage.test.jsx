@@ -32,7 +32,7 @@ const facts = () => screen.getAllByRole('term').map((term) => term.parentElement
 test('says what the account has, of the most it may have', async () => {
   fakeApi(ANSWERS)
   const { container } = open()
-  expect(document.title).toBe('Your account | Mobile Vaccination Planner')
+  expect(document.title).toBe('Your account | Reach')
   await screen.findByText(`${campaignsAnswer[CAMPAIGNS_KEY].length} of 20`)
   expect(facts()).toEqual([
     `Username: ${login.username}`, `Campaigns: ${campaignsAnswer[CAMPAIGNS_KEY].length} of 20`,

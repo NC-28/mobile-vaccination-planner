@@ -40,7 +40,7 @@ const ROWS = {
 
 test('every source with its date, its numbers and its link, as the docs have them', async () => {
   const { container } = render(<DataPage />)
-  expect(document.title).toBe('Data and limits | Mobile Vaccination Planner')
+  expect(document.title).toBe('Data and limits | Reach')
   const rows = within(screen.getByRole('table', { name: 'Sources' })).getAllByRole('row').slice(1)
   expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(Object.keys(ROWS))
   for (const row of rows) {

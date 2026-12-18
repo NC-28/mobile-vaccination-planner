@@ -263,11 +263,11 @@ test('each page has a title of its own in the tab, and the focus after a click',
   fakeApi({ ...OPEN_ANSWERS, [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer, [`GET ${UNITS_PATH}`]: unitsAnswer })
   const user = userEvent.setup()
   renderAt('/sites')
-  expect(document.title).toBe('Sites | Mobile Vaccination Planner')
+  expect(document.title).toBe('Sites | Reach')
   // the first page leaves the focus to the browser
   expect(document.activeElement).toBe(document.body)
   await user.click(screen.getByRole('link', { name: 'Mobile units' }))
-  expect(document.title).toBe('Mobile units | Mobile Vaccination Planner')
+  expect(document.title).toBe('Mobile units | Reach')
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Mobile units' }))
 })
 

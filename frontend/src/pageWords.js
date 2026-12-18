@@ -26,10 +26,10 @@ export const WORDS = {
   [LOGIN.path]: { kind: 'form', heading: LOGIN.title, lead: LOGIN.lead, hidden: true, description: 'Log in to see your campaigns, your mobile units and the sites you added.' },
   [SIGNUP.path]: { kind: 'form', heading: SIGNUP.title, lead: SIGNUP.lead, hidden: true, description: 'Make an account with a username and a password to plan mobile vaccination clinics.' },
   [HOW.path]: { kind: 'text', chunk: 'HowPage', heading: HOW.title, lead: HOW_LEAD, description: `How the app finds areas without a vaccination site nearby, picks places for mobile clinics and plans who goes where, with ${COUNTY} County as the example.` },
-  [DATA.path]: { kind: 'text', chunk: 'DataPage', heading: DATA.title, lead: DATA_LEAD, description: 'Where the numbers of the Mobile Vaccination Planner come from, how old they are, and what they can\'t tell you.' },
+  [DATA.path]: { kind: 'text', chunk: 'DataPage', heading: DATA.title, lead: DATA_LEAD, description: `Where the numbers of ${SITE_NAME} come from, how old they are, and what they can't tell you.` },
   [EXAMPLE.path]: { kind: 'plan', chunk: 'ExamplePage', heading: EXAMPLE_HEADING, lead: EXAMPLE_LEAD, description: `A finished plan for ${COUNTY} County: which places three mobile units visit in two days, and how many more people get access.` },
-  [PRIVACY.path]: { kind: 'text', chunk: 'PrivacyPage', heading: PRIVACY.title, lead: PRIVACY_LEAD, description: 'What the Mobile Vaccination Planner stores, what others get to see, and what it\'s for.' },
-  [ACCESSIBILITY.path]: { kind: 'text', chunk: 'AccessibilityPage', heading: ACCESSIBILITY.title, lead: ACCESSIBILITY_LEAD, description: 'How the Mobile Vaccination Planner works with a keyboard and a screen reader, and what doesn\'t work yet.' },
+  [PRIVACY.path]: { kind: 'text', chunk: 'PrivacyPage', heading: PRIVACY.title, lead: PRIVACY_LEAD, description: `What ${SITE_NAME} stores, what others get to see, and what it's for.` },
+  [ACCESSIBILITY.path]: { kind: 'text', chunk: 'AccessibilityPage', heading: ACCESSIBILITY.title, lead: ACCESSIBILITY_LEAD, description: `How ${SITE_NAME} works with a keyboard and a screen reader, and what doesn't work yet.` },
 }
 
 // the build's two other files: one for the private pages, and one for every address without a page

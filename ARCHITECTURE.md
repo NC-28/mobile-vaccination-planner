@@ -1,6 +1,6 @@
 # Architecture
 
-How the Mobile Vaccination Planner works, and why it works that way. The
+How Reach works, and why it works that way. The
 [README](README.md) says what the app does, how to run it and how to use its API.
 
 The app answers four questions in order:
