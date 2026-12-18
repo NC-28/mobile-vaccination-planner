@@ -13,6 +13,7 @@ import candidatesAnswer from '../testdata/candidateSites.json'
 import countiesAnswer from '../testdata/counties.json'
 import deployment from '../testdata/deployment.json'
 import { fakeApi } from '../testdata/fakeApi.js'
+import { noProblems } from '../testdata/axe.js'
 import route from '../testdata/route.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import SheetsPage from './SheetsPage.jsx'
@@ -64,10 +65,13 @@ test('a sheet for each mobile unit, with its base, its stops on the map and in a
     expect(stops.map(([stop, , , place, square]) => [stop, place, /^[A-H][1-8]$/.test(square)])).toEqual(
       route.routes[i].visits.map((visit) => [number(visit.site_id), `${formatName(visit.name)}${formatName(visit.address)}`, true]))
   }
-  // its own stops filled, the others as outlines
-  const [first] = screen.getAllByRole('region')
-  expect(first.querySelectorAll('.stop:not(.other)')).toHaveLength(route.routes[0].visits.length)
-  expect(first.querySelectorAll('.stop.other')).toHaveLength(deployment.selected_sites.length - route.routes[0].visits.length)
+  // its own stops filled, by their numbers, and the others as outlines
+  for (const [i, sheet] of screen.getAllByRole('region').entries()) {
+    expect([...sheet.querySelectorAll('.stop:not(.other) text')].map(({ textContent }) => textContent).sort()).toEqual(
+      route.routes[i].visits.map((visit) => number(visit.site_id)).sort())
+    expect(sheet.querySelectorAll('.stop.other')).toHaveLength(deployment.selected_sites.length - route.routes[i].visits.length)
+  }
+  expect(await noProblems(document.body)).toEqual([])
 })
 
 test('without the areas and the sites, a sheet has no map and no squares, and everything else', async () => {

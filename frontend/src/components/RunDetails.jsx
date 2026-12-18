@@ -10,11 +10,12 @@ import FieldsForm from './FieldsForm.jsx'
 import LoadError from './LoadError.jsx'
 import RouteView, { NoVisitWarning } from './RouteView.jsx'
 import SelectedSitesTable, { LEAVE_OUT_HEADER, SITES_TITLE } from './SelectedSitesTable.jsx'
-import StopMap, { useCountyMap } from './StopMap.jsx'
+import StopMap from './StopMap.jsx'
 
 export const ROUTE_TITLE = 'Who goes where'
 export const ROUTE_LOADING_MSG = 'Planning the route…'
 export const ROUTE_ERROR = 'Could not plan the route'
+export const UNITS_LOADING_MSG = 'Loading the mobile units…'
 export const SIMULATE_TITLE = 'Try other settings'
 export const SIMULATE_HINT =
   `This saves a scenario and doesn't change the campaign. To see what happens without a site, tick its "${LEAVE_OUT_HEADER}" box.`
@@ -48,12 +49,11 @@ function loadRoute(id) {
 }
 
 // what the optimizer picked in one run and who goes there, if there is one, and a form to run it again with
-// other settings, starting from this run's. county is the campaign's, name its name, sites its candidate
-// sites, and units what useLoad(getUnits) gives. children go between the run and the form. fresh lets the
-// rings of the map fill in. give it the run's id as key, so each run starts fresh
-function RunDetails({ run, settings, fields, county, name, sites, units, fresh, onSimulate, children }) {
+// other settings, starting from this run's. name is the campaign's county, sites its candidate sites, map
+// what useCountyMap gives, and units what useLoad(getUnits) gives. children go between the run and the form.
+// fresh lets the rings of the map fill in. give it the run's id as key, so each run starts fresh
+function RunDetails({ run, settings, fields, name, sites, map, units, fresh, onSimulate, children }) {
   const route = useLoad(loadRoute, run?.id)
-  const map = useCountyMap(county, settings.radius_km, sites)
   const exists = (id) => sites.some((site) => site.id === id)
   // the backend refuses to leave out a site that's gone
   const alreadyOut = settings.unavailable_site_ids.filter(exists)
@@ -71,7 +71,6 @@ function RunDetails({ run, settings, fields, county, name, sites, units, fresh, 
             <div>
               <RunAnswer metrics={run.metrics} county={name} radius={settings.radius_km} />
               {/* it can change how to read the answer */}
-              {!route.data && route.loading && <p className="waiting">{ROUTE_LOADING_MSG}</p>}
               {route.data?.unassigned.length > 0 && (
                 <NoVisitWarning unassigned={route.data.unassigned} chosen={run.selected_sites.length} />
               )}
@@ -81,6 +80,7 @@ function RunDetails({ run, settings, fields, county, name, sites, units, fresh, 
           {run.selected_sites.length > 0 && (
             <>
               <h3>{ROUTE_TITLE}</h3>
+              {!route.data && route.loading && <p className="waiting">{ROUTE_LOADING_MSG}</p>}
               {route.error && <LoadError what={ROUTE_ERROR} loaded={route} />}
               {route.data && <RouteView routes={route.data.routes} chosen={run.selected_sites} grid={map?.grid} />}
             </>
@@ -98,7 +98,7 @@ function RunDetails({ run, settings, fields, county, name, sites, units, fresh, 
       <h2>{SIMULATE_TITLE}</h2>
       <p>{SIMULATE_HINT}</p>
       {alreadyOut.length > 0 && (
-        <fieldset className="left-out">
+        <fieldset className="plain left-out">
           <legend>{ALREADY_OUT_TITLE}</legend>
           {alreadyOut.map((id) => (
             <label key={id}>
@@ -110,6 +110,7 @@ function RunDetails({ run, settings, fields, county, name, sites, units, fresh, 
       )}
       {alreadyOut.length < settings.unavailable_site_ids.length && <p>{GONE_MSG}</p>}
       {units.error && <LoadError what={UNITS_ERROR} loaded={units} />}
+      {!units.data && !units.error && <p className="waiting">{UNITS_LOADING_MSG}</p>}
       {units.data && (
         <FieldsForm
           fields={withUnits(fields, units.data, settings.unit_ids)}

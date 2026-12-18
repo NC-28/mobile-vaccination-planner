@@ -4,6 +4,7 @@ import { countyName } from '../answer.js'
 import { getResults, getUnits, simulate } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
+import { useCountyMap } from '../components/StopMap.jsx'
 import RunsTable, { COMPARE_TITLE } from '../components/RunsTable.jsx'
 import StatusScale from '../components/StatusScale.jsx'
 import Title from '../components/Title.jsx'
@@ -38,6 +39,8 @@ function CampaignResults({ id, form, fresh }) {
   const runHeading = useRef(null)
   // a press on a run or on Run scenario: its button can be gone, so the focus goes to the run's heading
   const pressed = useRef(false)
+  // the rings fill in only the first time the results are shown, until something is pressed
+  const [moved, setMoved] = useState(false)
 
   const { campaign, results, scenarios, sites } = loaded.data ?? {}
   const runs = []
@@ -51,6 +54,8 @@ function CampaignResults({ id, form, fresh }) {
     }
   }
   const shown = runs.find((run) => run.id === shownId) ?? (results ? runs[0] : null)
+  // the same for every run of the same radius, and nothing without one
+  const map = useCountyMap(shown && campaign.county_fips, shown?.settings.radius_km, sites)
 
   useEffect(() => {
     if (pressed.current) {
@@ -75,6 +80,7 @@ function CampaignResults({ id, form, fresh }) {
 
   function show(runId) {
     pressed.current = true
+    setMoved(true)
     setShownId(runId)
   }
 
@@ -111,11 +117,11 @@ function CampaignResults({ id, form, fresh }) {
         run={shown}
         settings={shown?.settings ?? { ...campaign, unavailable_site_ids: [] }}
         fields={fields}
-        county={campaign.county_fips}
         name={county}
         sites={sites}
+        map={map}
         units={units}
-        fresh={fresh && shown?.id === results?.id}
+        fresh={fresh && !moved}
         onSimulate={runScenario}
       >
         {runs.length > (results ? 1 : 0) && (

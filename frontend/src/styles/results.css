@@ -34,7 +34,7 @@
 }
 
 @media (min-width: 1200px) {
-  .run-answer {
+  .run-answer:has(> .stop-map) {
     grid-template-columns: minmax(0, 1fr) 480px;
   }
 }
@@ -49,10 +49,27 @@
   margin: var(--s24) 0;
 }
 
+/* each part where it starts on the ruler, with a white line before it if another one is there */
 .share-bar {
-  display: flex;
-  gap: 2px;
+  position: relative;
   height: 40px;
+}
+
+.share-bar .part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.share-bar .part + .part {
+  border-left: 2px solid var(--paper);
+}
+
+/* the data colors stay */
+@media (forced-colors: active) {
+  .share-bar .part {
+    forced-color-adjust: none;
+  }
 }
 
 .share-bar .part.served {

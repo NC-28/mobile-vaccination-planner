@@ -9,7 +9,13 @@ export const ROUTE_HINT =
   'Planned with the mobile units and opening hours as they are now. Distances are in a straight line from the last stop, or from the base for the first one, without the trip home.'
 export const NO_VISITS_MSG = 'No visits'
 export const NO_UNITS_MSG = 'None of its mobile units can be sent out.'
+// the columns of a timetable
+const STOP = 'Stop'
+const DAY = 'Day'
+const HOURS = 'Hours'
+const PLACE = 'Place'
 const SQUARE = 'Square'
+const DOSES = 'Doses'
 const DISTANCE = 'Distance'
 
 // how much a unit carries and how far it goes, like 500 doses, 29.8 km in a straight line
@@ -35,20 +41,20 @@ export function NoVisitWarning({ unassigned, chosen }) {
 // if the run didn't choose it. the column Square needs the county's grid, and Distance is left out on paper
 export function Timetable({ visits, chosen, grid, distance = true }) {
   const number = (id) => chosen.findIndex(({ site_id: own }) => own === id) + 1
-  const head = ['Stop', 'Day', 'Hours', 'Place', ...(grid ? [SQUARE] : []), 'Doses', ...(distance ? [DISTANCE] : [])]
+  const head = [STOP, DAY, HOURS, PLACE, ...(grid ? [SQUARE] : []), DOSES, ...(distance ? [DISTANCE] : [])]
   return (
-    <Table head={head} numbers={['Doses', DISTANCE]}>
+    <Table head={head} numbers={[DOSES, DISTANCE]}>
       {visits.map((visit) => (
         <Row key={`${visit.site_id} ${visit.date}`}>
           <Cell mark>{number(visit.site_id) > 0 && <StopMark>{number(visit.site_id)}</StopMark>}</Cell>
-          <Cell label="Day">{formatDate(visit.date)}</Cell>
-          <Cell label="Hours">{`${formatTime(visit.start)}–${formatTime(visit.end)}`}</Cell>
+          <Cell label={DAY}>{formatDate(visit.date)}</Cell>
+          <Cell label={HOURS}>{`${formatTime(visit.start)}–${formatTime(visit.end)}`}</Cell>
           <Cell name>
             {formatName(visit.name)}
             <span className="address">{formatName(visit.address)}</span>
           </Cell>
           {grid && <Cell label={SQUARE}>{squareOf(grid, visit.location)}</Cell>}
-          <Cell label="Doses" number>{formatCount(visit.doses)}</Cell>
+          <Cell label={DOSES} number>{formatCount(visit.doses)}</Cell>
           {distance && <Cell label={DISTANCE} number>{formatKm(visit.distance_km)}</Cell>}
         </Row>
       ))}

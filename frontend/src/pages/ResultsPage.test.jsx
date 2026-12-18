@@ -69,9 +69,9 @@ async function open(shown = campaign, results = deployment, scenarios = SCENARIO
   return userEvent.setup()
 }
 
-function renderPage(id, form = FORM) {
+function renderPage(id, form = FORM, state = null) {
   render(
-    <MemoryRouter initialEntries={[`/campaigns/${id}/results`]}>
+    <MemoryRouter initialEntries={[{ pathname: `/campaigns/${id}/results`, state }]}>
       <Link to={`/campaigns/${DRAFT.id}/results`}>{OTHER_LINK}</Link>
       <Routes>
         <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
@@ -397,6 +397,7 @@ test.each([['too few', tooFewUnits], ['no', noUnits]])('warns about sites withou
   const people = route.unassigned.map(({ gain }) => gain).reduce((a, b) => a + b)
   expect(warning.getByText(new RegExp(
     `^${route.unassigned.length} of the ${deployment.selected_sites.length} .* up to ${formatCount(people)} of`))).toBeTruthy()
+  expect(warning.getByText(/ of the people above don't get access:$/)).toBeTruthy()
   expect(warning.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
     route.unassigned.map(({ name, reason }) => `${formatName(name)}: ${reason}`))
   expect(shownRoutes()).toEqual(expectedRoutes(route, deployment))
@@ -459,5 +460,74 @@ test('with the areas of its radius and the sites, the plan has its map, and each
     .map((row) => within(row).getAllByRole('cell')[4].textContent))
   expect(squares.every((square) => /^[A-H][1-8]$/.test(square))).toBe(true)
   // without them, the rest is there as before: the other tests show it
+  expectShown(deployment)
+})
+
+test('the comparison writes the share of people with access before and after with "to"', async () => {
+  await open()
+  // the numbers of testdata/deployment.json
+  expect(comparison()[0][7]).toBe('77.35% to 93.67%')
+})
+
+test('a run that is picked or just made gets the focus on its heading, since its button can be gone', async () => {
+  const user = await open(campaign, deployment, SCENARIOS, {
+    [`POST ${CAMPAIGNS_PATH}/${campaign.id}/simulate`]: () => answer(201, { ...SCENARIOS[0], id: 'new' }) })
+  await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 2` }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: `${SCENARIO_NAME} 2` }))
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  const name = `${SCENARIO_NAME} ${SCENARIOS.length + 1}`
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name })))
+})
+
+// the map needs the areas and the sites
+const MAP_ANSWERS = {
+  [`GET ${AREAS_PATH}?${areasQuery(campaign.county_fips, deployment.settings.radius_km)}`]: areasAnswer,
+  [`GET ${SITES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: sitesAnswer,
+}
+
+test.each([[true, 'right after Optimize'], [false, 'at any other time']])('the rings fill in: %s, %s', async (fresh) => {
+  fakeApi({
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/deployment`]: deployment,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/scenarios`]: { [SCENARIOS_KEY]: [] },
+    [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: candidatesAnswer,
+    [routeOf(deployment)]: allVisited,
+    ...MAP_ANSWERS,
+  })
+  renderPage(campaign.id, FORM, fresh ? { fresh: true } : null)
+  const map = await screen.findByRole('img', { name: /^Broome County with this plan: / })
+  expect(map.querySelectorAll('.arrives').length > 0).toBe(fresh)
+  expect(map.querySelectorAll('.dot.gains').length > 0).toBe(true)
+})
+
+test('the rings fill in once: not again when the results are shown again', async () => {
+  fakeApi({
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/deployment`]: deployment,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/scenarios`]: { [SCENARIOS_KEY]: SCENARIOS },
+    [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: candidatesAnswer,
+    [`GET ${UNITS_PATH}`]: unitsAnswer,
+    ...Object.fromEntries([deployment, ...SCENARIOS].map((run) => [routeOf(run), allVisited])),
+    ...MAP_ANSWERS,
+  })
+  renderPage(campaign.id, FORM, { fresh: true })
+  const user = userEvent.setup()
+  expect((await screen.findByRole('img', { name: /^Broome County with this plan: / })).querySelectorAll('.arrives').length > 0).toBe(true)
+  await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 1` }))
+  await user.click(screen.getByRole('button', { name: RESULTS_NAME }))
+  const map = await screen.findByRole('img', { name: /^Broome County with this plan: / })
+  expect(map.querySelectorAll('.arrives')).toHaveLength(0)
+})
+
+test('without the areas, the plan has no map and no squares, and everything else', async () => {
+  await open(campaign, deployment, [], {
+    [`GET ${AREAS_PATH}?${areasQuery(campaign.county_fips, deployment.settings.radius_km)}`]: () => answer(500, { message: REASON }),
+    [`GET ${SITES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: sitesAnswer,
+  })
+  expect(await screen.findAllByRole('region')).toHaveLength(allVisited.routes.length)
+  expect(screen.queryByRole('img', { name: /^Broome County with this plan/ })).toBeNull()
+  expect(screen.queryByRole('columnheader', { name: 'Square' })).toBeNull()
+  // and no message: the numbers matter more than the map
+  expect(screen.queryByText(new RegExp(REASON))).toBeNull()
   expectShown(deployment)
 })

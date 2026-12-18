@@ -15,8 +15,19 @@
     display: none;
   }
 
+  /* page breaks inside a flex layout aren't kept everywhere */
+  #root {
+    display: block;
+  }
+
   main {
     padding: 0;
+  }
+
+  /* the number marks are backgrounds, which a browser leaves out by default */
+  .stop-mark,
+  .swatch {
+    print-color-adjust: exact;
   }
 
   .route-sheet {

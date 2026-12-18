@@ -27,3 +27,8 @@ test('where everyone has access, the bar is one part', () => {
   expect(rows()).toEqual(['Have access today100%', 'Gain access with this plan0 people0%', 'Still have none0%'])
   expect(parts(container)).toEqual(['part served'])
 })
+
+test('one person is a person', () => {
+  render(<AccessBar before={77.35} after={77.36} gain={1} />)
+  expect(rows()[1]).toBe('Gain access with this plan1 person0.01%')
+})

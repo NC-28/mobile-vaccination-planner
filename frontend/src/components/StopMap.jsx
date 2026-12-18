@@ -29,7 +29,7 @@ function StopMap({ map, run, county, still, own, high }) {
   }
   const gaining = sitesOfAreas(run)
   const { areas: counts } = countPeople(map.areas, gaining)
-  const label = `${countyName(county)} with this plan: ${counts.served} areas have access, ${counts.gains} gain it, ${counts.none} still don't.`
+  const label = `${county ? countyName(county) : 'The county'} with this plan: ${counts.served} areas have access, ${counts.gains} gain it, ${counts.none} still don't.`
   return (
     <div className="stop-map">
       <DotMap

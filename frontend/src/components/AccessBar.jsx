@@ -18,8 +18,12 @@ function AccessBar({ before, after, gain }) {
   return (
     <div className="access-bar">
       <div className="share-bar" role="img" aria-label={`${sentence}.`}>
-        {parts.filter(([, share]) => share > 0).map(([kind, share]) => (
-          <span key={kind} className={`part ${kind}`} style={{ flexGrow: share }} />
+        {parts.map(([kind, share], i) => share > 0 && (
+          <span
+            key={kind}
+            className={`part ${kind}`}
+            style={{ left: `${parts.slice(0, i).reduce((sum, [, before]) => sum + before, 0)}%`, width: `${share}%` }}
+          />
         ))}
       </div>
       <div className="ruler" aria-hidden="true">
@@ -34,7 +38,7 @@ function AccessBar({ before, after, gain }) {
             <tr key={kind}>
               <td><Swatch kind={kind} /></td>
               <th scope="row">{ACCESS_ROWS[kind]}</th>
-              <td className="number">{kind === 'gains' && `${formatCount(gain)} people`}</td>
+              <td className="number">{kind === 'gains' && `${formatCount(gain)} ${gain === 1 ? 'person' : 'people'}`}</td>
               <td className="number">{formatPercent(share)}</td>
             </tr>
           ))}

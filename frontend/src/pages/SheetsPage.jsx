@@ -38,7 +38,7 @@ export function RouteSheet({ unitRoute, campaign, county, base, results, map }) 
       <StopMap
         map={map}
         run={results}
-        county={county ?? ''}
+        county={county}
         still
         own={new Set(unitRoute.visits.map(({ site_id: site }) => site))}
         high={MAP_HIGH}
@@ -69,12 +69,12 @@ function SheetsPage() {
       <div className="sheets-intro">
         <Title>{SHEETS.title}</Title>
         <p>{INTRO}</p>
-        {route?.routes.some(({ visits }) => visits.length > 0) && (
-          <p className="actions">
+        <p className="actions">
+          {route?.routes.some(({ visits }) => visits.length > 0) && (
             <button type="button" className="main" onClick={() => window.print()}>{PRINT_BUTTON}</button>
-            <Link to={resultsPath(id)}>{BACK_LINK}</Link>
-          </p>
-        )}
+          )}
+          <Link to={resultsPath(id)}>{BACK_LINK}</Link>
+        </p>
         {sheets.error && <LoadError what={ERROR_MSG} loaded={sheets} />}
         {!sheets.data && sheets.loading && <p className="waiting">{LOADING_MSG}</p>}
         {sheets.data && !results && <p>{NO_RESULTS_MSG}</p>}
