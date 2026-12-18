@@ -20,14 +20,15 @@
   fill: none;
 }
 
-/* a campaign has up to six buttons, so they may take more than one line: as a block with straight edges */
-.table .buttons .campaign-actions {
-  display: flex;
-  flex-wrap: wrap;
+@media (min-width: 1200px) {
+  .status-scale {
+    flex-wrap: nowrap;
+  }
 }
 
-.campaign-actions > * {
-  flex: 1 1 auto;
+/* a campaign has up to six buttons, so they may take more than one line at any width */
+.table .buttons .campaign-actions {
+  flex-wrap: wrap;
 }
 
 /* a step that's done */

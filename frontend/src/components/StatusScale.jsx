@@ -1,5 +1,5 @@
 // the steps of a campaign, in order, from campaigns/lifecycle.py. Archived is none of them
-const STEPS = ['Draft', 'Optimized', 'Approved', 'Deployed']
+export const STEPS = ['Draft', 'Optimized', 'Approved', 'Deployed']
 const WIDE = 64 // px, a quarter for each step
 const QUARTER = WIDE / STEPS.length
 const HIGH = 12 // px

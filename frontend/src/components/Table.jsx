@@ -21,7 +21,7 @@ export function Row(props) {
 }
 
 // one value of a row. label is its column's name, which a phone shows in front of it. the name of the row
-// has none, and its buttons neither. whole is for a value that stays in one line, like hours
+// has none, and its buttons neither. whole is for a value that stays in one line where there's room, like hours
 export function Cell({ label, name, number, whole, buttons, children }) {
   const kind = [name && 'name', number && 'number', whole && 'whole', buttons && 'buttons'].filter(Boolean).join(' ')
   return (

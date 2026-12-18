@@ -327,9 +327,13 @@ function FieldsForm({
     setWrong((before) => (before[name] ? before : { ...before, [name]: said }))
   }
 
+  // what a box says goes when it changes, and so does what check says about another box, if that changes too
   function change(name, value) {
-    setTyped({ ...typed, [name]: value })
-    setWrong((before) => Object.fromEntries(Object.entries(before).filter(([other]) => other !== name)))
+    const next = { ...typed, [name]: value }
+    const nextOwn = check?.(next) ?? {}
+    setTyped(next)
+    setWrong((before) => Object.fromEntries(Object.entries(before).filter(
+      ([other]) => other !== name && nextOwn[other] === own[other])))
   }
 
   // a new try says anew what's wrong

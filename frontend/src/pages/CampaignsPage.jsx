@@ -10,14 +10,14 @@ import LoadError from '../components/LoadError.jsx'
 import Message from '../components/Message.jsx'
 import { useQuestion } from '../components/Question.jsx'
 import { Saved, toForm } from '../components/Records.jsx'
-import StatusScale from '../components/StatusScale.jsx'
+import StatusScale, { STEPS as STATUSES } from '../components/StatusScale.jsx'
 import { Cell, Row, Table } from '../components/Table.jsx'
 import Title from '../components/Title.jsx'
 import { checkDays } from '../dates.js'
 import { DATE, NUMERIC } from '../form.js'
 import { formatSetting } from '../format.js'
 import { CAMPAIGNS, UNITS, resultsPath } from '../pages.js'
-import { UNITS_ERROR, withUnits } from '../units.js'
+import { UNITS_ERROR, UNIT_IDS, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading campaigns…'
@@ -50,7 +50,7 @@ export const IN_THE_ROW = "The button is in the campaign's row."
 // from campaigns/lifecycle.py, this action leads to the results
 const OPTIMIZE = 'optimize'
 // and the status of a campaign that still needs it
-const DRAFT = 'Draft'
+const [DRAFT] = STATUSES
 
 // from campaigns/lifecycle.py, the backend refuses to edit these
 const NOT_EDITABLE = ['Deployed', 'Archived']
@@ -70,7 +70,7 @@ export const DELETE_QUESTION = "Its results and scenarios go with it. This can't
 // the hints of the form, by its fields
 const HINTS = {
   available_doses: (field) => `All you have. A loaded site gets up to ${field.doses_per_site}.`,
-  unit_ids: () => 'Each one visits one site a day.',
+  [UNIT_IDS]: () => 'Each one visits one site a day.',
   radius_km: () => 'How far people should have to go at most.',
 }
 
@@ -151,14 +151,18 @@ export function CampaignsTable({
 }
 
 // the way to a first plan, for as long as no campaign has results. unit says if one can be sent out,
-// campaign if there's one
-function FirstSteps({ unit, campaign }) {
+// campaign if there's one, and form if its form is on the page
+function FirstSteps({ unit, campaign, form }) {
   const doneMark = (
     <span className="done">
       <Icon name="check" size={20} />
       {DONE}
     </span>
   )
+  // without the form, the message about it says why
+  let second = unit ? null : FORM_LATER
+  if (campaign) second = doneMark
+  else if (form) second = FORM_BELOW
   return (
     <>
       <h2>{STEPS_TITLE}</h2>
@@ -169,7 +173,7 @@ function FirstSteps({ unit, campaign }) {
         </li>
         <li>
           <strong>{STEPS.campaign}</strong>
-          {campaign ? doneMark : unit ? FORM_BELOW : FORM_LATER}
+          {second}
         </li>
         <li>
           <strong>{STEPS.optimize}</strong>
@@ -299,7 +303,7 @@ function CampaignsPage({ form, county }) {
       <Title>{CAMPAIGNS.title}</Title>
       <p>{LEAD}</p>
       {questionBox}
-      {firstSteps && <FirstSteps unit={canCreate} campaign={campaigns.data.length > 0} />}
+      {firstSteps && <FirstSteps unit={canCreate} campaign={campaigns.data.length > 0} form={ready && canCreate} />}
       {ready && canCreate && campaigns.data?.length > 0 && (
         <p className="actions">
           <button type="button" disabled={editing !== null || waiting} onClick={() => toForm(newForm.current)}>

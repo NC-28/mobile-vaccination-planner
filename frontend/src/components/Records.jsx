@@ -43,7 +43,7 @@ export function toForm(place) {
 // and a visitor nothing. load(arg) gives the records, or the page gives them as records, what useLoad
 // gives. path is where to send changes, fields are for the form, fixed are fields a new one has that
 // aren't in the form, and columns are for the table: [header, function that gives what to show, and
-// 'number' for a column of numbers or 'whole' for one that stays in a line]. texts
+// 'number' for a column of numbers or 'whole' for one that stays in a line where there's room]. texts
 // has add (the form's button), error, none, list (its heading), form (the heading of a new one) and new
 // (the button on top). orders are for a list with a search, see ListTools. above goes above the form that's
 // open, and children below the list. onWaiting says if a change is being sent, so the page can keep this

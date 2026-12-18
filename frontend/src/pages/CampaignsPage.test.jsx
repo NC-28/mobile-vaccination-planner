@@ -603,3 +603,64 @@ test('says what was created, changed and deleted', async () => {
   await answerWith(user, DELETE_BUTTON)
   expect(await screen.findByText(`${DRAFT.name} deleted.`)).toBeTruthy()
 })
+
+test('the form says what the doses, the units and the radius mean', async () => {
+  await open()
+  const hint = (name) => document.getElementById(box(name).getAttribute('aria-describedby').split(' ')[0]).textContent
+  expect(hint('available_doses')).toBe('All you have. A loaded site gets up to 250.')
+  expect(within(unitList()).getByText('Each one visits one site a day.')).toBeTruthy()
+  expect(hint('radius_km')).toBe('How far people should have to go at most.')
+})
+
+test('after an action the focus is on the main button of its row, and on the list if the row is gone', async () => {
+  const approved = { ...OPTIMIZED, status: 'Approved', actions: ['deploy', 'reopen'] }
+  const user = await open({ [post(OPTIMIZED, 'approve')]: {} })
+  fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [DRAFT, approved] }, [READ_UNITS]: unitsAnswer, [post(OPTIMIZED, 'approve')]: {} })
+  await user.click(button(OPTIMIZED, actionLabel('approve')))
+  await waitFor(() => expect(document.activeElement).toBe(within(rowOf(approved)).getByRole('link', { name: RESULTS_LINK })))
+  fakeApi({
+    [LIST]: { [CAMPAIGNS_KEY]: [approved] }, [READ_UNITS]: unitsAnswer, [remove(DRAFT)]: () => new Response(null, { status: 204 }) })
+  await user.click(button(DRAFT, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your campaigns' })))
+})
+
+test('an archived campaign without results keeps the steps', async () => {
+  await open({}, [withStatus('Archived')])
+  expect(steps()).toEqual(['Add a mobile unitDone', 'Create a campaignDone', "Optimize itThe button is in the campaign's row."])
+})
+
+test('the message about the days goes once they can be, not before', async () => {
+  const user = await open({}, [])
+  await fillIn(user)
+  await retype(user, 'first_day', '2027-01-12')
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  const said = () => screen.queryByText('The last day is before the first day.')
+  expect(said()).toBeTruthy()
+  await retype(user, 'name', 'Other')
+  expect(said()).toBeTruthy()
+  await retype(user, 'first_day', '2027-01-10')
+  expect(said()).toBeNull()
+  expect(box('last_day').getAttribute('aria-invalid')).not.toBe('true')
+})
+
+test('"New campaign" puts the focus in the first box of the form', async () => {
+  const user = await open()
+  await user.click(screen.getByRole('button', { name: 'New campaign' }))
+  expect(document.activeElement).toBe(box('name'))
+})
+
+test('an edit starts at its heading, and afterwards the focus is back on the Edit of its row', async () => {
+  const user = await open()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: `Edit ${DRAFT.name}` }))
+  await user.click(screen.getByRole('button', { name: CANCEL_BUTTON }))
+  await waitFor(() => expect(document.activeElement).toBe(button(DRAFT, EDIT_BUTTON)))
+})
+
+test('without its form, step 2 does not point to it', async () => {
+  fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [] }, [READ_UNITS]: unitsAnswer })
+  render(page({ data: null, error: CHANGED, reload() {} }))
+  expect(await screen.findByText(`${FORM_ERROR}: ${CHANGED}`)).toBeTruthy()
+  await waitFor(() => expect(steps()).toEqual(['Add a mobile unitDone', 'Create a campaign', "Optimize itThe button is in the campaign's row."]))
+})
