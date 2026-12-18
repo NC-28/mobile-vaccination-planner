@@ -226,3 +226,10 @@ test('deleting a unit asks first', async () => {
   expect(fetchMock.mock.calls.filter(([, { method }]) => method === 'DELETE').map(([url]) => url.replace(API_URL, ''))).toEqual(
     [`${UNITS_PATH}/${unit.id}`])
 })
+
+test('the button on top jumps to the form, into its first box and not the county above it', async () => {
+  const user = await open()
+  page.rerender(<UnitsPage county={COUNTY} countyPicker={<select aria-label="County"><option>Broome</option></select>} />)
+  await user.click(screen.getByRole('button', { name: TEXTS.new }))
+  expect(document.activeElement).toBe(box('Name'))
+})

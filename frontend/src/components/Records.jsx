@@ -65,7 +65,10 @@ function Records({
     if (!disabled && back.current) {
       const button = editButtons.current.get(back.current)
       back.current = null
-      ;(button ?? listHeading.current).focus()
+      // unless the person has put it somewhere else meanwhile
+      if ([document.body, null].includes(document.activeElement)) {
+        ;(button ?? listHeading.current).focus()
+      }
     }
   }, [disabled])
 
@@ -118,11 +121,11 @@ function Records({
   // the form for a new one, with the focus in its first box
   function toForm() {
     newForm.current.scrollIntoView({ block: 'start' })
-    newForm.current.querySelector('input, select')?.focus({ preventScroll: true })
+    newForm.current.querySelector('form input, form select')?.focus({ preventScroll: true })
   }
 
   const table = (rows) => (
-    <Table head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , number]) => number).map(([header]) => header)}>
+    <Table label={texts.list} head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , number]) => number).map(([header]) => header)}>
       {rows.map((record) => (
         <Row key={record.id}>
           {columns.map(([header, show, number], i) => (

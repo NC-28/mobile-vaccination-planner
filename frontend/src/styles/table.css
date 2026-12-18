@@ -11,7 +11,8 @@
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  /* a long name wraps at its spaces, and the words of the other columns stay whole */
+  overflow-wrap: break-word;
 }
 
 .table th {
@@ -29,6 +30,10 @@
   padding-right: 0;
   text-align: right;
   white-space: nowrap;
+}
+
+.table .buttons .strip {
+  flex-wrap: nowrap;
 }
 
 /* each row a block: its name, then a line for each value with its column's name, then its buttons */
@@ -53,7 +58,8 @@
     border-bottom: var(--thick) solid var(--ink);
   }
 
-  .table td {
+  .table td,
+  .table .number {
     padding: 0;
     border: 0;
     text-align: left;
@@ -63,8 +69,9 @@
     display: none;
   }
 
+  /* a screen reader has the column's name already, so it doesn't read this one */
   .table td[data-label]::before {
-    content: attr(data-label) '\00a0 ';
+    content: attr(data-label) '\00a0 ' / '';
     color: var(--ink-soft);
   }
 
@@ -95,7 +102,9 @@
   font: 600 var(--t16) var(--text);
 }
 
-.county-picker select {
+/* only on the lists. the map page has its own line for it */
+.list-picks .county-picker select,
+.above-form .county-picker select {
   width: auto;
   min-width: 200px;
 }
@@ -121,7 +130,8 @@
 
   .list-tools input,
   .list-tools select,
-  .county-picker select {
+  .list-picks .county-picker select,
+  .above-form .county-picker select {
     width: 100%;
   }
 
@@ -155,6 +165,11 @@
 .list-page h2 {
   width: fit-content;
   margin-top: var(--s32);
+}
+
+/* but not the question's, which has its own room */
+.list-page dialog h2 {
+  margin-top: 0;
 }
 
 .list-page .edit,

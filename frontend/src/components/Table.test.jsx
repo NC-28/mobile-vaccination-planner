@@ -25,6 +25,12 @@ test('has the roles of a table written out, since a phone shows its rows as bloc
   // the name is a cell like the others
   expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(
     ['CVS Albany LLC', '138 Vestal Pkwy W, Vestal, NY 13850-1542', 'Open', 'Edit'])
+  // as attributes, since jsdom has no css to take the ones of the tags away
+  const roles = (selector) => [...container.querySelectorAll(selector)].map((part) => part.getAttribute('role'))
+  expect(roles('table, thead, tbody')).toEqual(['table', 'rowgroup', 'rowgroup'])
+  expect(roles('tr')).toEqual(['row', 'row'])
+  expect(roles('th')).toEqual(['columnheader', 'columnheader', 'columnheader'])
+  expect(roles('tbody td')).toEqual(['cell', 'cell', 'cell', 'cell'])
   expect(await noProblems(container)).toEqual([])
 })
 
