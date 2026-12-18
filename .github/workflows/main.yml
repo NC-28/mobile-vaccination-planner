@@ -66,3 +66,15 @@ jobs:
       - name: Run frontend tests.
         working-directory: frontend
         run: npm test
+
+  # Checks the wiki's links, files and commits. Vercel waits only for build,
+  # so this job never holds up a deploy.
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the check compares each page's commit with this one
+          fetch-depth: 0
+      - name: Check the wiki.
+        run: python3 wiki/check.py
