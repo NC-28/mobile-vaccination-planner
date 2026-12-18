@@ -21,9 +21,9 @@ export function Row(props) {
 }
 
 // one value of a row. label is its column's name, which a phone shows in front of it. the name of the row
-// has none, and its buttons neither
-export function Cell({ label, name, number, buttons, children }) {
-  const kind = [name && 'name', number && 'number', buttons && 'buttons'].filter(Boolean).join(' ')
+// has none, and its buttons neither. whole is for a value that stays in one line, like hours
+export function Cell({ label, name, number, whole, buttons, children }) {
+  const kind = [name && 'name', number && 'number', whole && 'whole', buttons && 'buttons'].filter(Boolean).join(' ')
   return (
     <td role="cell" data-label={name || buttons ? undefined : label} className={kind || undefined}>
       {children}

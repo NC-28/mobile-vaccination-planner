@@ -421,6 +421,14 @@ dialog::backdrop {
     color: GrayText;
   }
 
+  /* the one that's picked, of a strip of choices */
+  button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
   .message.error {
     border-width: 3px;
   }

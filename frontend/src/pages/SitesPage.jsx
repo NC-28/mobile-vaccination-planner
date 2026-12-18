@@ -78,7 +78,7 @@ export const KINDS = {
     ],
     columns: [
       ...FIRST_COLUMNS, ['Type', (site) => SITE_TYPES[site.site_type] ?? site.site_type],
-      [CAPACITY.question, (site) => formatCount(site.capacity), true], ['Opening hours', (site) => formatHours(site.availability)]],
+      [CAPACITY.question, (site) => formatCount(site.capacity), 'number'], ['Opening hours', (site) => formatHours(site.availability), 'whole']],
     orders: { ...ORDERS, Type: (a, b) => (SITE_TYPES[a.site_type] ?? '').localeCompare(SITE_TYPES[b.site_type] ?? '') },
     note: 'Nobody has asked these places yet. Community centers: © OpenStreetMap contributors.',
     texts: {

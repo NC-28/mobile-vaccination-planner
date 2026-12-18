@@ -21,9 +21,15 @@
   vertical-align: bottom;
 }
 
+/* with room after it, so that the next column's word doesn't read as its unit */
 .table .number {
+  padding-right: var(--s24);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.table .whole {
+  white-space: nowrap;
 }
 
 .table .buttons {
@@ -63,6 +69,10 @@
     padding: 0;
     border: 0;
     text-align: left;
+  }
+
+  .table .whole {
+    white-space: normal;
   }
 
   .table td:empty {
@@ -165,6 +175,19 @@
 .list-page h2 {
   width: fit-content;
   margin-top: var(--s32);
+}
+
+.list-page .list-picks {
+  margin-bottom: var(--s24);
+}
+
+/* the button on top belongs to the list below it */
+.list-page .actions {
+  margin: 0 0 var(--s8);
+}
+
+.list-page .actions + .saved + h2 {
+  margin-top: var(--s16);
 }
 
 /* but not the question's, which has its own room */

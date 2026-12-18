@@ -29,9 +29,9 @@ const FIELDS = [
 
 const COLUMNS = [
   ['Name', (unit) => unit.name],
-  ['Doses for a campaign', (unit) => formatCount(unit.dose_capacity), true],
+  ['Doses for a campaign', (unit) => formatCount(unit.dose_capacity), 'number'],
   ['Status', (unit) => (unit.active ? READY : NOT_READY)],
-  ['Working hours', (unit) => formatHours(unit.operating_window)],
+  ['Working hours', (unit) => formatHours(unit.operating_window), 'whole'],
 ]
 
 export const TEXTS = {

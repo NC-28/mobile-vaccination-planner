@@ -22,8 +22,8 @@ const NONE = () => Promise.resolve(null)
 // a list to add to, edit and delete from, like sites or mobile units. a person can only change their own,
 // and a visitor nothing. load(arg) gives the records, or the page gives them as records, what useLoad
 // gives. path is where to send changes, fields are for the form, fixed are fields a new one has that
-// aren't in the form, and columns are for the table: [header, function that gives what to show, and true
-// for a column of numbers]. texts
+// aren't in the form, and columns are for the table: [header, function that gives what to show, and
+// 'number' for a column of numbers or 'whole' for one that stays in a line]. texts
 // has add (the form's button), error, none, list (its heading), form (the heading of a new one) and new
 // (the button on top). orders are for a list with a search, see ListTools. above goes above the form that's
 // open, and children below the list. onWaiting says if a change is being sent, so the page can keep this
@@ -125,11 +125,13 @@ function Records({
   }
 
   const table = (rows) => (
-    <Table label={texts.list} head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , number]) => number).map(([header]) => header)}>
+    <Table label={texts.list} head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , kind]) => kind === 'number').map(([header]) => header)}>
       {rows.map((record) => (
         <Row key={record.id}>
-          {columns.map(([header, show, number], i) => (
-            <Cell key={header} label={header} name={i === 0} number={number}>{show(record)}</Cell>
+          {columns.map(([header, show, kind], i) => (
+            <Cell key={header} label={header} name={i === 0} number={kind === 'number'} whole={kind === 'whole'}>
+              {show(record)}
+            </Cell>
           ))}
           <Cell buttons>
             {account && record.owner === account.username && (

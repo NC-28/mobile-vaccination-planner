@@ -244,8 +244,9 @@ div.field > label,
 }
 
 @media (forced-colors: active) {
-  /* the system draws its own arrow */
+  /* the system draws its own arrow, and only that one */
   select {
     appearance: auto;
+    background-image: none;
   }
 }
