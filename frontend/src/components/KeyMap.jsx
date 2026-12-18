@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { KM_A_DEGREE } from '../grid.js'
 import { countyPath } from '../pages.js'
+import { COPYRIGHT, tilesFor } from '../streets.js'
 import useMedia, { PHONE } from '../useMedia.js'
 import { COUNTY_LABEL } from './CountyPicker.jsx'
 
@@ -16,12 +18,14 @@ const SIZE = 14
 const LETTER = 8.4
 const HIGH = 16
 const GAP = 3
+const GRAY = 'key-map-gray' // the filter that takes the color out of the streets
 
 const sizeOf = ({ population }) => Math.max(SMALLEST, Math.sqrt(population) / 130)
 const apart = (a, b) => a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top
 
 // the counties as dots on a flat map, with their names beside them where there's room. the biggest ones
-// choose first
+// choose first. behind them the real map, whose pictures lie in the same straight lines of longitude and
+// latitude as the dots
 function draw(counties) {
   const lons = counties.map(({ location }) => location.coordinates[0])
   const lats = counties.map(({ location }) => location.coordinates[1])
@@ -55,7 +59,11 @@ function draw(counties) {
       dot.label = label
     }
   }
-  return { dots, height }
+  const tiles = tilesFor(
+    { west, north, width: 1 / (narrower * scale), height: 1 / scale, step: KM_A_DEGREE / scale },
+    { square: 1, left: ROOM, top: ROOM, width: WIDTH, height },
+  )
+  return { dots, height, tiles }
 }
 
 // leads to the map of any county: a map of all of them, and their names. a name and its dot belong
@@ -65,7 +73,7 @@ function KeyMap({ counties }) {
   const phone = useMedia(PHONE)
   const [pointed, setPointed] = useState(null)
   const [picked, setPicked] = useState(counties[0].fips)
-  const { dots, height } = useMemo(() => draw(counties), [counties])
+  const { dots, height, tiles } = useMemo(() => draw(counties), [counties])
   const yellow = phone ? picked : pointed
   const point = (fips) => {
     const [on, off] = [() => setPointed(fips), () => setPointed(null)]
@@ -74,25 +82,39 @@ function KeyMap({ counties }) {
 
   return (
     <div className="key-map">
-      {/* the list has the same links, so this is only for the mouse */}
-      <svg viewBox={`0 0 ${WIDTH} ${height}`} fontSize={SIZE} aria-hidden="true">
-        {dots.map(({ fips, x, y, r }) => (
-          <circle
-            key={fips}
-            className={fips === yellow ? 'county pointed' : 'county'}
-            cx={x}
-            cy={y}
-            r={fips === yellow ? Math.max(r, phone ? YELLOW.phone : YELLOW.else) : r}
-            onClick={() => (phone ? setPicked(fips) : navigate(countyPath(fips)))}
-            {...point(fips)}
-          />
-        ))}
-        {!phone && dots.map(({ fips, name, label }) => label && (
-          <text key={fips} className={fips === yellow ? 'pointed' : undefined} x={label.at} y={label.bottom - 4} textAnchor={label.anchor}>
-            {name}
-          </text>
-        ))}
-      </svg>
+      <figure>
+        {/* the list has the same links, so this is only for the mouse */}
+        <svg viewBox={`0 0 ${WIDTH} ${height}`} fontSize={SIZE} aria-hidden="true">
+          <defs>
+            <filter id={GRAY}>
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+          </defs>
+          <g className="streets" filter={`url(#${GRAY})`}>
+            {tiles.map(({ url, left, top, width, height: high }) => (
+              <image key={url} href={url} x={left} y={top} width={width} height={high} preserveAspectRatio="none" />
+            ))}
+          </g>
+          <rect className="ground" width={WIDTH} height={height} />
+          {dots.map(({ fips, x, y, r }) => (
+            <circle
+              key={fips}
+              className={fips === yellow ? 'county pointed' : 'county'}
+              cx={x}
+              cy={y}
+              r={fips === yellow ? Math.max(r, phone ? YELLOW.phone : YELLOW.else) : r}
+              onClick={() => (phone ? setPicked(fips) : navigate(countyPath(fips)))}
+              {...point(fips)}
+            />
+          ))}
+          {!phone && dots.map(({ fips, name, label }) => label && (
+            <text key={fips} className={fips === yellow ? 'pointed' : undefined} x={label.at} y={label.bottom - 4} textAnchor={label.anchor}>
+              {name}
+            </text>
+          ))}
+        </svg>
+        <figcaption>© <a href={COPYRIGHT}>OpenStreetMap</a> contributors</figcaption>
+      </figure>
       {phone ? (
         <form
           onSubmit={(event) => {

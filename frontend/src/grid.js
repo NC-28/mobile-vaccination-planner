@@ -2,7 +2,7 @@
 export const STEPS = [1, 2, 5, 10, 20, 50] // km
 export const MOST = 8 // squares a side
 const FAR = 15 // km. places farther than this from every area are mostly listed under the wrong county
-const KM_A_DEGREE = 111.32
+export const KM_A_DEGREE = 111.32
 export const LETTERS = 'ABCDEFGH'
 const rad = (degrees) => degrees * Math.PI / 180
 

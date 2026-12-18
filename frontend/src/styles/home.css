@@ -151,9 +151,10 @@ figcaption {
   --row: 32px;
 }
 
-/* as high as the key map, so that nothing moves when it comes: the map, and below or beside it the rows */
+/* as high as the key map, so that nothing moves when it comes: the map with its credit, and below or beside
+   it the rows */
 .counties .waiting {
-  min-height: min(92vw + 125px, 669px);
+  min-height: min(92vw + 149px, 693px);
   margin: 0;
 }
 
@@ -162,11 +163,27 @@ figcaption {
   gap: var(--s24) var(--s48);
 }
 
-.key-map svg {
-  width: 100%;
+.key-map figure {
   max-width: 560px;
+  margin: 0;
+}
+
+.key-map svg {
+  display: block;
+  width: 100%;
   border: var(--thick) solid var(--ink);
   background: var(--land);
+}
+
+/* the real map in gray, under a thin layer of the ground, as behind every other map */
+.key-map .streets,
+.key-map .ground {
+  pointer-events: none;
+}
+
+.key-map .ground {
+  fill: var(--land);
+  opacity: 0.2;
 }
 
 .county {
@@ -182,8 +199,13 @@ figcaption {
   stroke-width: 2px;
 }
 
+/* a name stays readable over the streets */
 .key-map text {
   fill: var(--ink);
+  stroke: var(--land);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   pointer-events: none;
 }
 
@@ -235,7 +257,7 @@ figcaption {
   }
 
   .counties .waiting {
-    min-height: calc(515px + var(--s24) + 16 * var(--row));
+    min-height: calc(539px + var(--s24) + 16 * var(--row));
   }
 
   /* at least as wide as the longest name, also with bigger text */
@@ -268,7 +290,7 @@ figcaption {
   }
 
   .counties .waiting {
-    min-height: max(515px, 13 * var(--row));
+    min-height: max(539px, 13 * var(--row));
   }
 
   .key-map {
