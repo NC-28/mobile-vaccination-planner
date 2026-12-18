@@ -1,11 +1,12 @@
-import { UNITS_PATH, getCounties, getPlaces, getUnits } from '../api/client.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { UNITS_PATH, getAllSites, getCounties, getPlaces, getUnits } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import Records from '../components/Records.jsx'
 import Title from '../components/Title.jsx'
-import { useMemo } from 'react'
 import { HOURS, INT, NUMERIC, START, YES_NO } from '../form.js'
 import { formatCount, formatHours } from '../format.js'
 import { UNITS } from '../pages.js'
+import { baseLabel, nearestCounty } from '../units.js'
 import useLoad from '../useLoad.js'
 
 export const READY = 'Ready'
@@ -22,27 +23,30 @@ const FIELDS = [
     input_type: NUMERIC, typecast: INT, low_value: 1,
   },
   { fld_nm: 'active', question: 'Can be sent out', input_type: YES_NO, default: true },
-  { fld_nm: 'base_location', question: 'Base, where its routes start', input_type: START },
+  { fld_nm: 'base_location', question: 'Base, where its routes start', input_type: START, hint: START_HINT },
   { fld_nm: 'operating_window', question: 'Working hours', input_type: HOURS },
 ]
 
 const COLUMNS = [
   ['Name', (unit) => unit.name],
-  ['Doses for a campaign', (unit) => formatCount(unit.dose_capacity)],
+  ['Doses for a campaign', (unit) => formatCount(unit.dose_capacity), true],
   ['Status', (unit) => (unit.active ? READY : NOT_READY)],
   ['Working hours', (unit) => formatHours(unit.operating_window)],
-  ['Base (latitude, longitude)', (unit) => unit.base_location.coordinates.toReversed().join(', ')],
 ]
 
 export const TEXTS = {
   add: 'Add mobile unit',
   error: 'Could not load the mobile units',
-  none: 'No mobile units yet',
+  none: 'No mobile units yet. Add the first one with the form below.',
+  list: 'Your mobile units',
+  form: 'New mobile unit',
+  new: 'New mobile unit',
 }
 
 // the vehicles and teams that run the clinics. the county is only for where a new
 // one starts
 function UnitsPage({ county, countyPicker }) {
+  const units = useLoad(getUnits)
   const counties = useLoad(getCounties)
   const places = useLoad(getPlaces, county)
   const center = counties.data?.find(({ fips }) => fips === county)?.location
@@ -50,15 +54,44 @@ function UnitsPage({ county, countyPicker }) {
   const around = useMemo(() => [center, ...(places.data?.values() ?? [])].filter(Boolean), [center, places.data])
   const fields = useMemo(() => FIELDS.map((field) => (
     field.input_type === START ? { ...field, center, places: places.data, around } : field)), [center, places.data, around])
+  // the sites of each county where a base is, to name the place it's at. until they're there, or if they
+  // can't be loaded, a base shows its latitude and longitude
+  const [near, setNear] = useState({})
+  const asked = useRef(new Set())
+  const countyOf = (unit) => nearestCounty(unit.base_location, counties.data ?? [])?.fips
+
+  useEffect(() => {
+    for (const unit of units.data ?? []) {
+      const fips = counties.data && nearestCounty(unit.base_location, counties.data)?.fips
+      if (fips && !asked.current.has(fips)) {
+        asked.current.add(fips)
+        getAllSites(fips).then((sites) => setNear((before) => ({ ...before, [fips]: sites })), () => {})
+      }
+    }
+  }, [units.data, counties.data])
+
+  const columns = [
+    ...COLUMNS, ['Base', (unit) => baseLabel(unit.base_location, counties.data ?? [], near[countyOf(unit)])]]
 
   return (
-    <section>
+    <section className="list-page">
       <Title>{UNITS.title}</Title>
-      {countyPicker}
-      <p>{START_HINT}</p>
-      {counties.error && <LoadError what={CENTERS_ERROR} loaded={counties} />}
-      {places.error && <LoadError what={PLACES_ERROR} loaded={places} />}
-      <Records load={getUnits} path={UNITS_PATH} fields={fields} columns={COLUMNS} texts={TEXTS} />
+      <p>A mobile unit is a vehicle and its team. It has a base, days and hours it works, and doses it carries for a campaign.</p>
+      <Records
+        records={units}
+        path={UNITS_PATH}
+        fields={fields}
+        columns={columns}
+        texts={TEXTS}
+        above={(
+          // both forms offer the places of this county
+          <div className="above-form">
+            {countyPicker}
+            {counties.error && <LoadError what={CENTERS_ERROR} loaded={counties} />}
+            {places.error && <LoadError what={PLACES_ERROR} loaded={places} />}
+          </div>
+        )}
+      />
     </section>
   )
 }
