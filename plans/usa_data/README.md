@@ -74,6 +74,7 @@ flowchart LR
 | [checks.md](checks.md) | How to know that a state is complete and correct |
 | [states.md](states.md) | The numbers of every state |
 | [rollout.md](rollout.md) | The phases, the order of the states, and the risks |
+| [build_package/](build_package/README.md) | The package for a `/goal` run that builds phases 1 to 5 of the rollout, and checks every state |
 
 ## Decisions
 

@@ -35,24 +35,26 @@ as downloaded.
 
 | File | Size | Kept as downloaded? |
 | --- | --- | --- |
-| `areas/raw_data/census_tracts_<code>.txt`, 52 of them | 3.6 MB | Yes |
-| `vaccination_sites/raw_data/pharmacies.csv` | about 8 MB | No: built, see below |
+| `areas/raw_data/census_tracts_<code>.txt`, 51 of them | 3.6 MB | Yes |
+| `vaccination_sites/built_data/pharmacies.csv` | about 8 MB | No: built, see below |
 | `candidate_sites/raw_data/nces_public_schools.txt` | 22 MB | Yes |
-| `candidate_sites/raw_data/nces_online_schools.csv` | under 0.1 MB | No: only the IDs of the 1,223 online schools |
+| `candidate_sites/built_data/nces_online_schools.csv` | under 0.1 MB | No: only the IDs of the 1,223 online schools |
 | `candidate_sites/raw_data/nces_colleges.txt` | 1.4 MB | Yes |
-| `candidate_sites/raw_data/nces_college_types.csv` | 0.1 MB | No: only the 4 columns used. The original names administrators |
-| `candidate_sites/raw_data/imls_libraries.csv` | about 2.5 MB | No: only the 12 columns used. The original has phone numbers |
-| `candidate_sites/raw_data/usgs_townhalls.geojson` | about 7 MB | Yes: the service's answer |
-| `candidate_sites/raw_data/osm_community_centres.geojson` | about 4 MB | As today: only 6 tags |
+| `candidate_sites/built_data/nces_college_types.csv` | 0.1 MB | No: only the 4 columns used. The original names administrators |
+| `candidate_sites/built_data/imls_libraries.csv` | about 2.5 MB | No: only the 12 columns used. The original has phone numbers |
+| `candidate_sites/raw_data/usgs_townhalls_<n>.geojson`, about 11 of them | about 7 MB | Yes: the service's answers, 2,000 places each |
+| `candidate_sites/built_data/osm_community_centres.geojson` | about 4 MB | No: only the 6 tags used, as today |
 | `data/corrections.csv` | small | Written by hand |
 | **Together** | **about 50 MB** | Today: 3.5 MB |
 
 GitHub refuses files over 100 MB, so all of these are fine. They replace New York's
 own files (`nysed_*.geojson` and `medicaid_pharmacies.csv`).
 
-Downloads are kept unchanged wherever that's possible, as before. The exceptions are
-the ones that are too big or name people. Each package's README keeps saying where
-its files come from, which version, and when, and for a built file also how.
+Files in `raw_data/` stay exactly as downloaded, as before. What's made from a
+download, because the original is too big or names people, goes into `built_data/`
+next to it, with the code that makes it in the package. Each package's README keeps
+saying where its files come from, which version, and when, and for a built file also
+how.
 
 ### The pharmacy file
 
@@ -67,6 +69,7 @@ One row for each pharmacy, sorted by ID, so that git shows what a refresh change
 | `latitude`, `longitude` | Empty if none were found |
 | `located_by` | `census`, `supplier_list`, `openstreetmap`, `geocodio` or `by_hand` |
 | `unsure` | Set if two tools disagree and nothing decided it |
+| `apart_km` | How far apart the Census and the supplier list put it, to 0.1 km. Empty unless both found it |
 
 Rows without coordinates stay in the file, so that they can be counted and looked up
 next time. The loader skips and counts them, as it already does with rows it can't use.

@@ -117,11 +117,12 @@ Hawaii and DC have none: Hawaii has no cities or towns with their own government
 
 ## Community centers
 
-The same source as now. The state extracts take a lot of downloading, 12.3 GB for the
-whole country, so ask the Overpass service first, one state at a time, and try again
-when it's overloaded. If a state keeps failing, use its extract with the script that's
-already in the repo. Either way, keep only the 6 tags that the loader reads: the
-others have email addresses and phone numbers.
+The same source as now, from the Overpass service, one state at a time. It's often
+overloaded, so try again, and then on its second server. A state that fails on both goes
+without community centers until the next try. Keep only the 6 tags that the loader
+reads: the others have email addresses and phone numbers. The state extracts of
+Geofabrik aren't used: they're 12.3 GB for the whole country, and reading them needs a
+package that the project doesn't install.
 
 Volunteers add these places, so some states have more than others: from 2.1 for
 100,000 people in Louisiana to 11.5 in New Mexico. New York has 2.9, so most states
