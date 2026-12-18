@@ -1,32 +1,15 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { countyName } from '../answer.js'
 import { getCounties } from '../api/client.js'
 import { COUNTIES_ERROR } from '../components/CountyPicker.jsx'
-import DotMap from '../components/DotMap.jsx'
 import { MAP_LINK } from '../components/ErrorPage.jsx'
+import ExampleMap from '../components/ExampleMap.jsx'
 import KeyMap from '../components/KeyMap.jsx'
-import { MapKey } from '../components/Legend.jsx'
 import LoadError from '../components/LoadError.jsx'
-import PlanSwitch from '../components/PlanSwitch.jsx'
 import Title from '../components/Title.jsx'
-import { weekdays } from '../dates.js'
-import {
-  COUNTY, areas, campaign, counts, gaining, grid, inWords, people, stops, units,
-} from '../example/example.js'
-import { formatCount, formatRadius } from '../format.js'
-import { HOME, HOME_TITLE, MAP, SIGNUP } from '../pages.js'
+import { DATA, EXAMPLE, EXAMPLE_LINK, HOME, HOME_TITLE, MAP, SIGNUP } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 const LOADING_MSG = 'Loading the counties…'
-const DAYS = `${inWords(weekdays(campaign.first_day, campaign.last_day).length)} days`
-const UNITS = `${inWords(units.length)} mobile units`
-const WITH_PLAN = `With ${UNITS}`
-
-// what's on the map of the example, in words
-const onMap = (planned) => (planned
-  ? `${countyName(COUNTY)} with ${UNITS}: ${counts.gains} more areas get access, ${counts.none} still don't.`
-  : `${countyName(COUNTY)} today: ${counts.served} areas have access, ${counts.gains + counts.none} don't.`)
 
 // the three steps of a plan, in order
 export function Steps() {
@@ -49,7 +32,6 @@ export function Steps() {
 function HomePage() {
   const counties = useLoad(getCounties)
   const list = counties.data ?? []
-  const [planned, setPlanned] = useState(false)
 
   return (
     <div className="home">
@@ -58,35 +40,10 @@ function HomePage() {
         <p className="lead">{HOME.lead}</p>
         <p className="actions">
           <Link className="button main" to={MAP.path}>{MAP_LINK}</Link>
-          <Link className="button" to={SIGNUP.path}>{SIGNUP.title}</Link>
+          <Link className="button" to={EXAMPLE.path}>{EXAMPLE_LINK}</Link>
         </p>
       </div>
-      <div className="example">
-        <DotMap
-          grid={grid}
-          areas={areas}
-          stops={stops}
-          gaining={gaining}
-          planned={planned}
-          label={onMap(planned)}
-        />
-        <MapKey />
-        <p>Each circle is an area, sized by how many people live there.</p>
-        <PlanSwitch planned={planned} onChange={setPlanned} label={WITH_PLAN}>
-          {planned ? (
-            <>
-              {`${WITH_PLAN} out for ${DAYS}, `}
-              <strong>{formatCount(people.gains)}</strong>
-              {` more people in ${countyName(COUNTY)} have a vaccination site within ${formatRadius(campaign.radius_km)}. ${formatCount(people.none)} still have none.`}
-            </>
-          ) : (
-            <>
-              <strong>{formatCount(people.gains + people.none)}</strong>
-              {` people in ${countyName(COUNTY)} have no vaccination site within ${formatRadius(campaign.radius_km)}.`}
-            </>
-          )}
-        </PlanSwitch>
-      </div>
+      <ExampleMap />
       <section className="how">
         <h2>How a plan is made</h2>
         <Steps />
@@ -109,6 +66,7 @@ function HomePage() {
         <p>
           Distances are straight lines, the people are those of the 2020 Census, and only pharmacies count as vaccination sites. Reaching an area isn't vaccinating everyone in it.
         </p>
+        <p className="actions"><Link to={DATA.path}>{DATA.title}</Link></p>
       </section>
     </div>
   )

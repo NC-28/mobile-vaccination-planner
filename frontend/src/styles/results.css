@@ -130,11 +130,13 @@
   vertical-align: middle;
 }
 
+/* a number stays with its word, like 153,676 people. the name of the row wraps instead */
 .access-bar .number {
   padding-right: 0;
   padding-left: var(--s12);
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .access-bar .swatch {
@@ -177,7 +179,7 @@
   }
 }
 
-.timetables h4 {
+.timetables :is(h3, h4) {
   margin-bottom: var(--s4);
   font: 700 var(--t20) var(--title);
 }

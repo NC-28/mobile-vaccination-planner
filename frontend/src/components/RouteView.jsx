@@ -5,8 +5,9 @@ import Message from './Message.jsx'
 import { StopMark } from './SelectedSitesTable.jsx'
 import { Cell, Row, Table } from './Table.jsx'
 
-export const ROUTE_HINT =
-  'Planned with the mobile units and opening hours as they are now. Distances are in a straight line from the last stop, or from the base for the first one, without the trip home.'
+export const DISTANCES_HINT =
+  'Distances are in a straight line from the last stop, or from the base for the first one, without the trip home.'
+export const ROUTE_HINT = `Planned with the mobile units and opening hours as they are now. ${DISTANCES_HINT}`
 export const NO_VISITS_MSG = 'No visits'
 export const NO_UNITS_MSG = 'None of its mobile units can be sent out.'
 // the columns of a timetable
@@ -62,19 +63,20 @@ export function Timetable({ visits, chosen, grid, distance = true }) {
   )
 }
 
-// where each mobile unit goes, and when. chosen are the run's sites
-function RouteView({ routes, chosen, grid }) {
+// where each mobile unit goes, and when. chosen are the run's sites. hint says how it was planned, and
+// heading is the level of each unit's name
+function RouteView({ routes, chosen, grid, hint = ROUTE_HINT, heading: Heading = 'h4' }) {
   if (routes.length === 0) {
     return <p>{NO_UNITS_MSG}</p>
   }
 
   return (
     <>
-      <p>{ROUTE_HINT}</p>
+      <p>{hint}</p>
       <div className="timetables">
         {routes.map((route) => (
           <section key={route.unit.id} aria-label={route.unit.name}>
-            <h4>{route.unit.name}</h4>
+            <Heading>{route.unit.name}</Heading>
             <p>{unitLoad(route)}</p>
             {route.visits.length === 0 ? <p>{NO_VISITS_MSG}</p> : <Timetable visits={route.visits} chosen={chosen} grid={grid} />}
           </section>

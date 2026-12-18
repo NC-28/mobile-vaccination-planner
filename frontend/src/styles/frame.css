@@ -121,9 +121,12 @@ nav a,
   text-decoration: none;
 }
 
-.username {
+/* a long name is cut with an ellipsis, which needs a block */
+.who .username {
+  display: block;
   max-width: 14ch;
   overflow: hidden;
+  line-height: var(--control);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -181,8 +184,9 @@ nav a,
     padding: var(--s12) var(--side);
   }
 
-  .username {
+  .who .username {
     max-width: 100%;
+    line-height: 48px;
   }
 }
 
@@ -218,14 +222,23 @@ footer {
   font: 400 var(--t14) var(--text);
 }
 
+/* the pages about the site, side by side, each as easy to hit as a button */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s24);
+}
+
+.about a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
 @media (min-width: 720px) {
   .foot {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.text-page {
-  max-width: 704px;
 }
 
 .actions {

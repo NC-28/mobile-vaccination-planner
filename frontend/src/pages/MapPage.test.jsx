@@ -351,3 +351,12 @@ test('without one of the lists there are no squares', async () => {
   // nor towns, which would be other ones than on every other page
   expect(screen.getByRole('button', { name: areaName(BIGGEST) })).toBeTruthy()
 })
+
+test('a visitor is shown the example plan next to the main action', async () => {
+  setAccount(null)
+  open()
+  expect((await screen.findByRole('link', { name: 'Sign up to plan clinics' })).getAttribute('href')).toBe('/signup')
+  expect(screen.getByRole('link', { name: 'See an example plan' }).getAttribute('href')).toBe('/example')
+  act(() => setAccount(login))
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'See an example plan' })).toBeNull())
+})

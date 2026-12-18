@@ -253,7 +253,7 @@ figcaption {
     font: 700 var(--t60) var(--title);
   }
 
-  .example {
+  .home .example {
     grid-area: 1 / 2 / 3 / 3;
   }
 

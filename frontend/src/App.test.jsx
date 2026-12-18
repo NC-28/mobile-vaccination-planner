@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -29,6 +29,7 @@ import scenariosAnswer from './testdata/scenarios.json'
 import unitsAnswer from './testdata/units.json'
 import sitesAnswer from './testdata/vaccinationSites.json'
 import { HOME_TITLE, MAP_TITLE, NOT_FOUND_TITLE, SITE_NAME } from './pages.js'
+import { EXAMPLE_TITLE } from './pages/ExamplePage.jsx'
 import { LOADING_MSG } from './pages/ResultsPage.jsx'
 
 const OTHER_COUNTY = '36107'
@@ -353,4 +354,46 @@ test('a county that does not exist is ignored', async () => {
   const picker = await screen.findByRole('combobox', { name: COUNTY_LABEL })
   await waitFor(() => expect(picker.disabled).toBe(false))
   expect(picker.value).toBe(DEFAULT_COUNTY)
+})
+
+// the pages about the app, and the heading each one opens with
+const ABOUT_PAGES = [
+  ['/how-it-works', 'How it works'], ['/data', 'Data and limits'], ['/example', EXAMPLE_TITLE], ['/privacy', 'Privacy and terms'],
+  ['/accessibility', 'Accessibility']]
+
+test.each(ABOUT_PAGES)('%s opens its page, for a visitor and with an account', async (url, title) => {
+  for (const account of [null, login]) {
+    setAccount(account)
+    const page = renderAt(url)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
+    page.unmount()
+  }
+})
+
+test('the username leads to the account page, which a visitor can only see after logging in', async () => {
+  fakeApi({ [`GET ${CAMPAIGNS_PATH}`]: campaignsAnswer, [`GET ${UNITS_PATH}`]: unitsAnswer })
+  const user = userEvent.setup()
+  renderAt('/map')
+  await user.click(within(screen.getByRole('banner')).getByRole('link', { name: login.username }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Your account' })).toBeTruthy()
+  expect(await screen.findByText(`${campaignsAnswer[CAMPAIGNS_KEY].length} of 20`)).toBeTruthy()
+  // log out on the page itself
+  await user.click(within(screen.getByRole('main')).getByRole('button', { name: LOG_OUT }))
+  expect(await screen.findByRole('heading', { level: 1, name: LOG_IN })).toBeTruthy()
+  expect(address).toHaveBeenLastCalledWith('/login?next=%2Faccount')
+})
+
+test('the header and the footer have each link once', () => {
+  for (const account of [null, login]) {
+    setAccount(account)
+    const page = renderAt('/data')
+    const links = ['banner', 'contentinfo'].flatMap((role) => within(screen.getByRole(role)).getAllByRole('link'))
+      .map((link) => link.getAttribute('href'))
+    expect(new Set(links).size).toBe(links.length)
+    expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['immunization clinics', 'https://www.nyc.gov/site/doh/services/immunization-clinics.page'],
+      ["your county's health department", 'https://www.health.ny.gov/contact/contact_information/'],
+      ['Data and limits', '/data'], ['Privacy and terms', '/privacy'], ['Accessibility', '/accessibility']])
+    page.unmount()
+  }
 })

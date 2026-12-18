@@ -30,15 +30,16 @@ function dosesSentence({ sites_selected: n, doses_allocated: given, doses_unused
   return `${sites}, and ${left === 0 ? 'none are left over' : `${formatCount(left)} are left over`}.`
 }
 
-// the answer of a plan: how many more people get access, the share before and after, and the doses
-function RunAnswer({ metrics, county, radius }) {
+// the answer of a plan: how many more people get access, the share before and after, and the doses. people
+// has the people of each part of the bar, if they're known
+export function RunAnswer({ metrics, county, radius, people }) {
   const { title } = planAnswer({ county, people: metrics.additional_population, radius })
   const [before, after] = [metrics.baseline_coverage_pct, metrics.post_coverage_pct]
   return (
     <>
       <p className="plan-answer">{title}</p>
       <p>{`The share of people with access goes from ${formatPercent(before)} to ${formatPercent(after)}.`}</p>
-      <AccessBar before={before} after={after} gain={metrics.additional_population} />
+      <AccessBar before={before} after={after} gain={metrics.additional_population} people={people} />
       <p>{dosesSentence(metrics)}</p>
     </>
   )

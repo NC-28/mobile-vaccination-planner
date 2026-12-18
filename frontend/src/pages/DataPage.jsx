@@ -1,0 +1,107 @@
+import { Cell, Row, Table } from '../components/Table.jsx'
+import Title from '../components/Title.jsx'
+import { DOSES_PER_SITE } from '../limits.js'
+import { DATA } from '../pages.js'
+
+export const SOURCES_TABLE = 'Sources'
+// the columns of the table
+const WHAT = 'What'
+const FROM = 'From'
+const AS_OF = 'As of'
+const HOW_MANY = 'How many'
+const OSM = { name: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright' }
+
+// where each number comes from. the counts are those of README.md, the dates those of the data's own READMEs
+export const SOURCES = [
+  {
+    what: 'Areas and their people',
+    from: { name: 'US Census Bureau, Centers of Population', url: 'https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html' },
+    asOf: '2020 Census',
+    count: '5,411 areas',
+  },
+  {
+    what: 'Vaccination sites',
+    from: { name: 'New York State Medicaid Enrolled Provider Listing', url: 'https://health.data.ny.gov/d/keti-qx5t' },
+    asOf: 'November 23, 2026',
+    count: '4,208 pharmacies, 22 of them just across the state line',
+  },
+  {
+    what: 'Public schools, libraries and colleges',
+    from: {
+      name: "New York State Education Department, published by the state's ITS Geospatial Services",
+      url: 'https://nysgeohub.ny.gov/arcgis/rest/services/Education/NYS_Schools/MapServer',
+    },
+    asOf: 'Downloaded December 9, 2026. The service gives no date',
+    count: '4,391 schools, 762 libraries and 332 colleges',
+  },
+  {
+    what: 'City, town and village halls',
+    from: { name: 'US Geological Survey, The National Map', url: 'https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer' },
+    asOf: 'Downloaded December 10, 2026. Its records are from 2018 to 2026',
+    count: '1,220',
+  },
+  { what: 'Community centers', from: OSM, asOf: 'December 8, 2026', count: '535' },
+  { what: 'Streets behind the maps', from: OSM, asOf: 'Today', count: 'Only to look at. No number depends on them' },
+]
+
+// each source, what it gives, how old it is and how many
+export function SourcesTable() {
+  return (
+    <Table label={SOURCES_TABLE} head={[WHAT, FROM, AS_OF, HOW_MANY]}>
+      {SOURCES.map(({ what, from, asOf, count }) => (
+        <Row key={what}>
+          <Cell name>{what}</Cell>
+          <Cell label={FROM}><a href={from.url}>{from.name}</a></Cell>
+          <Cell label={AS_OF}>{asOf}</Cell>
+          <Cell label={HOW_MANY}>{count}</Cell>
+        </Row>
+      ))}
+    </Table>
+  )
+}
+
+// where the numbers come from, how old they are, and what they can't tell you
+function DataPage() {
+  return (
+    <article className="text-page data-page">
+      <Title>{DATA.title}</Title>
+      <p className="lead">Where the numbers come from, how old they are, and what they can&apos;t tell you.</p>
+
+      <h2>Sources</h2>
+      <SourcesTable />
+
+      <h2>What the numbers leave out</h2>
+      <ul>
+        <li>Distances are straight lines. A river or a hill in between doesn&apos;t count, and the way by road is longer.</li>
+        <li>The people are those of the 2020 Census, and each area is one point.</li>
+        <li>
+          Vaccination sites are the pharmacies on the state&apos;s Medicaid list, without Rite Aid, which closed all its stores in 2025.
+          Some belong to hospitals, health centers or a health department. Doctors&apos; offices and clinics without a pharmacy
+          aren&apos;t in the data.
+        </li>
+        <li>Nobody has checked that each pharmacy is open today, or which vaccines it gives.</li>
+        <li>Nobody has asked the candidate sites either. A school may say no. None of the loaded places has opening hours.</li>
+        <li>
+          {`Every loaded candidate site counts as big enough for ${DOSES_PER_SITE} doses a day. That's FEMA's planning figure for a mobile clinic, not a fact about the building.`}
+        </li>
+        <li>
+          Reaching an area isn&apos;t vaccinating everyone in it. An area counts as reached when a clinic comes within the radius for a
+          day, even if it has fewer doses than the area has people.
+        </li>
+        <li>The app measures how far away people are. It doesn&apos;t know who needs a vaccine, or who wants one.</li>
+        <li>Each campaign is planned by itself. Two can send out the same mobile unit on the same day.</li>
+        <li>A few places are listed under the wrong county in the sources, such as a school in Manhattan under Dutchess County.</li>
+        <li>Most names come in capitals, and the app writes them normally. A few abbreviations may look wrong.</li>
+      </ul>
+
+      <h2>Credits</h2>
+      <p>
+        {'Community centers and streets: © OpenStreetMap contributors, available under the '}
+        <a href={OSM.url}>Open Database License</a>.
+      </p>
+      <p>Typefaces: National Park and Public Sans, both under the SIL Open Font License.</p>
+    </article>
+  )
+}
+
+export default DataPage

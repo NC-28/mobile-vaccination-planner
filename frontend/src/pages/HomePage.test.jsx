@@ -114,3 +114,9 @@ test('without the API, only the counties are missing', async () => {
   await userEvent.click(screen.getByRole('button', { name: RETRY_BUTTON }))
   expect(await screen.findByRole('link', { name: 'Albany' })).toBeTruthy()
 })
+
+test('leads to the example plan, and to where the data comes from', () => {
+  open()
+  expect(screen.getByRole('link', { name: 'See an example plan' }).getAttribute('href')).toBe('/example')
+  expect(screen.getByRole('link', { name: 'Data and limits' }).getAttribute('href')).toBe('/data')
+})

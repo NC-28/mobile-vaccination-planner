@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { setAccount } from '../account.js'
 import { logIn, signUp } from '../api/client.js'
 import { PASSWORD } from '../form.js'
-import { LOGIN, SIGNUP } from '../pages.js'
+import { LOGIN, PRIVACY, SIGNUP } from '../pages.js'
 import FieldsForm from './FieldsForm.jsx'
 import PersonCheck from './PersonCheck.jsx'
 import Title from './Title.jsx'
@@ -83,6 +83,12 @@ function AccountForm({ mode, as }) {
         <Link to={other.path + search}>{other.title}</Link>
       </p>
       {mode === LOG_IN && <p>{FORGOTTEN_MSG}</p>}
+      {mode === SIGN_UP && (
+        <p>
+          {"What's stored about you is on the page "}
+          <Link to={PRIVACY.path}>{PRIVACY.title}</Link>.
+        </p>
+      )}
     </div>
   )
 }

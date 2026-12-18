@@ -8,7 +8,7 @@ import FieldsForm from '../components/FieldsForm.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Title from '../components/Title.jsx'
 import { formatCount, formatRadius } from '../format.js'
-import { CAMPAIGNS, MAP, MAP_TITLE, SIGNUP, resultsPath } from '../pages.js'
+import { CAMPAIGNS, EXAMPLE, EXAMPLE_LINK, MAP, MAP_TITLE, SIGNUP, resultsPath } from '../pages.js'
 import useLoad from '../useLoad.js'
 import { NO_RESULTS_MSG } from './ResultsPage.jsx'
 
@@ -154,7 +154,12 @@ function MapPage({ form, county, countyPicker, first }) {
         </>
       )}
       note={campaign && !results ? NO_RESULTS_MSG : undefined}
-      action={fips && <Link className="button main" to={where}>{next}</Link>}
+      action={fips && (
+        <p className="actions">
+          <Link className="button main" to={where}>{next}</Link>
+          {!loggedIn && <Link to={EXAMPLE.path}>{EXAMPLE_LINK}</Link>}
+        </p>
+      )}
       more={!campaignId && first && PLACE_HINT}
     />
   )

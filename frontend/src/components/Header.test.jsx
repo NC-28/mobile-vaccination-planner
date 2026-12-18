@@ -26,11 +26,12 @@ test('has one link to each page that the person can use', () => {
   open()
   expect(links()).toEqual([
     ['Skip to content', '#content'], ['Mobile Vaccination Planner', '/'], ['Map', '/map'], ['Sites', '/sites'],
-    ['Log in', '/login'], ['Sign up', '/signup']])
+    ['Example plan', '/example'], ['How it works', '/how-it-works'], ['Log in', '/login'], ['Sign up', '/signup']])
   act(() => setAccount(login))
   expect(links()).toEqual([
     ['Skip to content', '#content'], ['Mobile Vaccination Planner', '/'], ['Campaigns', '/campaigns'],
-    ['Mobile units', '/units'], ['Map', '/map'], ['Sites', '/sites']])
+    ['Mobile units', '/units'], ['Map', '/map'], ['Sites', '/sites'], ['How it works', '/how-it-works'],
+    [login.username, '/account']])
 })
 
 test('the menu of a phone opens and closes with its button, with esc and with a link', async () => {

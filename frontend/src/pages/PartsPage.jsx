@@ -14,6 +14,7 @@ import { FORM_PARTS } from './FormParts.jsx'
 import { LIST_PARTS } from './ListParts.jsx'
 import { MAP_PARTS } from './MapParts.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
+import { TEXT_PARTS } from './TextParts.jsx'
 
 const COLORS = {
   '--ink': 'Text, lines, the main button', '--ink-soft': 'Quieter text, the border of boxes',
@@ -203,6 +204,7 @@ const PARTS = {
   ...FORM_PARTS,
   ...LIST_PARTS,
   ...CAMPAIGN_PARTS,
+  ...TEXT_PARTS,
 }
 
 // every part in every state, for development

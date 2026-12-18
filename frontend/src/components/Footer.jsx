@@ -1,3 +1,9 @@
+import { Link } from 'react-router-dom'
+import { ACCESSIBILITY, DATA, PRIVACY } from '../pages.js'
+
+// the pages about the site itself
+export const ABOUT = [DATA, PRIVACY, ACCESSIBILITY]
+
 // help for people who need a vaccine, and what this site is. without a list, since tests count the
 // list items of the map page
 function Footer() {
@@ -16,9 +22,15 @@ function Footer() {
             <a href="https://www.health.ny.gov/contact/contact_information/">your county's health department</a>
           </p>
         </div>
-        <p className="small">
-          A personal project. It isn't a government site and gives no medical advice.
-        </p>
+        <div>
+          <h2>About this site</h2>
+          <p className="about">
+            {ABOUT.map(({ path, title }) => <Link key={path} to={path}>{title}</Link>)}
+          </p>
+          <p className="small">
+            A personal project. It isn't a government site and gives no medical advice.
+          </p>
+        </div>
       </div>
     </footer>
   )

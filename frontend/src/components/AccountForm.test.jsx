@@ -212,3 +212,12 @@ test('a password that is too long is not cut off, so the backend can say so', as
   expect(await screen.findByText('too long')).toBeTruthy()
   expect(bodies()[0].password).toBe(tooLong)
 })
+
+test('only the sign-up page says where to read what is stored', () => {
+  const { page } = open({}, '/signup')
+  expect(link('Privacy and terms').getAttribute('href')).toBe('/privacy')
+  expect(link('Privacy and terms').parentElement.textContent).toBe("What's stored about you is on the page Privacy and terms.")
+  page.unmount()
+  open()
+  expect(screen.queryByRole('link', { name: 'Privacy and terms' })).toBeNull()
+})

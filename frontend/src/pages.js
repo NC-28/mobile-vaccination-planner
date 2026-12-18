@@ -41,7 +41,34 @@ export const SIGNUP = {
   description: 'Make an account with a username and a password to plan mobile vaccination clinics.',
   lead: PRIVATE,
 }
-export const PAGES = [HOME, MAP, SITES, LOGIN, SIGNUP]
+export const HOW = {
+  path: '/how-it-works',
+  title: 'How it works',
+  description: 'How the app finds areas without a vaccination site nearby, picks places for mobile clinics and plans who goes where, with Broome County as the example.',
+}
+export const DATA = {
+  path: '/data',
+  title: 'Data and limits',
+  description: 'Where the numbers of the Mobile Vaccination Planner come from, how old they are, and what they can\'t tell you.',
+}
+export const EXAMPLE = {
+  path: '/example',
+  title: 'Example plan',
+  description: 'A finished plan for Broome County: which places three mobile units visit in two days, and how many more people get access.',
+}
+export const PRIVACY = {
+  path: '/privacy',
+  title: 'Privacy and terms',
+  description: 'What the Mobile Vaccination Planner stores, what others get to see, and what it\'s for.',
+}
+export const ACCESSIBILITY = {
+  path: '/accessibility',
+  title: 'Accessibility',
+  description: 'How the Mobile Vaccination Planner works with a keyboard and a screen reader, and what doesn\'t work yet.',
+}
+// the link to it on the home page and the map
+export const EXAMPLE_LINK = 'See an example plan'
+export const PAGES = [HOME, MAP, SITES, LOGIN, SIGNUP, HOW, DATA, EXAMPLE, PRIVACY, ACCESSIBILITY]
 
 // these need an account
 export const CAMPAIGNS = { path: '/campaigns', title: 'Campaigns' }
@@ -49,7 +76,8 @@ export const CAMPAIGNS = { path: '/campaigns', title: 'Campaigns' }
 export const RESULTS = { path: '/campaigns/:id/results', title: 'Results' }
 export const SHEETS = { path: '/campaigns/:id/sheets', title: 'Route sheets' }
 export const UNITS = { path: '/units', title: 'Mobile units' }
-export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, SHEETS, UNITS].map(({ path }) => path)
+export const ACCOUNT = { path: '/account', title: 'Your account' }
+export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, SHEETS, UNITS, ACCOUNT].map(({ path }) => path)
 
 export const countyPath = (fips) => `${MAP.path}?${COUNTY_PARAM}=${fips}`
 export const resultsPath = (id) => RESULTS.path.replace(':id', id)

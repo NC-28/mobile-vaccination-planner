@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { setAccount, useAccount } from '../account.js'
-import { CAMPAIGNS, HOME, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
+import { ACCOUNT, CAMPAIGNS, EXAMPLE, HOME, HOW, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 
@@ -10,6 +10,9 @@ export const MENU_BUTTON = 'Menu'
 const SKIP_LINK = 'Skip to content'
 // the id of <main>
 export const CONTENT = 'content'
+// the menu, for visitors and with an account
+export const VISITOR_MENU = [MAP, SITES, EXAMPLE, HOW]
+export const ACCOUNT_MENU = [CAMPAIGNS, UNITS, MAP, SITES, HOW]
 
 // the name of the site, the menu, and who is logged in. on a phone, the button opens the menu, which
 // is the same one
@@ -53,13 +56,13 @@ function Header() {
         </button>
         <div id="menu" className={open ? 'menu open' : 'menu'}>
           <nav aria-label="Main">
-            {(account ? [CAMPAIGNS, UNITS, MAP, SITES] : [MAP, SITES]).map(({ path, title }) => (
+            {(account ? ACCOUNT_MENU : VISITOR_MENU).map(({ path, title }) => (
               <NavLink key={path} to={path}>{title}</NavLink>
             ))}
           </nav>
           {account ? (
             <div className="who">
-              <span className="username" title={account.username}>{account.username}</span>
+              <NavLink className="username" to={ACCOUNT.path} title={account.username}>{account.username}</NavLink>
               <button type="button" className="quiet" onClick={() => setAccount(null)}>{LOG_OUT}</button>
             </div>
           ) : (

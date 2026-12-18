@@ -13,7 +13,8 @@ import Header, { CONTENT } from './components/Header.jsx'
 import Message from './components/Message.jsx'
 import { safeNext } from './next.js'
 import {
-  CAMPAIGNS, COUNTY_PARAM, HOME, LOGIN, MAP, PRIVATE_PATHS, RESULTS, SHEETS, SIGNUP, SITES, UNITS,
+  ACCESSIBILITY, ACCOUNT, CAMPAIGNS, COUNTY_PARAM, DATA, EXAMPLE, HOME, HOW, LOGIN, MAP, PRIVACY, PRIVATE_PATHS, RESULTS, SHEETS,
+  SIGNUP, SITES, UNITS,
 } from './pages.js'
 import CampaignsPage from './pages/CampaignsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -32,6 +33,17 @@ export const ENDED_MSG =
 
 // every part of the design, only with the development server. the build leaves it out
 const PartsPage = import.meta.env.DEV && lazy(() => import('./pages/PartsPage.jsx'))
+// pages that few people open, loaded when they do
+const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
+const TEXT_PAGES = [
+  [HOW, lazy(() => import('./pages/HowPage.jsx'))],
+  [DATA, lazy(() => import('./pages/DataPage.jsx'))],
+  [EXAMPLE, lazy(() => import('./pages/ExamplePage.jsx'))],
+  [PRIVACY, lazy(() => import('./pages/PrivacyPage.jsx'))],
+  [ACCESSIBILITY, lazy(() => import('./pages/AccessibilityPage.jsx'))],
+]
+export const LOADING_PAGE = 'Loading the page…'
+const loading = <p className="waiting">{LOADING_PAGE}</p>
 
 // another page opens at its top, with the focus on its title, or on <main> while it's still loading. on
 // the way back, the place is up to the browser. someone else's page starts fresh, so it gets the focus too
@@ -101,6 +113,7 @@ function App() {
     [RESULTS.path]: <ResultsPage form={form} />,
     [SHEETS.path]: <SheetsPage />,
     [UNITS.path]: <UnitsPage county={county} countyPicker={countyPicker} />,
+    [ACCOUNT.path]: <Suspense fallback={loading}><AccountPage /></Suspense>,
   }
 
   return (
@@ -127,6 +140,9 @@ function App() {
                   <AccountForm key={page.title} mode={page.title} />
                 )}
               />
+            ))}
+            {TEXT_PAGES.map(([{ path }, Page]) => (
+              <Route key={path} path={path} element={<Suspense fallback={loading}><Page /></Suspense>} />
             ))}
             {PRIVATE_PATHS.map((path) => (
               <Route key={path} path={path} element={account ? privatePages[path] : <ToLogin />} />

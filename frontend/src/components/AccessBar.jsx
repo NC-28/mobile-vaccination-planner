@@ -9,10 +9,12 @@ const HIGH = 12 // px, of the ruler
 
 // a part worked out from two percents of the api, without the noise of floating point
 const points = (n) => Number(n.toFixed(2))
+const inPeople = (n) => `${formatCount(n)} ${n === 1 ? 'person' : 'people'}`
 
 // before and after a plan as one bar in the map's colors, the ruler below it, and the three parts in rows.
-// before and after are the api's percents, gain its people
-function AccessBar({ before, after, gain }) {
+// before and after are the api's percents, gain its people. people has the people of every part, by its
+// kind, where they're known
+function AccessBar({ before, after, gain, people }) {
   const parts = [['served', before], ['gains', points(after - before)], ['none', points(100 - after)]]
   const sentence = parts.map(([kind, share]) => `${ACCESS_ROWS[kind]}: ${formatPercent(share)}`).join('. ')
   return (
@@ -40,7 +42,7 @@ function AccessBar({ before, after, gain }) {
                 <Swatch kind={kind} />
                 {ACCESS_ROWS[kind]}
               </th>
-              <td className="number">{kind === 'gains' && `${formatCount(gain)} ${gain === 1 ? 'person' : 'people'}`}</td>
+              <td className="number">{people ? inPeople(people[kind]) : kind === 'gains' && inPeople(gain)}</td>
               <td className="number">{formatPercent(share)}</td>
             </tr>
           ))}
