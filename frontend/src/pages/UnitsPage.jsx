@@ -2,6 +2,7 @@ import { UNITS_PATH, getCounties, getPlaces, getUnits } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import Records from '../components/Records.jsx'
 import Title from '../components/Title.jsx'
+import { useMemo } from 'react'
 import { HOURS, INT, NUMERIC, START, YES_NO } from '../form.js'
 import { formatCount, formatHours } from '../format.js'
 import { UNITS } from '../pages.js'
@@ -44,11 +45,11 @@ export const TEXTS = {
 function UnitsPage({ county, countyPicker }) {
   const counties = useLoad(getCounties)
   const places = useLoad(getPlaces, county)
-  const start = {
-    center: counties.data?.find(({ fips }) => fips === county)?.location,
-    places: places.data,
-  }
-  const fields = FIELDS.map((field) => (field.input_type === START ? { ...field, ...start } : field))
+  const center = counties.data?.find(({ fips }) => fips === county)?.location
+  // a place of its own is picked on a map of the county
+  const around = useMemo(() => [center, ...(places.data?.values() ?? [])].filter(Boolean), [center, places.data])
+  const fields = useMemo(() => FIELDS.map((field) => (
+    field.input_type === START ? { ...field, center, places: places.data, around } : field)), [center, places.data, around])
 
   return (
     <section>

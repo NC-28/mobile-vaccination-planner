@@ -189,6 +189,15 @@ input {
   color: var(--ink);
 }
 
+/* a tick box. its label can be pressed too */
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
 /* what you type in or pick from */
 input:not([type='checkbox']),
 select {

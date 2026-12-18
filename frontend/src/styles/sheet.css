@@ -63,16 +63,38 @@ main:has(.sheet) {
   width: 100%;
 }
 
+/* the radius, its button beside it, and what's wrong below both */
 .place .fields-form {
-  flex-wrap: nowrap;
-  gap: var(--s8);
+  grid-template-columns: 60px auto;
+  align-items: end;
+  gap: var(--s4) var(--s8);
   margin: 0;
 }
 
+.place .field {
+  display: contents;
+}
+
 /* its words are wider than the box, and go on above the button */
-.place .fields-form label {
-  width: 60px;
+.place .field > label {
+  grid-area: 1 / 1;
   white-space: nowrap;
+}
+
+.place .field > input {
+  grid-area: 2 / 1;
+}
+
+.place .send {
+  grid-area: 2 / 2;
+}
+
+.place .field-error {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
+.place .send .main {
+  width: auto;
 }
 
 .place input {
@@ -254,13 +276,6 @@ main:has(.sheet) {
   margin-left: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.legend input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--ink);
 }
 
 /* the rows without a box to tick keep its place */

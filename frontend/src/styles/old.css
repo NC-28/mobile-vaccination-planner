@@ -58,21 +58,6 @@
   width: auto;
 }
 
-.fields-form,
-.field-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.fields-form label {
-  display: flex;
-  flex-direction: column;
-  font: 400 var(--t14) var(--text);
-}
-
 .result-stats {
   display: flex;
   flex-wrap: wrap;
@@ -106,34 +91,6 @@
   border: var(--thick) solid var(--ink);
 }
 
-fieldset.fields-form {
-  border: 0;
-  padding: 0;
-  margin: 0 0 16px;
-}
-
-.field-group {
-  margin: 0;
-  padding: 4px 12px 8px;
-  border: 1px solid var(--line);
-}
-
-/* the label goes after the box, one to a line */
-.fields-form .tick {
-  flex-direction: row;
-  flex-basis: 100%;
-  align-items: center;
-  gap: 8px;
-}
-
-.fields-form .tick input[type='checkbox'] {
-  align-self: center;
-}
-
-.fields-form .wide {
-  flex: 1 1 360px;
-}
-
 .hints p {
   margin: 4px 0;
   font: 400 var(--t14) var(--text);
@@ -141,17 +98,6 @@ fieldset.fields-form {
 
 .hints {
   margin-bottom: 16px;
-}
-
-.field-group legend {
-  font: 400 var(--t14) var(--text);
-}
-
-.fields-form input[type='checkbox'] {
-  align-self: flex-start;
-  width: 16px;
-  height: 16px;
-  margin: 3px 0;
 }
 
 /* only groups boxes and buttons, to turn them off together */

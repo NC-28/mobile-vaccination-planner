@@ -1,0 +1,276 @@
+/* forms: one question after the other, two in a row from 720px, and the button at the end */
+
+.fields-form {
+  display: grid;
+  gap: var(--s24);
+  min-width: 0;
+  max-width: 720px;
+  margin: 0 0 var(--s16);
+  padding: 0;
+  border: 0;
+}
+
+/* a question: its label, a hint, the box and what's wrong with it */
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* a text, a question with several boxes, and what comes after the questions, are as wide as the form */
+.field.wide,
+.fields-form > :not(.field) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 720px) {
+  .fields-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the question. the boxes of a question with several have their own labels, which are quieter */
+div.field > label,
+.field > legend {
+  font: 600 var(--t16) var(--text);
+}
+
+/* a tick box beside another box stands in its line */
+.field:has(> .tick) {
+  align-content: end;
+}
+
+/* a legend isn't part of the grid, so its room below is its own */
+.field > legend {
+  padding: 0 0 var(--s4);
+}
+
+.field .hint {
+  margin: 0;
+}
+
+.field > label:not(.tick),
+.pair label {
+  display: grid;
+  gap: var(--s4);
+}
+
+.field-error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s8);
+  margin: 0;
+  color: var(--error);
+}
+
+.field-error .icon {
+  position: relative;
+  top: 2px;
+}
+
+/* numbers, dates and times are short */
+.field input[type='number'],
+.field input[type='date'],
+.field input[type='time'] {
+  max-width: 200px;
+}
+
+/* a tick box, with the whole line to press */
+.tick {
+  display: flex;
+  align-items: center;
+  gap: var(--s12);
+  min-height: var(--control);
+  font: 400 var(--t16) var(--text);
+  cursor: pointer;
+}
+
+/* the mobile units that go, with a line between them */
+.tick-list .tick {
+  padding: var(--s8) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tick-list .tick:first-child {
+  border-top: 1px solid var(--line);
+}
+
+/* two boxes that belong together, like latitude and longitude */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12) var(--s24);
+}
+
+.pair label {
+  flex: 0 1 200px;
+}
+
+/* the days of the week, joined, in one line. two at 320px */
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s8) var(--s12);
+  margin-bottom: var(--s8);
+}
+
+/* its words start where the days do, also on a line of their own */
+.days .quiet {
+  margin-left: calc(-1 * var(--s8));
+}
+
+.week {
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: var(--thick);
+}
+
+.week label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: var(--control);
+  margin-left: calc(-1 * var(--thick));
+  padding: 0 var(--s8);
+  border: var(--thick) solid var(--ink-soft);
+  background: var(--paper);
+  font: 600 var(--t16) var(--text);
+  cursor: pointer;
+}
+
+.week label:first-child {
+  border-top-left-radius: var(--corner);
+  border-bottom-left-radius: var(--corner);
+}
+
+.week label:last-child {
+  border-top-right-radius: var(--corner);
+  border-bottom-right-radius: var(--corner);
+}
+
+/* the box itself is the whole day, but unseen */
+.week input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.week label:has(:checked) {
+  z-index: 1;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.week label:has(:focus-visible) {
+  z-index: 2;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--mark);
+}
+
+.week label:has(:disabled) {
+  border-color: var(--line);
+  background: var(--tint);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.week label:has(:checked:disabled) {
+  background: var(--ink-soft);
+  color: var(--paper);
+}
+
+@media (hover: hover) {
+  .week label:not(:has(:checked, :disabled)):hover {
+    background: var(--mark);
+  }
+}
+
+/* a map to press on for a place, without squares, and a cross in its middle */
+.point-picker .frame {
+  height: 320px;
+}
+
+.point-picker .frame::before,
+.point-picker .frame::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 24px;
+  height: var(--thick);
+  outline: 1px solid var(--paper);
+  background: var(--ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.point-picker .frame::before {
+  width: var(--thick);
+  height: 24px;
+}
+
+.point-picker .zoom {
+  top: var(--s12);
+  right: auto;
+  left: var(--s12);
+  align-items: flex-start;
+}
+
+.point-picker {
+  margin-bottom: var(--s12);
+}
+
+.point-picker .middle {
+  margin-top: var(--s12);
+}
+
+.point-picker .message {
+  margin: 0;
+}
+
+/* the button at the end, cancel next to it, and a word while it sends */
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12);
+}
+
+/* only after 400ms, so that a quick answer shows nothing */
+.sending {
+  color: var(--ink-soft);
+  animation: appear 1ms 400ms backwards;
+}
+
+@media (max-width: 719px) {
+  .send .main {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .week label:has(:checked) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* the system draws its own arrow */
+  select {
+    appearance: auto;
+  }
+}

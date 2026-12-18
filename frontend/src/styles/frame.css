@@ -248,16 +248,8 @@ footer {
   max-width: 360px;
 }
 
-.account-page .fields-form label {
-  flex: 1 1 100%;
-  gap: var(--s4);
-  font: 600 var(--t16) var(--text);
-}
-
-/* closer to its own box than to the next one */
-.account-page .hint {
-  flex: 1 1 100%;
-  margin: calc(-1 * var(--s8)) 0 var(--s12);
+.account-page .fields-form {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .person-check .message {
@@ -270,7 +262,6 @@ footer {
 
 /* as big as cloudflare's widget with the line it stands on, so nothing moves once it's there */
 .person-check {
-  flex: 1 1 100%;
   min-height: 72px;
 }
 

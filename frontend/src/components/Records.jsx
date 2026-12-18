@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAccount } from '../account.js'
 import { addRecord, deleteRecord, updateRecord } from '../api/client.js'
+import { POINT } from '../form.js'
 import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
 import LoadError from './LoadError.jsx'
@@ -27,6 +28,10 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState(null)
   const [ask, question] = useQuestion()
+  // a new one's place is picked on a map of the others
+  const around = useMemo(() => records.data?.map(({ location }) => location).filter(Boolean), [records.data])
+  const withAround = useMemo(
+    () => fields.map((field) => (field.input_type === POINT ? { ...field, around } : field)), [fields, around])
 
   // make a change, then show the list as it is now, even if it failed
   async function change(request) {
@@ -71,7 +76,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
         // only hidden during an edit, so it keeps what was typed
         <div hidden={editing !== null}>
           <FieldsForm
-            fields={fields}
+            fields={withAround}
             submitLabel={texts.add}
             disabled={waiting}
             onSubmit={(values) => change(() => addRecord(path, { ...fixed, ...values }))}
@@ -82,7 +87,7 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
         <>
           <h2>{`${EDIT_BUTTON} ${editing.name}`}</h2>
           <FieldsForm
-            fields={fields}
+            fields={withAround}
             values={editing}
             submitLabel={SAVE_BUTTON}
             onSubmit={saveEdit}
