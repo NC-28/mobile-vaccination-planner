@@ -307,9 +307,17 @@ button[aria-pressed='true']::before {
 
 .logo {
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
+  width: var(--logo);
+  height: var(--logo);
+  fill: currentColor;
+}
+
+.logo .road {
+  fill: var(--road);
+}
+
+.logo .clinic {
+  fill: var(--clinic);
 }
 
 /* something needs attention, or went wrong */
@@ -469,8 +477,8 @@ dialog::backdrop {
   max-width: none;
   height: 56px;
   margin: 0;
-  /* the logo's room */
-  padding: 0 var(--side) 0 calc(var(--left) + 36px);
+  /* the logo's room, with the gap after it in .site-name */
+  padding: 0 var(--side) 0 calc(var(--left) + var(--logo) + var(--s8));
   border-bottom: var(--thick) solid var(--ink);
 }
 

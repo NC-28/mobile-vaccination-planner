@@ -50,6 +50,9 @@
   --served: #4590cf;
   --gains: #1453a0;
   --land: #f3f4f2;
+  /* the road and the clinic of the logo. public/favicon.svg, apple-touch-icon.png and logo.svg have them too */
+  --road: #08a980;
+  --clinic: #01a2c2;
   /* the line of K08 on a box to pick from, where css can't color it */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2312332c' stroke-width='2.75'%3E%3Cpath d='M4.5 7.5 10 13l5.5-5.5'/%3E%3C/svg%3E");
   /* ink over the page behind a question */
@@ -90,6 +93,8 @@
   /* a control, and one in a table row, which is lower with a mouse */
   --control: 44px;
   --row-control: 44px;
+  /* the logo in the header. any smaller, and its plus gets thinner than 2px on an ordinary screen */
+  --logo: 36px;
 
   --fast: 100ms;
   --open: 200ms;
@@ -109,6 +114,8 @@
 @media (max-width: 719px) {
   :root {
     --side: var(--s16);
+    /* next to the smaller name. phones have sharper screens */
+    --logo: 30px;
   }
 }
 
