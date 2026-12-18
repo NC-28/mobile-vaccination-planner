@@ -22,7 +22,7 @@ const COLORS = {
   '--line': 'Lines between rows', '--tint': 'Buttons that are off', '--paper': 'The page',
   '--mark': 'Picked, pointed at, the keyboard', '--error': 'Errors, and Delete in the question',
   '--none': 'Areas without access', '--served': 'Areas with access', '--gains': 'Areas that gain access',
-  '--land': 'The ground of the map',
+  '--land': 'The ground of the map', '--road': 'The road of the logo', '--clinic': 'The clinic of the logo',
 }
 const TITLES = ['t60', 't40', 't30', 't24', 't20']
 const TEXTS = ['t20', 't18', 't16', 't14']
@@ -169,6 +169,7 @@ const PARTS = {
       <Logo />
       <img src="/favicon.svg" alt="" width="32" height="32" />
       <img src="/favicon.svg" alt="" width="16" height="16" />
+      <img src="/apple-touch-icon.png" alt="" width="180" height="180" />
     </p>
   ),
   'K10 Question': <Asks name="Broome flu clinics" />,

@@ -8,9 +8,9 @@
 }
 
 @font-face {
-  font-family: 'National Park Variable';
-  src: url('@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2') format('woff2');
-  font-weight: 200 800;
+  font-family: 'Montserrat Variable';
+  src: url('@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -26,12 +26,12 @@
 }
 
 @font-face {
-  font-family: 'National Park Fallback';
+  font-family: 'Montserrat Fallback';
   src: local('Arial Bold');
   font-weight: 700;
-  size-adjust: 101.5%;
-  ascent-override: 103.3%;
-  descent-override: 30.1%;
+  size-adjust: 112%;
+  ascent-override: 86.4%;
+  descent-override: 22.4%;
   line-gap-override: 0%;
 }
 
@@ -50,13 +50,17 @@
   --served: #4590cf;
   --gains: #1453a0;
   --land: #f3f4f2;
+  /* the road and the clinic of the logo. public/favicon.svg, public/apple-touch-icon.png and docs/images/logo.svg have
+     them too */
+  --road: #08a980;
+  --clinic: #01a2c2;
   /* the line of K08 on a box to pick from, where css can't color it */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2312332c' stroke-width='2.75'%3E%3Cpath d='M4.5 7.5 10 13l5.5-5.5'/%3E%3C/svg%3E");
   /* ink over the page behind a question */
   --veil: rgb(18 51 44 / 35%);
 
   /* titles, buttons and the letters on a map, and everything else */
-  --title: 'National Park Variable', 'National Park Fallback', sans-serif;
+  --title: 'Montserrat Variable', 'Montserrat Fallback', sans-serif;
   --text: 'Public Sans Variable', 'Public Sans Fallback', sans-serif;
 
   /* size and line, for the font shorthand. they grow with the browser's own setting */
@@ -90,6 +94,8 @@
   /* a control, and one in a table row, which is lower with a mouse */
   --control: 44px;
   --row-control: 44px;
+  /* the logo in the header. any lower, and the line below the name gets too small to read */
+  --logo: 48px;
 
   --fast: 100ms;
   --open: 200ms;
@@ -109,6 +115,8 @@
 @media (max-width: 719px) {
   :root {
     --side: var(--s16);
+    /* the name alone */
+    --logo: 28px;
   }
 }
 

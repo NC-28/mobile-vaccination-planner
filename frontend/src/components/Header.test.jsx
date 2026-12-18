@@ -25,11 +25,11 @@ const links = () => screen.getAllByRole('link').map((link) => [link.textContent,
 test('has one link to each page that the person can use', () => {
   open()
   expect(links()).toEqual([
-    ['Skip to content', '#content'], ['Mobile Vaccination Planner', '/'], ['Map', '/map'], ['Sites', '/sites'],
+    ['Skip to content', '#content'], ['Reach', '/'], ['Map', '/map'], ['Sites', '/sites'],
     ['Example plan', '/example'], ['How it works', '/how-it-works'], ['Log in', '/login'], ['Sign up', '/signup']])
   act(() => setAccount(login))
   expect(links()).toEqual([
-    ['Skip to content', '#content'], ['Mobile Vaccination Planner', '/'], ['Campaigns', '/campaigns'],
+    ['Skip to content', '#content'], ['Reach', '/'], ['Campaigns', '/campaigns'],
     ['Mobile units', '/units'], ['Map', '/map'], ['Sites', '/sites'], ['How it works', '/how-it-works'],
     [login.username, '/account']])
 })

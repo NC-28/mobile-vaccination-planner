@@ -128,12 +128,18 @@ p.parts-narrow {
   background: var(--paper);
 }
 
-.preview .site-name {
+.preview .logo {
   margin-bottom: var(--s32);
+}
+
+.preview .logo svg {
+  width: 360px;
+  height: auto;
 }
 
 .preview-title {
   font: 700 var(--t60) var(--title);
   letter-spacing: var(--tight40);
-  text-wrap: pretty;
+  /* even lines: one more word fits in none of them */
+  text-wrap: balance;
 }

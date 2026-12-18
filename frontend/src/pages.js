@@ -2,7 +2,7 @@
 // too, so it has no jsx. what only the build and the pages loaded later need is in pageWords.js, so that the
 // first script stays small
 
-export const SITE_NAME = 'Mobile Vaccination Planner'
+export const SITE_NAME = 'Reach'
 // where the site is, for search engines and shared links
 export const SITE_URL = 'https://vaccination-planner.vercel.app'
 // the map's county in its address, like /map?county=36047
@@ -13,10 +13,10 @@ export const MAP_TITLE = 'Which areas have no vaccination site nearby, and how m
 
 export const HOME_TITLE = 'Plan where mobile vaccination clinics should go'
 
-// only here, the tab has the whole name
+// only here, the tab says what the site is for
 export const HOME = {
   path: '/',
-  title: `${SITE_NAME} for New York State`,
+  title: `${SITE_NAME}: plan mobile vaccination clinics in New York State`,
   lead: 'See which areas of New York State have no vaccination site nearby. Then add your mobile units and get a plan: which places, how many doses, and who goes where on which day.',
 }
 export const MAP = {

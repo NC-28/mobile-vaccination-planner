@@ -26,7 +26,7 @@ CORS(app, max_age=ASK_AGAIN)
 app.config['MAX_CONTENT_LENGTH'] = MAX_BODY_BYTES  # 413 for anything bigger
 # otherwise flask-restx adds route suggestions to our 404 messages
 app.config['RESTX_ERROR_404_HELP'] = False
-api = Api(app, title='Mobile Vaccination Planner API',
+api = Api(app, title='Reach API',
           description='Finds who lacks access to vaccination in New York '
                       'State, and plans where mobile clinics should go',
           authorizations=AUTHORIZATIONS)

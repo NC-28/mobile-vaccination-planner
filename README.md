@@ -1,4 +1,4 @@
-# Mobile Vaccination Planner
+# ![Reach, mobile clinic planning](docs/images/logo.svg)
 
 A web app that helps an organization decide where to send a limited number of
 mobile vaccination clinics. It finds the neighborhoods with no vaccination site
@@ -395,7 +395,7 @@ the tests have passed.
 - **Community centers and the map's streets:** © OpenStreetMap contributors,
   available under the
   [Open Database License](https://www.openstreetmap.org/copyright)
-- **Typefaces:** National Park and Public Sans, both under the SIL Open Font
+- **Typefaces:** Montserrat and Public Sans, both under the SIL Open Font
   License
 
 Each data package's README lists its source files and when they were downloaded.

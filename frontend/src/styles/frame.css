@@ -68,10 +68,8 @@ header {
   grid-area: name;
   display: flex;
   align-items: center;
-  gap: var(--s8);
   width: fit-content;
   min-height: var(--control);
-  font: 700 var(--t20) var(--title);
   text-decoration: none;
 }
 
@@ -142,10 +140,6 @@ nav a,
 @media (max-width: 719px) {
   .bar {
     grid-template: 'name button' minmax(56px, auto) 'menu menu' auto / 1fr auto;
-  }
-
-  .site-name {
-    font: 700 var(--t16) var(--title);
   }
 
   .menu-button {

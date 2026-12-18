@@ -20,7 +20,7 @@ const DAYS = (Date.parse(campaign.last_day) - Date.parse(campaign.first_day)) / 
 
 test('explains the method with the numbers of the example plan', async () => {
   const { text } = open()
-  expect(document.title).toBe('How it works | Mobile Vaccination Planner')
+  expect(document.title).toBe('How it works | Reach')
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('How it works')
   expect(text).toContain(`Broome County has ${areas.length}. Each area counts as one point`)
   expect(text).toContain(`An area has access if a vaccination site is within ${campaign.radius_km} km of that point. In Broome County, ${areaCount.served} areas with ${count(peopleIn.served)} people have access, and ${areaCount.without} areas with ${count(peopleIn.without)} people don't.`)

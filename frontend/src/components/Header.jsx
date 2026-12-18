@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { setAccount, useAccount } from '../account.js'
-import { ACCOUNT, CAMPAIGNS, EXAMPLE, HOME, HOW, LOGIN, MAP, SIGNUP, SITES, SITE_NAME, UNITS } from '../pages.js'
+import { ACCOUNT, CAMPAIGNS, EXAMPLE, HOME, HOW, LOGIN, MAP, SIGNUP, SITES, UNITS } from '../pages.js'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 
@@ -14,7 +14,7 @@ export const CONTENT = 'content'
 export const VISITOR_MENU = [MAP, SITES, EXAMPLE, HOW]
 export const ACCOUNT_MENU = [CAMPAIGNS, UNITS, MAP, SITES, HOW]
 
-// the name of the site, the menu, and who is logged in. on a phone, the button opens the menu, which
+// the logo, the menu, and who is logged in. on a phone, the button opens the menu, which
 // is the same one
 function Header() {
   const account = useAccount()
@@ -41,7 +41,6 @@ function Header() {
       <div className="bar">
         <Link className="site-name" to={HOME.path}>
           <Logo />
-          {SITE_NAME}
         </Link>
         <button
           ref={button}

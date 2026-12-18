@@ -25,6 +25,7 @@ const PAIRS = [
   ['error', 'paper', TEXT], ['error', 'mark', TEXT],
   ['none', 'land', SHAPE], ['served', 'land', SHAPE], ['gains', 'land', SHAPE],
   ['none', 'paper', SHAPE], ['served', 'paper', SHAPE], ['gains', 'paper', SHAPE],
+  ['road', 'paper', SHAPE], ['clinic', 'paper', SHAPE],
 ].map(([one, other, least]) => [one, other, contrast(one, other).toFixed(2), least])
 
 // the border of a box is ink-soft on paper, the ring ink around mark, so both are above

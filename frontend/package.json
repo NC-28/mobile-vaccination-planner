@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/national-park": "5.3.1",
+    "@fontsource-variable/montserrat": "5.3.1",
     "@fontsource-variable/public-sans": "5.3.1",
     "leaflet": "^1.9.4",
     "react": "^19.2.8",

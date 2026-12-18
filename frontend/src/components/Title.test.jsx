@@ -13,7 +13,7 @@ test('a title that comes after the page opened takes the focus from <main>', () 
   screen.getByRole('main').focus()
   rerender(opened(<Title>How it works</Title>))
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'How it works' }))
-  expect(document.title).toBe('How it works | Mobile Vaccination Planner')
+  expect(document.title).toBe('How it works | Reach')
 })
 
 test('but not from anything else', () => {
@@ -28,4 +28,9 @@ test('a smaller heading leaves the focus where it is', () => {
   screen.getByRole('main').focus()
   rerender(opened(<Title as="h3">Parts</Title>))
   expect(document.activeElement).toBe(screen.getByRole('main'))
+})
+
+test("a page whose name starts with the site's name still has the site's name after it", () => {
+  render(<Title>Reach Bronx</Title>)
+  expect(document.title).toBe('Reach Bronx | Reach')
 })
