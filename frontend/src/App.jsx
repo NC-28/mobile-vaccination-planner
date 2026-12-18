@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import {
-  Navigate, Route, Routes, useLocation, useNavigationType, useSearchParams,
+  Navigate, Route, Routes, matchPath, useLocation, useNavigationType, useSearchParams,
 } from 'react-router-dom'
 import { useAccount, useLoginEnded } from './account.js'
 import { getForm } from './api/client.js'
@@ -32,15 +32,30 @@ export const ENDED_MSG =
 
 // every part of the design, only with the development server. the build leaves it out
 const PartsPage = import.meta.env.DEV && lazy(() => import('./pages/PartsPage.jsx'))
-// pages that few people open, loaded when they do
-const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
-const SheetsPage = lazy(() => import('./pages/SheetsPage.jsx'))
+// the pages that come with their own file, by their address
+const LATER = []
+
+// a page that few people open, loaded when they do. preloadPage loads the one of an address before the app starts,
+// and then it's there at the first render: a thenable that answers at once doesn't make react wait
+function lazyPage(path, load) {
+  let loaded = null
+  LATER.push({ path, load: () => load().then((module) => { loaded = module }) })
+  return lazy(() => (loaded ? { then: (done) => done(loaded) } : load()))
+}
+
+export function preloadPage(pathname) {
+  const page = LATER.find(({ path }) => matchPath({ path, caseSensitive: true }, pathname))
+  return page ? page.load() : Promise.resolve()
+}
+
+const AccountPage = lazyPage(ACCOUNT.path, () => import('./pages/AccountPage.jsx'))
+const SheetsPage = lazyPage(SHEETS.path, () => import('./pages/SheetsPage.jsx'))
 const TEXT_PAGES = [
-  [HOW, lazy(() => import('./pages/HowPage.jsx'))],
-  [DATA, lazy(() => import('./pages/DataPage.jsx'))],
-  [EXAMPLE, lazy(() => import('./pages/ExamplePage.jsx'))],
-  [PRIVACY, lazy(() => import('./pages/PrivacyPage.jsx'))],
-  [ACCESSIBILITY, lazy(() => import('./pages/AccessibilityPage.jsx'))],
+  [HOW, lazyPage(HOW.path, () => import('./pages/HowPage.jsx'))],
+  [DATA, lazyPage(DATA.path, () => import('./pages/DataPage.jsx'))],
+  [EXAMPLE, lazyPage(EXAMPLE.path, () => import('./pages/ExamplePage.jsx'))],
+  [PRIVACY, lazyPage(PRIVACY.path, () => import('./pages/PrivacyPage.jsx'))],
+  [ACCESSIBILITY, lazyPage(ACCESSIBILITY.path, () => import('./pages/AccessibilityPage.jsx'))],
 ]
 export const LOADING_PAGE = 'Loading the page…'
 const loading = <p className="waiting">{LOADING_PAGE}</p>
@@ -126,14 +141,16 @@ function App() {
       {/* starts fresh for each account, so nothing of the last person stays */}
       <main key={account?.username ?? ''} id={CONTENT} tabIndex={-1}>
         <ErrorPage key={pathname}>
+          {/* as vercel's files: /Map is no page */}
           <Routes>
-            <Route path={HOME.path} element={account ? <Navigate to={CAMPAIGNS.path} replace /> : <HomePage />} />
-            <Route path={MAP.path} element={(
+            <Route caseSensitive path={HOME.path} element={account ? <Navigate to={CAMPAIGNS.path} replace /> : <HomePage />} />
+            <Route caseSensitive path={MAP.path} element={(
               <MapPage form={form} county={county} countyPicker={countyPicker} first={county === DEFAULT_COUNTY} />
             )} />
-            <Route path={SITES.path} element={<SitesPage county={county} countyPicker={countyPicker} />} />
+            <Route caseSensitive path={SITES.path} element={<SitesPage county={county} countyPicker={countyPicker} />} />
             {[LOGIN, SIGNUP].map((page) => (
               <Route
+                caseSensitive
                 key={page.path}
                 path={page.path}
                 element={account ? <Navigate to={safeNext(params.get('next'))} replace /> : (
@@ -142,12 +159,12 @@ function App() {
               />
             ))}
             {TEXT_PAGES.map(([{ path }, Page]) => (
-              <Route key={path} path={path} element={<Suspense fallback={loading}><Page /></Suspense>} />
+              <Route caseSensitive key={path} path={path} element={<Suspense fallback={loading}><Page /></Suspense>} />
             ))}
             {PRIVATE_PATHS.map((path) => (
-              <Route key={path} path={path} element={account ? privatePages[path] : <ToLogin />} />
+              <Route caseSensitive key={path} path={path} element={account ? privatePages[path] : <ToLogin />} />
             ))}
-            {PartsPage && <Route path="/parts" element={<Suspense><PartsPage /></Suspense>} />}
+            {PartsPage && <Route caseSensitive path="/parts" element={<Suspense><PartsPage /></Suspense>} />}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ErrorPage>

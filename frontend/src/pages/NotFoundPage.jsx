@@ -7,7 +7,7 @@ function NotFoundPage({ as }) {
   return (
     <div className="text-page">
       <Title as={as} tab={NOT_FOUND.title}>{NOT_FOUND.heading}</Title>
-      <p>{NOT_FOUND.lead}</p>
+      <p className="lead">{NOT_FOUND.lead}</p>
       <p className="actions">
         <Link className="button main" to={MAP.path}>{MAP_LINK}</Link>
         <Link to={HOME.path}>Go to the first page</Link>

@@ -15,6 +15,12 @@
   text-size-adjust: 100%;
 }
 
+/* the room of a scroll bar is kept also while a page is short, like a page's own file before the app takes over, so
+   nothing moves sideways when it comes */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
 }
@@ -460,6 +466,7 @@ dialog::backdrop {
   align-items: center;
   box-sizing: content-box;
   width: auto;
+  max-width: none;
   height: 56px;
   margin: 0;
   /* the logo's room */
@@ -475,6 +482,11 @@ dialog::backdrop {
 
 .first-words h1 {
   max-width: 704px;
+  margin-top: var(--s32);
+}
+
+/* app.html has a lead and no heading */
+.first-words .site-name + .lead {
   margin-top: var(--s32);
 }
 
@@ -508,12 +520,6 @@ dialog::backdrop {
 
 .first-words[data-kind='form'] :is(h1, .lead) {
   max-width: 360px;
-}
-
-/* the map page is higher than the window, so its scroll bar is there from the start, and the box over the map stands
-   where the app has it */
-.first-words[data-kind='map'] {
-  min-height: calc(100vh + 1px);
 }
 
 /* the answer of the map page, as high as its longest text */
@@ -552,7 +558,7 @@ dialog::backdrop {
   /* in the box over the map, right of its first column: 32 px around the map, then 400, 46, 24 and 300 px of columns.
      inside the box, 1.5 px of line and 24 px */
   .first-words[data-kind='map'] h1 {
-    width: 352px;
+    width: calc(400px - 2 * (var(--thick) + var(--s24)));
     max-width: none;
     min-height: 4lh;
     margin: calc(var(--s24) + 46px + var(--thick) + var(--s24)) 0 0

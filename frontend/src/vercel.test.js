@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { SCRIPT_URL } from './components/PersonCheck.jsx'
-import { WORDS } from './pageWords.js'
-import { OTHERS, PAGES, PRIVATE_PATHS, fileOf } from './pages.js'
+import { OTHERS, WORDS, fileOf } from './pageWords.js'
+import { PAGES, PRIVATE_PATHS } from './pages.js'
 import { STREETS_URL } from './streets.js'
 
 const VERCEL = JSON.parse(readFileSync('vercel.json', 'utf8'))
@@ -49,4 +49,7 @@ test('the policy lets in the streets, cloudflare and the api, and nothing else f
   expect(sources['script-src']).toEqual(["'self'", origin(SCRIPT_URL)])
   expect(sources['frame-src']).toEqual([origin(SCRIPT_URL)])
   expect(sources['connect-src']).toEqual(["'self'", origin(API)])
+  // and nothing more anywhere
+  const allowed = new Set(["'self'", "'none'", 'data:', origin(STREETS_URL), origin(SCRIPT_URL), origin(API)])
+  expect(Object.values(sources).flat().filter((value) => !allowed.has(value))).toEqual([])
 })

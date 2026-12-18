@@ -1,6 +1,5 @@
-// the example plan that everyone can see: the sample campaign in data/bkup/demo.json with its route, the
-// areas of its county and their squares, as the api gave them. it's fixed, so it doesn't change when the
-// data does
+// the example plan that everyone can see: the sample campaign in data/bkup/demo.json, the areas of its
+// county and their squares, as the api gave them. it's fixed, so it doesn't change when the data does
 import { weekdays } from '../dates.js'
 import { countPeople, sitesOfAreas } from '../dots.js'
 import plan from './plan.json'
@@ -9,7 +8,7 @@ import plan from './plan.json'
 export const { areas, grid } = plan
 export const { mobile_units: units, campaigns: [campaign], deployments: [results, scenario] } = plan.demo
 // the name of its county
-export const COUNTY = 'Broome'
+export { COUNTY } from './county.js'
 export const stops = results.selected_sites
 
 export const gaining = sitesOfAreas(results)

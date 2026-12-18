@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
-import { WORDS } from './src/pageWords.js'
-import { OTHERS, PAGES as ONLY_PAGES, SITE_NAME, SITE_URL, fileOf } from './src/pages.js'
+import { FORM_PATH } from './src/api/paths.js'
+import { OTHERS, WORDS, fileOf } from './src/pageWords.js'
+import { PAGES as ONLY_PAGES, PRIVATE_PATHS, SITE_NAME, SITE_URL } from './src/pages.js'
 
-// the live api, as the policy in vercel.json names it
-const LIVE_API = 'https://vaccination-planner-api.vercel.app'
 const VERCEL = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'))
 
-// each public page with its description, and the heading and lead of those that are loaded later
+// each public page with the words of its own file
 const PAGES = ONLY_PAGES.map((page) => ({ ...page, ...WORDS[page.path] }))
 
 const html = (text) => text.replace(/[&<>"]/g, (sign) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[sign])
@@ -48,8 +48,9 @@ Sitemap: ${SITE_URL}/sitemap.xml
 `
 
 // one file for each public page, app.html for the private ones, 404.html for every other address, and the files for
-// search engines
-function pageFiles() {
+// search engines. api is the api's address: every page asks it for the campaign form at once, so the form comes while
+// the script is still loading
+function pageFiles(api) {
   return {
     name: 'page-files',
     apply: 'build',
@@ -59,14 +60,20 @@ function pageFiles() {
       handler(_, bundle) {
         const index = bundle['index.html']
         const base = String(index.source)
+        if (!base.includes('<div id="root"></div>')) this.error('index.html has no empty #root for the first words')
         const font = Object.keys(bundle).find((name) => /public-sans-latin-wght-normal.*\.woff2$/.test(name))
-        const map = Object.values(bundle).find((part) => part.type === 'chunk' && part.name === 'CountyMap')
-        // the map's chunk and what it imports, like leaflet, but not what every page loads anyway
-        const forMap = map ? [map.fileName, ...map.imports].filter((file) => !base.includes(file)) : []
+        if (!font) this.error('Public Sans is missing, so no file can preload it')
+        // a page's own chunk and what it imports, like leaflet for the map, but not what every page loads anyway
+        const early = (name) => {
+          const chunk = Object.values(bundle).find((part) => part.type === 'chunk' && part.name === name)
+          if (!chunk) this.error(`the chunk ${name} is missing, so its page can't load it early`)
+          return [chunk.fileName, ...chunk.imports].filter((file) => !base.includes(file))
+        }
         for (const page of [...PAGES, ...OTHERS]) {
           const source = pageHtml(base, page, [
-            font && `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${font}" />`,
-            ...(page.path === '/map' ? forMap.map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`) : [])])
+            `<link rel="preload" as="fetch" href="${api}${FORM_PATH}" crossorigin />`,
+            `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${font}" />`,
+            ...(page.chunk ? early(page.chunk).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`) : [])])
           if (page.path === '/') index.source = source
           else this.emitFile({ type: 'asset', fileName: fileOf(page), source })
         }
@@ -78,25 +85,60 @@ function pageFiles() {
 }
 
 // the headers of vercel.json, with the api of this mode in place of the live one, so vite preview tries them too
-function headers(api) {
+function headers(api, live) {
   return Object.fromEntries(VERCEL.headers.flatMap((rule) => rule.headers)
-    .map(({ key, value }) => [key, value.replaceAll(LIVE_API, new URL(api).origin)]))
+    .map(({ key, value }) => [key, value.replaceAll(new URL(live).origin, new URL(api).origin)]))
+}
+
+// vite preview answers like vercel does: the private pages with app.html, and an address without a file with 404.html
+// and the status 404, with the same headers. elsewhere it would give every unknown address the home page's file
+function likeVercel(sent) {
+  let dir
+  const takes = (source, path) => new RegExp(`^${source.replace(/:\w+/g, '[^/]+')}$`).test(path)
+  return {
+    name: 'like-vercel',
+    apply: (_, { isPreview }) => Boolean(isPreview),
+    configResolved(config) {
+      dir = resolve(config.root, config.build.outDir)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const { pathname } = new URL(req.url, 'http://localhost')
+        if (PRIVATE_PATHS.some((path) => takes(path, pathname))) {
+          req.url = '/app.html'
+        } else if (pathname !== '/' && !existsSync(join(dir, pathname)) && !existsSync(join(dir, `${pathname}.html`))) {
+          res.statusCode = 404
+          for (const [key, value] of Object.entries(sent)) res.setHeader(key, value)
+          res.setHeader('Content-Type', 'text/html')
+          res.end(readFileSync(join(dir, '404.html')))
+          return
+        }
+        next()
+      })
+    },
+  }
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), pageFiles()],
-  preview: { headers: headers(loadEnv(mode, process.cwd()).VITE_API_URL) },
-  test: {
-    // fake browser so components can render in tests
-    environment: 'jsdom',
-    setupFiles: './src/testdata/setup.js',
-    // lets testing library clean up the page after each test
-    globals: true,
-    // ms, for slow computers
-    testTimeout: 30000,
-    // west of utc, where a date can be read as the day before. ci runs in utc,
-    // where that mistake wouldn't show
-    env: { TZ: 'America/New_York' },
-  },
-}))
+export default defineConfig(({ mode }) => {
+  const api = loadEnv(mode, process.cwd()).VITE_API_URL
+  // the live api, which the policy in vercel.json names
+  const live = loadEnv('production', process.cwd()).VITE_API_URL
+  const sent = headers(api, live)
+  return {
+    plugins: [react(), pageFiles(api), likeVercel(sent)],
+    preview: { headers: sent },
+    test: {
+      // fake browser so components can render in tests
+      environment: 'jsdom',
+      setupFiles: './src/testdata/setup.js',
+      // lets testing library clean up the page after each test
+      globals: true,
+      // ms, for slow computers
+      testTimeout: 30000,
+      // west of utc, where a date can be read as the day before. ci runs in utc,
+      // where that mistake wouldn't show
+      env: { TZ: 'America/New_York' },
+    },
+  }
+})

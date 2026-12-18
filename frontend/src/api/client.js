@@ -1,5 +1,6 @@
 import { getAccount, setAccount } from '../account.js'
 import { formatName } from '../format.js'
+import { FORM_PATH } from './paths.js'
 
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
@@ -10,7 +11,7 @@ export const STATES_PATH = '/states'
 export const SITES_PATH = '/vaccination-sites'
 export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
-export const FORM_PATH = '/campaigns/form'
+export { FORM_PATH }
 export const AREAS_PATH = '/areas'
 export const UNDERSERVED_PATH = '/access/underserved'
 export const UNITS_PATH = '/mobile-units'
