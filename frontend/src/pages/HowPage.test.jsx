@@ -40,6 +40,8 @@ test('explains the method with the numbers of the example plan', async () => {
   expect(text).toContain('Each place gets doses for the people it newly reaches, up to 250, until there are none left.')
   expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
     'Area:', 'Access:', 'Vaccination site:', 'Candidate site:', 'Mobile unit:', 'Campaign:', 'Scenario:', 'Square:'])
+  // with a space after the word, also for a screen reader and a copy
+  expect(screen.getAllByRole('term')[0].parentElement.textContent).toBe('Area: a census tract, counted as one point.')
   expect(await noProblems(document.body)).toEqual([])
 })
 

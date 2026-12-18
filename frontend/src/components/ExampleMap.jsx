@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { countyName } from '../answer.js'
-import { weekdays } from '../dates.js'
 import {
-  COUNTY, areas, campaign, counts, gaining, grid, inWords, people, stops, units,
+  COUNTY, areas, campaign, counts, days, gaining, grid, inWords, people, stops, units,
 } from '../example/example.js'
 import { formatCount, formatRadius } from '../format.js'
 import DotMap from './DotMap.jsx'
 import { MapKey } from './Legend.jsx'
 import PlanSwitch from './PlanSwitch.jsx'
 
-const DAYS = `${inWords(weekdays(campaign.first_day, campaign.last_day).length)} days`
+const DAYS = `${inWords(days)} days`
 const UNITS = `${inWords(units.length)} mobile units`
-export const WITH_PLAN = `With ${UNITS}`
+const WITH_PLAN = `With ${UNITS}`
 
 // what's on the map of the example, in words
 const onMap = (planned) => (planned

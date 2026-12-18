@@ -2,6 +2,7 @@ import { Cell, Row, Table } from '../components/Table.jsx'
 import Title from '../components/Title.jsx'
 import { DOSES_PER_SITE } from '../limits.js'
 import { DATA } from '../pages.js'
+import { COPYRIGHT } from '../streets.js'
 
 export const SOURCES_TABLE = 'Sources'
 // the columns of the table
@@ -9,7 +10,7 @@ const WHAT = 'What'
 const FROM = 'From'
 const AS_OF = 'As of'
 const HOW_MANY = 'How many'
-const OSM = { name: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright' }
+const OSM = { name: '© OpenStreetMap contributors', url: COPYRIGHT }
 
 // where each number comes from. the counts are those of README.md, the dates those of the data's own READMEs
 export const SOURCES = [

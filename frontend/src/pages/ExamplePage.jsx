@@ -4,8 +4,10 @@ import ExampleMap from '../components/ExampleMap.jsx'
 import RouteView, { DISTANCES_HINT } from '../components/RouteView.jsx'
 import { ROUTE_TITLE, RunAnswer } from '../components/RunDetails.jsx'
 import Title from '../components/Title.jsx'
-import { formatDate, weekdays } from '../dates.js'
-import { COUNTY, campaign, grid, inWords, people, results, route, scenario, units } from '../example/example.js'
+import { formatDate } from '../dates.js'
+import {
+  COUNTY, campaign, capital, days, grid, inWords, people, results, route, scenario, units,
+} from '../example/example.js'
 import { formatCount, formatPercent } from '../format.js'
 import { CAMPAIGNS, EXAMPLE, HOW, SIGNUP } from '../pages.js'
 
@@ -13,14 +15,12 @@ export const EXAMPLE_TITLE = `An example plan: flu clinics in ${COUNTY} County`
 export const OWN_PLAN = 'Sign up and plan your own'
 export const NEW_CAMPAIGN = 'Create a campaign'
 
-const capital = (text) => text[0].toUpperCase() + text.slice(1)
 // the first day without its year, if the last one has the same: Mon, Jan 11 to Tue, Jan 12, 2027
 const NO_YEAR = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const sameYear = campaign.first_day.slice(0, 4) === campaign.last_day.slice(0, 4)
 const FIRST = sameYear ? NO_YEAR.format(new Date(campaign.first_day)) : formatDate(campaign.first_day)
-const DAYS = weekdays(campaign.first_day, campaign.last_day).length
 
-const QUESTION = `${capital(inWords(units.length))} mobile units, ${formatCount(campaign.available_doses)} doses, ${inWords(DAYS)} days: ${FIRST} to ${formatDate(campaign.last_day)}. Which places should they go to?`
+const QUESTION = `${capital(inWords(units.length))} mobile units, ${formatCount(campaign.available_doses)} doses, ${inWords(days)} days: ${FIRST} to ${formatDate(campaign.last_day)}. Which places should they go to?`
 const FEWER = `With ${formatCount(scenario.settings.available_doses)} doses instead of ${formatCount(campaign.available_doses)}, the plan has ${scenario.metrics.sites_selected} places, and ${formatPercent(scenario.metrics.post_coverage_pct)} of people have access.`
 
 // a finished plan that anyone can see, without an account and without the api: the sample campaign

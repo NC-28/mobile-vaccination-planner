@@ -10,13 +10,14 @@ import useLoad from '../useLoad.js'
 import { CAMPAIGNS_ERROR } from './CampaignsPage.jsx'
 
 export const LOADING = 'Loading…'
+export const NOT_LOADED = 'not loaded'
 
-// how many someone has of the most they may have, like 1 of 20, once it's loaded
+// how many someone has of the most they may have, like 1 of 20, once it's loaded. why it isn't stands below
 function Count({ loaded, most }) {
   if (loaded.data) {
     return `${loaded.data.length} of ${most}`
   }
-  return !loaded.error && <span className="waiting">{LOADING}</span>
+  return loaded.error ? NOT_LOADED : <span className="pending">{LOADING}</span>
 }
 
 // the name of an account, and how many campaigns and units it has. campaigns and units are what useLoad gives
@@ -26,14 +27,17 @@ export function AccountFacts({ username, campaigns, units }) {
       <dl className="facts">
         <div>
           <dt>Username:</dt>
+          {' '}
           <dd>{username}</dd>
         </div>
         <div>
           <dt>Campaigns:</dt>
+          {' '}
           <dd><Count loaded={campaigns} most={MAX_CAMPAIGNS} /></dd>
         </div>
         <div>
           <dt>Mobile units:</dt>
+          {' '}
           <dd><Count loaded={units} most={MAX_UNITS} /></dd>
         </div>
       </dl>

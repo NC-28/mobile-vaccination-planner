@@ -257,6 +257,11 @@ main:has(.sheet) {
   list-style: none;
 }
 
+/* the main action, and for a visitor the example next to it */
+.legend-box .actions {
+  margin: 0;
+}
+
 .legend li,
 .legend label {
   display: flex;

@@ -4,33 +4,62 @@ import { expect, test } from 'vitest'
 import { noProblems } from '../testdata/axe.js'
 import DataPage from './DataPage.jsx'
 
-// the docs that the numbers and links come from
+// the docs that the numbers, dates and links come from, each in one line
 const doc = (file) => readFileSync(`../${file}`, 'utf8').replaceAll(/\s+/g, ' ')
 const README = doc('README.md')
-const DOCS = ['ARCHITECTURE.md', 'vaccination_sites/README.md', 'candidate_sites/README.md'].map(doc).join(' ')
+const SITES = doc('vaccination_sites/README.md')
+const PLACES = doc('candidate_sites/README.md')
+const DOCS = [doc('ARCHITECTURE.md'), SITES, PLACES].join(' ')
+// a date of the docs, like 2026-11-23, as the page writes it
+const LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const day = (text) => LONG.format(new Date(text))
+const year = (text) => text.slice(0, 4)
+
+// for each source: what the README says, and the date its own README gives
+const ROWS = {
+  'Areas and their people': { readme: ['5,411 census tracts'], page: ['5,411 areas'], asOf: '2020 Census' },
+  'Vaccination sites': {
+    readme: ['4,208 pharmacies, 22 of them just across the state line'],
+    page: ['4,208 pharmacies, 22 of them just across the state line'],
+    asOf: day(SITES.match(/dataset last updated (\d{4}-\d\d-\d\d)/)[1]),
+  },
+  'Public schools, libraries and colleges': {
+    readme: ['4,391 public schools', '762 libraries', '332 colleges'],
+    page: ['4,391 schools', '762 libraries', '332 colleges'],
+    asOf: `Downloaded ${day(PLACES.match(/downloaded on (\d{4}-\d\d-\d\d), renamed/)[1])}. The service gives no date`,
+  },
+  'City, town and village halls': {
+    readme: ['1,220 town halls'],
+    page: ['1,220'],
+    asOf: (([, first, last, got]) => `Downloaded ${day(got)}. Its records are from ${year(first)} to ${year(last)}`)(
+      PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. The query response is saved as downloaded on (\d{4}-\d\d-\d\d)/)),
+  },
+  'Community centers': { readme: ['535 community centers'], page: ['535'], asOf: day(PLACES.match(/data as of (\d{4}-\d\d-\d\d)/)[1]) },
+  'Streets behind the maps': { readme: [], page: ['Only to look at. No number depends on them'], asOf: 'Today' },
+}
 
 test('every source with its date, its numbers and its link, as the docs have them', async () => {
   const { container } = render(<DataPage />)
   expect(document.title).toBe('Data and limits | Mobile Vaccination Planner')
   const rows = within(screen.getByRole('table', { name: 'Sources' })).getAllByRole('row').slice(1)
-  expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
-    'Areas and their people', 'Vaccination sites', 'Public schools, libraries and colleges', 'City, town and village halls',
-    'Community centers', 'Streets behind the maps'])
-  // every number of the column How many is one of the README
-  const numbers = rows.flatMap((row) => within(row).getAllByRole('cell')[3].textContent.match(/\d[\d,]*/g) ?? [])
-  expect(numbers).toEqual(['5,411', '4,208', '22', '4,391', '762', '332', '1,220', '535'])
-  for (const number of numbers) {
-    expect(README).toMatch(new RegExp(`\\b${number}\\b`))
+  expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(Object.keys(ROWS))
+  for (const row of rows) {
+    const [what, , asOf, count] = within(row).getAllByRole('cell').map((cell) => cell.textContent)
+    const { readme, page, asOf: date } = ROWS[what]
+    expect(asOf).toBe(date)
+    // each number with its word, as the README has it, and only those numbers
+    for (const phrase of readme) {
+      expect(README).toContain(phrase)
+    }
+    expect(count.match(/\d[\d,]*/g) ?? []).toEqual(readme.flatMap((phrase) => phrase.match(/\d[\d,]*/g)))
+    for (const phrase of page) {
+      expect(count).toContain(phrase)
+    }
   }
   // the page of the medicaid list is /d/, its file in the README /resource/
   for (const link of within(screen.getByRole('table')).getAllByRole('link')) {
     expect(DOCS).toContain(link.getAttribute('href').replace('/d/', '/resource/'))
   }
-  // the dates, as the data's own files write them
-  for (const date of ['2026-11-23', '2026-12-09', '2026-12-10', '261208']) {
-    expect(DOCS).toContain(date)
-  }
-  expect(DOCS).toContain('between 2018-10-25 and 2026-08-05')
   expect(container.textContent).toContain('Every loaded candidate site counts as big enough for 250 doses a day.')
   expect(screen.getByRole('link', { name: 'Open Database License' }).getAttribute('href')).toBe('https://www.openstreetmap.org/copyright')
   expect(await noProblems(container)).toEqual([])

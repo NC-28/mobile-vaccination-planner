@@ -394,6 +394,18 @@ test('the header and the footer have each link once', () => {
       ['immunization clinics', 'https://www.nyc.gov/site/doh/services/immunization-clinics.page'],
       ["your county's health department", 'https://www.health.ny.gov/contact/contact_information/'],
       ['Data and limits', '/data'], ['Privacy and terms', '/privacy'], ['Accessibility', '/accessibility']])
+    // with spaces between them, also without styles
+    expect(screen.getByRole('link', { name: 'Privacy and terms' }).closest('p').textContent).toBe('Data and limits Privacy and terms Accessibility')
     page.unmount()
   }
+})
+
+test.each(ABOUT_PAGES)('%s gets the focus on its title, also when it comes later', async (url, title) => {
+  setAccount(null)
+  const user = userEvent.setup()
+  renderAt('/sites')
+  // the header has two of them, the footer three
+  await user.click([...document.querySelectorAll('header a, footer a')].find((link) => link.getAttribute('href') === url))
+  const heading = await screen.findByRole('heading', { level: 1, name: title })
+  await waitFor(() => expect(document.activeElement).toBe(heading))
 })

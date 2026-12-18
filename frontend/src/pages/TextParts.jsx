@@ -18,10 +18,12 @@ export const TEXT_PARTS = {
       <dl>
         <div>
           <dt>Mobile unit:</dt>
+          {' '}
           <dd>a vehicle and its team, with a base, working hours and doses.</dd>
         </div>
         <div>
           <dt>Square:</dt>
+          {' '}
           <dd>a letter and a number, like C4, to find something on the map.</dd>
         </div>
       </dl>

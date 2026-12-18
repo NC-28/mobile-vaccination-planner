@@ -4,7 +4,7 @@ import { PRIVACY } from '../pages.js'
 
 // the rules of the three services that see something, by their names
 export const THEIR_RULES = [
-  ['Vercel', 'https://vercel.com/legal/privacy-policy'],
+  ['Vercel', 'https://vercel.com/legal/privacy-notice'],
   ['OpenStreetMap', 'https://osmfoundation.org/wiki/Privacy_Policy'],
   ['Cloudflare', 'https://www.cloudflare.com/privacypolicy/'],
 ]

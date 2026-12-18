@@ -25,7 +25,8 @@ function Footer() {
         <div>
           <h2>About this site</h2>
           <p className="about">
-            {ABOUT.map(({ path, title }) => <Link key={path} to={path}>{title}</Link>)}
+            {/* with spaces between them, for a screen reader and a copy */}
+            {ABOUT.map(({ path, title }, i) => <span key={path}>{i > 0 && ' '}<Link to={path}>{title}</Link></span>)}
           </p>
           <p className="small">
             A personal project. It isn't a government site and gives no medical advice.

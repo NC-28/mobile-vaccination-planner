@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { useAccount } from '../account.js'
 import { countyName } from '../answer.js'
 import Title from '../components/Title.jsx'
-import { weekdays } from '../dates.js'
-import { COUNTY, areas, campaign, counts, inWords, people, results, scenario, units } from '../example/example.js'
+import {
+  COUNTY, areas, campaign, capital, counts, days, inWords, people, results, scenario, units,
+} from '../example/example.js'
 import { formatCount, formatPercent, formatRadius } from '../format.js'
 import { DOSES_PER_SITE, GREEDY_SHARE, MAX_CAMPAIGNS, MAX_OWN_SITES, MAX_UNITS } from '../limits.js'
 import { EXAMPLE, HOW, SIGNUP } from '../pages.js'
@@ -11,14 +12,12 @@ import { EXAMPLE, HOW, SIGNUP } from '../pages.js'
 export const THE_EXAMPLE = 'See the example plan'
 
 // the numbers of the example plan, worked out from its data
-const DAYS = weekdays(campaign.first_day, campaign.last_day).length
 const PLACES = results.selected_sites.length
 const RADIUS = formatRadius(campaign.radius_km)
 const LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 const [first, last] = [campaign.first_day, campaign.last_day].map((day) => new Date(day))
 // like January 11 and 12, 2027
 const WHEN = `${LONG.format(first)} and ${last.getUTCDate()}, ${last.getUTCFullYear()}`
-const capital = (text) => text[0].toUpperCase() + text.slice(1)
 
 const WORDS = [
   ['Area', 'a census tract, counted as one point.'],
@@ -59,7 +58,7 @@ function HowPage() {
         way nobody is counted twice.
       </p>
       <p>
-        {`It stops when there are as many places as your mobile units can visit, or when no place would reach anyone new. Each mobile unit visits one place a day, so ${inWords(units.length)} of them can visit ${inWords(units.length * DAYS)} places in ${inWords(DAYS)} days.`}
+        {`It stops when there are as many places as your mobile units can visit, or when no place would reach anyone new. Each mobile unit visits one place a day, so ${inWords(units.length)} of them can visit ${inWords(units.length * days)} places in ${inWords(days)} days.`}
       </p>
       <p>
         {`This is easy to check, but not always the best choice there is. It reaches at least ${GREEDY_SHARE}% of the people that the best choice of as many places would.`}
@@ -94,6 +93,7 @@ function HowPage() {
         {WORDS.map(([word, meaning]) => (
           <div key={word}>
             <dt>{`${word}:`}</dt>
+            {' '}
             <dd>{meaning}</dd>
           </div>
         ))}

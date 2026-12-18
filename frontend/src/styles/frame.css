@@ -121,10 +121,11 @@ nav a,
   text-decoration: none;
 }
 
-/* a long name is cut with an ellipsis, which needs a block */
-.who .username {
+/* a long name is cut with an ellipsis, which needs a block. a.username outweighs .who a:not(.button) */
+.who a.username {
   display: block;
   max-width: 14ch;
+  padding: 0;
   overflow: hidden;
   line-height: var(--control);
   text-overflow: ellipsis;
@@ -184,7 +185,7 @@ nav a,
     padding: var(--s12) var(--side);
   }
 
-  .who .username {
+  .who a.username {
     max-width: 100%;
     line-height: 48px;
   }
@@ -223,13 +224,13 @@ footer {
 }
 
 /* the pages about the site, side by side, each as easy to hit as a button */
-.about {
+.foot .about {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--s24);
 }
 
-.about a {
+.foot .about a {
   display: inline-flex;
   align-items: center;
   min-height: var(--control);

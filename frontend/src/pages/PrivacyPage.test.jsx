@@ -24,7 +24,7 @@ test('says what is stored, as the code stores it', async () => {
   expect(text).toContain('your browser keeps your username and a login that works for 7 days')
   expect(ACCOUNTS).toMatch(/^LOGIN_SECONDS = 7 \* 24 \* 60 \* 60$/m)
   expect(screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-    ['Vercel', 'https://vercel.com/legal/privacy-policy'], ['OpenStreetMap', 'https://osmfoundation.org/wiki/Privacy_Policy'],
+    ['Vercel', 'https://vercel.com/legal/privacy-notice'], ['OpenStreetMap', 'https://osmfoundation.org/wiki/Privacy_Policy'],
     ['Cloudflare', 'https://www.cloudflare.com/privacypolicy/']])
   expect(await noProblems(container)).toEqual([])
 })

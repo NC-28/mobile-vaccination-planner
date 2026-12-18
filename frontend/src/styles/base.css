@@ -366,7 +366,9 @@ button[aria-pressed='true']::before {
 }
 
 /* 300ms, so that a quick answer shows nothing in between */
-.waiting {
+/* pending is a word that waits inside a line. only .waiting holds the footer down while a page loads */
+.waiting,
+.pending {
   color: var(--ink-soft);
   animation: appear 1ms 300ms backwards;
 }

@@ -26,8 +26,8 @@ function open() {
   return { container, user: userEvent.setup() }
 }
 
-// each fact of the list, as it reads
-const facts = () => screen.getAllByRole('term').map((term) => `${term.textContent} ${term.nextSibling.textContent}`)
+// each fact of the list, as it reads, with a space after its name
+const facts = () => screen.getAllByRole('term').map((term) => term.parentElement.textContent)
 
 test('says what the account has, of the most it may have', async () => {
   fakeApi(ANSWERS)
@@ -53,7 +53,7 @@ test('says what could not be loaded, and tries again', async () => {
   const { user } = open()
   expect(await screen.findByText(`Could not load the campaigns: ${NO_ANSWER_MSG}`)).toBeTruthy()
   expect(await screen.findByText(`Could not load the mobile units: ${NO_ANSWER_MSG}`)).toBeTruthy()
-  expect(facts()).toEqual([`Username: ${login.username}`, 'Campaigns: ', 'Mobile units: '])
+  expect(facts()).toEqual([`Username: ${login.username}`, 'Campaigns: not loaded', 'Mobile units: not loaded'])
   fakeApi(ANSWERS)
   for (const button of screen.getAllByRole('button', { name: RETRY_BUTTON })) {
     await user.click(button)
