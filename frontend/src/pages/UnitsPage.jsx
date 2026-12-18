@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { UNITS_PATH, getAllSites, getCounties, getPlaces, getUnits } from '../api/client.js'
+import { useMemo } from 'react'
+import { UNITS_PATH, getCounties, getPlaces, getUnits } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import Records from '../components/Records.jsx'
 import Title from '../components/Title.jsx'
 import { HOURS, INT, NUMERIC, START, YES_NO } from '../form.js'
 import { formatCount, formatHours } from '../format.js'
 import { UNITS } from '../pages.js'
-import { baseLabel, nearestCounty } from '../units.js'
+import useBaseLabel from '../useBaseLabel.js'
 import useLoad from '../useLoad.js'
 
 export const READY = 'Ready'
@@ -54,24 +54,9 @@ function UnitsPage({ county, countyPicker }) {
   const around = useMemo(() => [center, ...(places.data?.values() ?? [])].filter(Boolean), [center, places.data])
   const fields = useMemo(() => FIELDS.map((field) => (
     field.input_type === START ? { ...field, center, places: places.data, around } : field)), [center, places.data, around])
-  // the sites of each county where a base is, to name the place it's at. until they're there, or if they
-  // can't be loaded, a base shows its latitude and longitude
-  const [near, setNear] = useState({})
-  const asked = useRef(new Set())
-  const countyOf = (unit) => nearestCounty(unit.base_location, counties.data ?? [])?.fips
-
-  useEffect(() => {
-    for (const unit of units.data ?? []) {
-      const fips = counties.data && nearestCounty(unit.base_location, counties.data)?.fips
-      if (fips && !asked.current.has(fips)) {
-        asked.current.add(fips)
-        getAllSites(fips).then((sites) => setNear((before) => ({ ...before, [fips]: sites })), () => {})
-      }
-    }
-  }, [units.data, counties.data])
-
+  const base = useBaseLabel(units.data, counties.data)
   const columns = [
-    ...COLUMNS, ['Base', (unit) => baseLabel(unit.base_location, counties.data ?? [], near[countyOf(unit)])]]
+    ...COLUMNS, ['Base', (unit) => base(unit.base_location)]]
 
   return (
     <section className="list-page">

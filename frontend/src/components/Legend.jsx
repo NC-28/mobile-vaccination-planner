@@ -9,6 +9,19 @@ export const SITE_LABELS = {
   candidate: 'Candidate sites for a clinic',
 }
 
+// the key of a map that can't be moved
+const MAP_KEY = {
+  none: 'Area without access', served: 'Area with access', gains: 'Area that gains access', chosen: SITE_LABELS.chosen,
+}
+
+export function MapKey() {
+  return (
+    <ul className="key">
+      {Object.entries(MAP_KEY).map(([kind, text]) => <li key={kind}><Swatch kind={kind} />{text}</li>)}
+    </ul>
+  )
+}
+
 // the same look as on the map: people are circles, places are squares
 export function Swatch({ kind }) {
   if (kind === 'chosen') {

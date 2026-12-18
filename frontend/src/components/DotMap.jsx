@@ -37,8 +37,10 @@ function Street({ url, left, top, width, height }) {
 
 // a county drawn from its own dots, over the streets. it can't be moved, and it needs no leaflet. grid are
 // its squares, areas its areas, stops the sites of a plan, and gaining has the areas that get access from
-// one. planned shows the plan. label says in words what's on it
-function DotMap({ grid, areas, stops, gaining, planned, label }) {
+// one. planned shows the plan, and its rings fill in unless it's still. own has the ids of the stops that
+// are filled, if not all are: the others are outlines. high is the most it may be high. label says in
+// words what's on it
+function DotMap({ grid, areas, stops, gaining, planned, still, own, high = MOST.height, label }) {
   const phone = useMedia(PHONE)
   const box = useRef(null)
   const [measured, setRoom] = useState(null)
@@ -54,7 +56,7 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
 
   const around = ROOM.near + ROOM.far
   const square = Math.min(
-    (room - 2 * LINE - around) / grid.cols, (MOST.height - 2 * LINE - around) / grid.rows)
+    (room - 2 * LINE - around) / grid.cols, (high - 2 * LINE - around) / grid.rows)
   const [width, height] = [around + grid.cols * square, around + grid.rows * square]
   const place = ({ coordinates: [lon, lat] }) => ({
     x: ROOM.near + (lon - grid.west) / grid.width * square,
@@ -84,9 +86,9 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
             <path className="square-line" d={lines.join('')} />
             {dots.map(({ id, kind, x, y, r }) => (planned && kind === 'gains' ? (
               <g key={id}>
-                <circle className="dot none leaves" cx={x} cy={y} r={r} />
-                <circle className="dot gains arrives" cx={x} cy={y} r={r} />
-                <circle className="gains-in grows" cx={x} cy={y} r={insideRadius(r)} />
+                {!still && <circle className="dot none leaves" cx={x} cy={y} r={r} />}
+                <circle className={still ? 'dot gains' : 'dot gains arrives'} cx={x} cy={y} r={r} />
+                <circle className={still ? 'gains-in' : 'gains-in grows'} cx={x} cy={y} r={insideRadius(r)} />
               </g>
             ) : (
               <circle key={id} className={`dot ${kind === 'gains' ? 'none' : kind}`} cx={x} cy={y} r={r} />
@@ -94,7 +96,7 @@ function DotMap({ grid, areas, stops, gaining, planned, label }) {
             {planned && stops.map(({ site_id: id, location }, i) => {
               const { x, y } = place(location)
               return (
-                <g key={id} className="stop">
+                <g key={id} className={own && !own.has(id) ? 'stop other' : 'stop'}>
                   <rect x={x - NUMBER_SIZE / 2} y={y - NUMBER_SIZE / 2} width={NUMBER_SIZE} height={NUMBER_SIZE} rx="3" />
                   <text x={x} y={y} dy="5">{i + 1}</text>
                 </g>

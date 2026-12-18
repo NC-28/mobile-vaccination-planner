@@ -227,6 +227,18 @@ select:disabled {
   opacity: 1;
 }
 
+/* only groups boxes and buttons, to turn them off together */
+.plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* words about something that's wrong */
+.error {
+  color: var(--error);
+}
+
 /* the actions of one thing, joined, with shared lines. it wraps */
 .strip {
   display: inline-flex;

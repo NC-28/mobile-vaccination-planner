@@ -28,6 +28,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* a mark before the name, like the number of a stop: only as wide as it is */
+.table .mark {
+  width: 1%;
+  white-space: nowrap;
+}
+
 /* where there's room: below 1200 px the table needs every column to wrap. the name is read first */
 @media (min-width: 1200px) {
   .table .whole {
@@ -90,6 +96,29 @@
 
   .table .name {
     font-weight: 600;
+  }
+
+  /* a row with a mark starts with the mark and the name in one line, then the others */
+  .table tr:has(> td.mark) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .table tr:has(> td.mark) > td {
+    flex: 1 1 100%;
+  }
+
+  .table tr:has(> td.mark) > td.mark {
+    flex: none;
+    width: auto;
+    order: -2;
+    margin-right: var(--s8);
+  }
+
+  .table tr:has(> td.mark) > td.name {
+    flex: 1 1 0;
+    order: -1;
+    min-width: 0;
   }
 
   .table .buttons {

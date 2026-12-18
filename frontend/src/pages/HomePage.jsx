@@ -6,7 +6,7 @@ import { COUNTIES_ERROR } from '../components/CountyPicker.jsx'
 import DotMap from '../components/DotMap.jsx'
 import { MAP_LINK } from '../components/ErrorPage.jsx'
 import KeyMap from '../components/KeyMap.jsx'
-import { SITE_LABELS, Swatch } from '../components/Legend.jsx'
+import { MapKey } from '../components/Legend.jsx'
 import LoadError from '../components/LoadError.jsx'
 import PlanSwitch from '../components/PlanSwitch.jsx'
 import Title from '../components/Title.jsx'
@@ -19,9 +19,6 @@ import { HOME, HOME_TITLE, MAP, SIGNUP } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 const LOADING_MSG = 'Loading the counties…'
-const KEY = {
-  none: 'Area without access', served: 'Area with access', gains: 'Area that gains access', chosen: SITE_LABELS.chosen,
-}
 const DAYS = `${inWords(weekdays(campaign.first_day, campaign.last_day).length)} days`
 const UNITS = `${inWords(units.length)} mobile units`
 const WITH_PLAN = `With ${UNITS}`
@@ -73,9 +70,7 @@ function HomePage() {
           planned={planned}
           label={onMap(planned)}
         />
-        <ul className="key">
-          {Object.entries(KEY).map(([kind, text]) => <li key={kind}><Swatch kind={kind} />{text}</li>)}
-        </ul>
+        <MapKey />
         <p>Each circle is an area, sized by how many people live there.</p>
         <PlanSwitch planned={planned} onChange={setPlanned} label={WITH_PLAN}>
           {planned ? (

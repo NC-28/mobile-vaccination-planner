@@ -1,0 +1,41 @@
+/* on paper: only what a page is for, without header, footer and buttons. a route sheet takes a page of its
+   own, on letter paper with 14 mm around */
+
+@page {
+  size: letter;
+  margin: 14mm;
+}
+
+@media print {
+  header,
+  footer,
+  button,
+  .notices,
+  .sheets-intro {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  .route-sheet {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .route-sheet + .route-sheet {
+    break-before: page;
+  }
+
+  /* a long timetable goes on, with its heads again */
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

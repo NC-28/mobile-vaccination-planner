@@ -276,7 +276,8 @@ function CampaignsPage({ form, county }) {
   async function act(campaign, action) {
     await runAction(campaign, action)
     if (action === OPTIMIZE && open.current) {
-      navigate(resultsPath(campaign.id))
+      // so that the rings of its map fill in once
+      navigate(resultsPath(campaign.id), { state: { fresh: true } })
     }
   }
 

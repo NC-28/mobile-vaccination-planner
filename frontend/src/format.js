@@ -51,9 +51,9 @@ export function formatHours(hours) {
   return hours ? `${formatDays(hours.days)}, ${formatTime(hours.start)}–${formatTime(hours.end)}` : ANY_TIME
 }
 
-// a distance, like 29.8 km
+// a distance, like 29.8 km. the number keeps to its unit
 export function formatKm(km) {
-  return `${km.toLocaleString('en-US', { maximumFractionDigits: 1 })} km`
+  return `${km.toLocaleString('en-US', { maximumFractionDigits: 1 })}\u00a0km`
 }
 
 // words that stay in capitals, short ones that aren't initials, and small ones

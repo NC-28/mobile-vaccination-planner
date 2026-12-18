@@ -47,11 +47,13 @@ export const PAGES = [HOME, MAP, SITES, LOGIN, SIGNUP]
 export const CAMPAIGNS = { path: '/campaigns', title: 'Campaigns' }
 // its title is the campaign's name, once that's known
 export const RESULTS = { path: '/campaigns/:id/results', title: 'Results' }
+export const SHEETS = { path: '/campaigns/:id/sheets', title: 'Route sheets' }
 export const UNITS = { path: '/units', title: 'Mobile units' }
-export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, UNITS].map(({ path }) => path)
+export const PRIVATE_PATHS = [CAMPAIGNS, RESULTS, SHEETS, UNITS].map(({ path }) => path)
 
 export const countyPath = (fips) => `${MAP.path}?${COUNTY_PARAM}=${fips}`
 export const resultsPath = (id) => RESULTS.path.replace(':id', id)
+export const sheetsPath = (id) => SHEETS.path.replace(':id', id)
 
 // any other address
 export const NOT_FOUND_TITLE = "There's no page at this address"

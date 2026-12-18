@@ -13,13 +13,14 @@ import Header, { CONTENT } from './components/Header.jsx'
 import Message from './components/Message.jsx'
 import { safeNext } from './next.js'
 import {
-  CAMPAIGNS, COUNTY_PARAM, HOME, LOGIN, MAP, PRIVATE_PATHS, RESULTS, SIGNUP, SITES, UNITS,
+  CAMPAIGNS, COUNTY_PARAM, HOME, LOGIN, MAP, PRIVATE_PATHS, RESULTS, SHEETS, SIGNUP, SITES, UNITS,
 } from './pages.js'
 import CampaignsPage from './pages/CampaignsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import MapPage from './pages/MapPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
+import SheetsPage from './pages/SheetsPage.jsx'
 import SitesPage from './pages/SitesPage.jsx'
 import UnitsPage from './pages/UnitsPage.jsx'
 import useLoad from './useLoad.js'
@@ -98,6 +99,7 @@ function App() {
   const privatePages = {
     [CAMPAIGNS.path]: <CampaignsPage form={form} county={county} />,
     [RESULTS.path]: <ResultsPage form={form} />,
+    [SHEETS.path]: <SheetsPage />,
     [UNITS.path]: <UnitsPage county={county} countyPicker={countyPicker} />,
   }
 
