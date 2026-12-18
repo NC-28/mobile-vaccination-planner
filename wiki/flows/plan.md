@@ -17,7 +17,7 @@ This happens when someone with an account presses Optimize on a campaign, then r
 6. `simulate()` and `optimize()` in `access/optimizer.py` take out the `unavailable_site_ids` and every candidate site with no capacity, and pick nothing if there are no units. They find the underserved areas, get the coverage matrix through `cached_coverage_matrix()`, pick sites with `select_sites()`, split doses with `allocate_doses()` and work out the `metrics`.
 7. Back in `_run()`: `doses_unused` is set again from the doses in the settings, each pick gets its site's name, address and location, and `add_deployment()` stores it all in `deployments`.
 8. `save_results()` in `campaigns/query.py` sets Optimized and the new `deployment_id` through `_save()`, only if the campaign is still as it was read. `_save()` deletes the results it named before. If the campaign changed meanwhile, `optimize_campaign()` deletes the new deployment and the answer is 409. After any other error the deployment stays, since the campaign may already name it.
-9. The answer is 201 with the deployment. The page opens Results with `{ fresh: true }`, which `frontend/src/pages/ResultsPage.jsx` reads once.
+9. The answer is 201 with the deployment. If the Campaigns page is still open, it opens Results with `{ fresh: true }`, which `frontend/src/pages/ResultsPage.jsx` reads once.
 
 ## Steps: results and route
 
@@ -48,6 +48,7 @@ This happens when someone with an account presses Optimize on a campaign, then r
 
 ## What's saved, and what's worked out on each request
 
+- Read by an optimize: `secrets` and `accounts` (the login), `campaigns`, `mobile_units`, `areas`, `counties` (where the search for vaccination sites starts), `candidate_sites` and `vaccination_sites`, loaded and the owner's.
 - Saved in `deployments`: for the results and each scenario, the chosen sites with their name, address, location and doses, the `metrics`, the `settings` they came from, `is_scenario`, and the campaign's id as `campaign_id`. Saved in `campaigns`: the status and `deployment_id`.
 - Worked out on each request: a campaign's `version` and `actions` (`as_shown()`), every route, and which units can go.
 - Kept in memory: the coverage matrix, in `access/cache.py`, by the exact sites, areas and radius. Each copy of the API has its own. See [Caching](../../ARCHITECTURE.md#caching).

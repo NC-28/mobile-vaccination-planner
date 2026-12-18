@@ -46,7 +46,7 @@ A Deployed campaign has nothing to do with Vercel, and a deployment of a campaig
 | Gain | The people a site newly reaches, given the sites picked before it | `marginal_gain()` in `access/optimizer.py` |
 | Selected sites | The candidate sites a plan picked, each with its doses | `selected_sites` in a deployment |
 | Doses | The campaign's `available_doses`, a unit's `dose_capacity` for the whole campaign, and the `doses` each selected site gets | see [docs/access_contract.md](../docs/access_contract.md) |
-| Capacity | A candidate site's `capacity` is the doses of its one clinic day. A vaccination site's `capacity` isn't used by the optimizer | `DEFAULT_CAPACITY` in `candidate_sites/query.py`, and another in `vaccination_sites/load.py` |
+| Capacity | A candidate site's `capacity` is the doses of its one clinic day: 250 for a loaded one, FEMA's figure for a mobile clinic, or what a person gives their own. A vaccination site's `capacity` isn't used by the optimizer | `DEFAULT_CAPACITY` in `candidate_sites/query.py`, and another in `vaccination_sites/load.py` |
 | Max sites | How many visits the units can make in the campaign, each unit's working days added up: the most sites a plan can pick | `max_sites`, `_limits()` in `deployments/optimize.py` |
 | Hours | Days and a start and end time | a candidate site's `availability`, a unit's `operating_window`, both checked by `check_hours()` in `data/checks.py` |
 | Metrics | The share of people with access before and after, the people added, the doses given and left | `metrics` in a deployment |

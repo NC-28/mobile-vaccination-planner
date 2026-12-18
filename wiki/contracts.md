@@ -11,16 +11,24 @@ Places that must agree, what checks them, and what breaks when they drift apart.
 
 | What | Read by | Breaks when |
 | --- | --- | --- |
-| The table under "Permissions" in `ARCHITECTURE.md` | `read_table()` in `security/tests/architecture.py`, used by `security/tests/test_security.py` and `server/tests/test_permissions.py` | the table disagrees with `security/security.py` or with what a route answers, or the heading, the row names or the words Everyone, With an account, Its owner, Nobody and loaded change |
+| The table under "Permissions" in `ARCHITECTURE.md` | `read_table()` in `security/tests/architecture.py`, used by `security/tests/test_security.py` and `server/tests/test_permissions.py` | the table disagrees with `security/security.py` or with what a route answers, or the heading, the columns Create, Read, Update and Delete, a feature's backticks, or the words Everyone, With an account, Its owner, Nobody and loaded change |
 | The diagram under "Campaign lifecycle" in `ARCHITECTURE.md` | `campaigns/tests/test_lifecycle.py` | the diagram and `STATE_TABLE` in `campaigns/lifecycle.py` disagree |
-| The sentence with "it always reaches at least 63% of the people" in `ARCHITECTURE.md` | `frontend/src/limits.test.js` | it's reworded, or `GREEDY_SHARE` in `frontend/src/limits.js` changes alone |
+| The sentence with "it always reaches at least 63% of the people" in `ARCHITECTURE.md` | `frontend/src/limits.test.js` | it's reworded, or wrapped onto two lines, since this test reads the text as it is, or `GREEDY_SHARE` in `frontend/src/limits.js` changes alone |
 | The counts in `README.md`, such as "5,411 census tracts" and "4,208 pharmacies, 22 of them just across the state line" | `frontend/src/pages/DataPage.test.jsx` | new data changes `README.md`, `SOURCES` in `frontend/src/pages/DataPage.jsx` and `ROWS` in the test, but not all three together |
-| The dates in `vaccination_sites/README.md` and `candidate_sites/README.md`, in phrases like "dataset last updated" and "downloaded on" | `frontend/src/pages/DataPage.test.jsx` | the phrase around a date is reworded, or a date changes without the Data page |
+| The dates in `vaccination_sites/README.md` ("dataset last updated") and `candidate_sites/README.md` ("downloaded on ..., renamed", "The query response is saved as downloaded on", "data as of") | `frontend/src/pages/DataPage.test.jsx` | the phrase around a date is reworded, or a date changes without the Data page. This test joins lines, so wrapping doesn't matter |
 | The links on the Data page | `frontend/src/pages/DataPage.test.jsx` | a link isn't in `ARCHITECTURE.md` or one of those two READMEs |
 | FEMA's playbook link, `FEMA_PLAYBOOK` | `frontend/src/limits.test.js` | `candidate_sites/README.md` no longer has it |
 | The account `sign_up()` stores, and the line that sets `LOGIN_SECONDS`, in `security/accounts.py` | `frontend/src/pages/PrivacyPage.test.jsx` | either is reworded, or the file mentions email |
 
 Nothing checks the limits that the docs type in words: in `ARCHITECTURE.md` and `README.md`, 100 sites, 20 units, 20 campaigns, the newest 20 scenarios, 7 days, 10 wrong passwords, 15 minutes, 200 characters and 1 MB, and in `server/account_endpoints.py` the login's docstring and the token's description. Nor is the README's table of endpoints checked against the routes. Change them with `MAX_OWN_SITES`, `MAX_UNITS`, `MAX_CAMPAIGNS`, `MAX_SCENARIOS`, `LOGIN_SECONDS`, `MAX_WRONG`, `LOCK_SECONDS`, `MAX_TEXT` or `MAX_BODY_BYTES`.
+
+The wiki's own check, in the job `wiki`, also fails when a heading that a wiki page links to is renamed, in these docs or any other.
+
+## The 250 doses a site
+
+- The value is `DEFAULT_CAPACITY` in `candidate_sites/query.py`, from FEMA's playbook for a mobile clinic's day, which `candidate_sites/README.md` cites. `candidate_sites/load.py` gives it to every loaded candidate site.
+- Read from it: `doses_per_site` in `GET /campaigns/form` (`campaigns/form.py`), which the form's hint shows. Copied and tested: `DOSES_PER_SITE` in `frontend/src/limits.js`, shown on the How it works and Data pages. Saved: `frontend/src/testdata/form.json`.
+- Typed in, with nothing to keep them in step: the Decisions of `ARCHITECTURE.md`, `candidate_sites/README.md`, `docs/data/geospatial_design.md`, `docs/routing.md`, the hint in `frontend/src/pages/FormParts.jsx`, and the tests `frontend/src/pages/DataPage.test.jsx`, `frontend/src/pages/HowPage.test.jsx`, `frontend/src/pages/CampaignsPage.test.jsx` and `frontend/src/components/Field.test.jsx`.
 
 ## Backend values the frontend copies
 

@@ -29,7 +29,7 @@ checked: e8827bd
 
 - A status changes only through `STATE_TABLE`. A refused change is a `ConflictError`, not a `ValueError`, so the API can tell 409 from 400.
 - A new campaign is a Draft with `deployment_id` None. Only `objective` may be left out: `add_campaign()` fills `max_coverage`, the only value in `OBJECTIVES`. The optimizer never reads `objective`.
-- `update_campaign()` makes a Draft only if a `SETTINGS` field changed, and `status_after_edit()` refuses Deployed and Archived campaigns.
+- `update_campaign()` makes a Draft only if a `SETTINGS` field changed. It calls `status_after_edit()` before anything else, so a Deployed or Archived campaign refuses every edit, a rename or an empty body too, with a `ConflictError` that the API answers with 409 and "Can't edit a campaign that is Deployed". `test_a_campaign_that_cannot_be_edited` in `server/tests/test_campaigns.py` checks it. Such a campaign can still be deleted, and a Deployed one archived.
 - Every edit and action goes through `_save()`. The whole campaign as it was read is the filter of the update, so a change made meanwhile matches nothing and raises `ConflictError(CHANGED)`. It checks `matched_count`, not `modified_count`, since optimizing again saves the status it already has. A Draft gets `deployment_id` None, and results the campaign no longer names are deleted.
 - `apply_action()` refuses `optimize` with `ValueError(NO_RESULTS)`: only `save_results()` makes a campaign Optimized.
 - `delete_campaign()` works in any status, has no "as it was read" check, and deletes the deployments even if the campaign was already gone, since an earlier try may have stopped halfway. Only `?version=`, when it's sent, guards a delete.
@@ -63,5 +63,12 @@ checked: e8827bd
 - A new campaign field: its name, `SETTINGS` or `FIELDS`, a check in `_check()` or `_check_limits()`, `get_form()` (then save `frontend/src/testdata/form.json` again), `new_campaign_model` in `server/campaign_endpoints.py`, README "Campaigns", and `campaigns/tests/test_query.py`. `settings_model` in `server/deployment_endpoints.py` copies `SETTINGS` by itself. If scenarios may change it: `CAN_CHANGE` in `deployments/optimize.py` and in `frontend/src/pages/ResultsPage.jsx`, `changes_model` in `server/deployment_endpoints.py`, and `SIM_KEYS` in `access/optimizer.py` if the optimizer reads it.
 - A new state or action: `STATE_TABLE` and the diagram in `ARCHITECTURE.md` together, `PUBLIC_ACTIONS` in `server/campaign_endpoints.py`, `NOT_EDITABLE` and the questions in `frontend/src/pages/CampaignsPage.jsx`, and `STEPS` in `frontend/src/components/StatusScale.jsx`.
 - A new objective: `OBJECTIVES`, code in `access/optimizer.py`, which only maximizes coverage, and a field in the form.
-- A new unit field: `FIELDS` and `_check()` in `mobile_units/query.py`, `unit_model` in `server/mobile_unit_endpoints.py`, the form in `frontend/src/pages/UnitsPage.jsx`, `routing/unit_assignment.py` if routing uses it, and README "Mobile units".
+- A new unit field:
+  - `mobile_units/query.py`: its constant, `FIELDS`, and its check in `_check()`. A field in `FIELDS` is required, since `check_fields()` refuses a unit without it, so every edit of a stored unit that lacks it fails. For a field that may be missing, pass it as `optional` to `check_fields()` instead, and check it yourself: `TEXT_FIELDS` reads every field it names.
+  - Units already stored, and those in `data/bkup/demo.json`, need it too, or must work without it.
+  - `new_unit_model` in `server/mobile_unit_endpoints.py`. `unit_model` and the edit model follow from it, and the route's answer in `server/deployment_endpoints.py` nests `unit_model`.
+  - `FIELDS` and `COLUMNS` in `frontend/src/pages/UnitsPage.jsx`, and `routing/unit_assignment.py` if routing uses it.
+  - Tests: `mobile_units/tests/test_query.py` (`test_every_field_is_needed` runs over `FIELDS`), `test_swagger_describes_a_unit` in `server/tests/test_mobile_units.py`, the server tests that post units, and `frontend/src/pages/UnitsPage.test.jsx`.
+  - Saved answers that hold units: `frontend/src/testdata/units.json`, the saved routes in `frontend/src/testdata/` and `frontend/src/example/route.json`.
+  - Docs: README "Mobile units", with its example, and the `mobile_units` row under [Data model](../../ARCHITECTURE.md#data-model).
 - A new limit: the constant and its test, `frontend/src/limits.js`, and the numbers that `README.md` and `ARCHITECTURE.md` state.
