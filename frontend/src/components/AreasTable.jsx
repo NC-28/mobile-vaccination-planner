@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatCount, formatRadius } from '../format.js'
 import { AREA_LABELS } from './Legend.jsx'
+import { MOST, showAllLabel } from './ListTools.jsx'
 
 const everyoneMsg = (radius) => `Every area has a vaccination site within ${formatRadius(radius)}.`
 // with a plan, some of them gain access
@@ -11,8 +12,13 @@ export const areasTitle = (plan) => (plan ? `${AREA_LABELS.none} today` : AREA_L
 // are any
 function AreasTable({ areas, radius, squares, plan, picked, onPick }) {
   const [open, setOpen] = useState(false)
+  const [all, setAll] = useState(false)
+  // the area that a press on show all brings first, to get the focus
+  const firstNew = useRef(null)
   const without = areas.filter(({ kind }) => kind !== 'served')
   const served = areas.filter(({ kind }) => kind === 'served')
+  const cut = (group) => (all ? group : group.slice(0, MOST))
+  const longer = [without, ...(open ? [served] : [])].find((group) => group.length > MOST)
   const count = `${formatCount(served.length)} ${served.length === 1 ? 'area' : 'areas'} with access`
   const columns = 2 + squares + plan
 
@@ -20,7 +26,17 @@ function AreasTable({ areas, radius, squares, plan, picked, onPick }) {
     <tr key={key} className={key === picked ? 'picked' : undefined}>
       {squares && <td>{square}</td>}
       <td>
-        <button type="button" aria-pressed={key === picked} onClick={() => onPick(key === picked ? null : key)}>
+        <button
+          type="button"
+          aria-pressed={key === picked}
+          onClick={() => onPick(key === picked ? null : key)}
+          ref={(button) => {
+            if (button && key === firstNew.current) {
+              firstNew.current = null
+              button.focus()
+            }
+          }}
+        >
           {town ? `${name}, near ${town}` : name}
         </button>
       </td>
@@ -43,16 +59,28 @@ function AreasTable({ areas, radius, squares, plan, picked, onPick }) {
                 {plan && <th scope="col">With this plan</th>}
               </tr>
             </thead>
-            <tbody>{rows(without)}</tbody>
+            <tbody>{rows(cut(without))}</tbody>
             {open && served.length > 0 && (
               <tbody>
                 <tr><th colSpan={columns} scope="rowgroup">{AREA_LABELS.served}</th></tr>
-                {rows(served)}
+                {rows(cut(served))}
               </tbody>
             )}
           </table>
         )}
       </div>
+      {!all && longer && (
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            firstNew.current = longer[MOST].key
+            setAll(true)
+          }}
+        >
+          {showAllLabel(without.length + (open ? served.length : 0))}
+        </button>
+      )}
       {served.length > 0 && (
         <button type="button" className="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? `Hide the ${served.length === 1 ? 'area' : 'areas'} with access` : `Show the ${count} too`}

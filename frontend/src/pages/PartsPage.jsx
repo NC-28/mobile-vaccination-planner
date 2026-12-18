@@ -10,6 +10,7 @@ import { useQuestion } from '../components/Question.jsx'
 import Title from '../components/Title.jsx'
 import '../styles/parts.css'
 import { FORM_PARTS } from './FormParts.jsx'
+import { LIST_PARTS } from './ListParts.jsx'
 import { MAP_PARTS } from './MapParts.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
@@ -199,6 +200,7 @@ const PARTS = {
   'K20 Sign up': <AccountForm mode={SIGN_UP} as="h3" />,
   ...MAP_PARTS,
   ...FORM_PARTS,
+  ...LIST_PARTS,
 }
 
 // every part in every state, for development

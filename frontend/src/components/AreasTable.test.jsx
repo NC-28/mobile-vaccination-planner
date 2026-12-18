@@ -47,3 +47,16 @@ test('says so if every area has access', () => {
   expect(screen.getByText('Every area has a vaccination site within 5 km.')).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
 })
+
+test('a group of more than 100 areas shows 100, and all of them on request', async () => {
+  // like Kings, where 805 areas have access
+  const served = Array.from({ length: 101 }, (_, i) => ({ key: `s${i}`, kind: 'served', square: 'A1', name: `Area ${i + 1}`, people: 101 - i }))
+  render(<AreasTable {...PROPS} areas={[AREAS[0], ...served]} onPick={vi.fn()} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Show the 101 areas with access too' }))
+  // the head, the area without, the head of the group and 100 of it
+  expect(screen.getAllByRole('row')).toHaveLength(103)
+  await userEvent.click(screen.getByRole('button', { name: 'Show all 102' }))
+  expect(screen.getAllByRole('row')).toHaveLength(104)
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Area 101' }))
+  expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull()
+})

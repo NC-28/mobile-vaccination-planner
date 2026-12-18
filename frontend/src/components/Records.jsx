@@ -1,45 +1,83 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAccount } from '../account.js'
 import { addRecord, deleteRecord, updateRecord } from '../api/client.js'
 import { POINT } from '../form.js'
 import useLoad from '../useLoad.js'
 import FieldsForm from './FieldsForm.jsx'
+import Icon from './Icon.jsx'
+import ListTools from './ListTools.jsx'
 import LoadError from './LoadError.jsx'
 import Message from './Message.jsx'
 import { useQuestion } from './Question.jsx'
+import { Cell, Row, Table } from './Table.jsx'
 
 export const LOADING_MSG = 'Loading…'
 export const SAVE_BUTTON = 'Save changes'
 export const EDIT_BUTTON = 'Edit'
 export const DELETE_BUTTON = 'Delete'
 const DELETE_QUESTION = "This can't be undone."
+// for a page that loads the records itself
+const NONE = () => Promise.resolve(null)
 
-// a list to add to, edit and delete from, like sites or mobile units. a person can
-// only change their own, and a visitor nothing.
-// load(arg) gives the records, path is where to send changes, fields are for
-// the form, fixed are fields a new one has that aren't in the form, and columns
-// are for the table: [header, function that gives what to show]. onWaiting says
-// if a change is being sent, so the page can keep this open until it's answered
-function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) {
+// a list to add to, edit and delete from, like sites or mobile units. a person can only change their own,
+// and a visitor nothing. load(arg) gives the records, or the page gives them as records, what useLoad
+// gives. path is where to send changes, fields are for the form, fixed are fields a new one has that
+// aren't in the form, and columns are for the table: [header, function that gives what to show, and true
+// for a column of numbers]. texts
+// has add (the form's button), error, none, list (its heading), form (the heading of a new one) and new
+// (the button on top). orders are for a list with a search, see ListTools. above goes above the form that's
+// open, and children below the list. onWaiting says if a change is being sent, so the page can keep this
+// open until it's answered
+function Records({
+  records: given, load = NONE, arg, path, fields, fixed, columns, texts, orders, above, onWaiting, children,
+}) {
   const account = useAccount()
-  const records = useLoad(load, arg)
+  const own = useLoad(given ? NONE : load, arg)
+  const records = given ?? own
   // the record in the form, as it was when edit was pressed
   const [editing, setEditing] = useState(null)
   const [waiting, setWaiting] = useState(false)
   const [problem, setProblem] = useState(null)
+  // what the last change did
+  const [saved, setSaved] = useState(null)
   const [ask, question] = useQuestion()
+  const editHeading = useRef(null)
+  const listHeading = useRef(null)
+  const newForm = useRef(null)
+  const editButtons = useRef(new Map())
+  // the record whose row gets the focus back, once the list is read again
+  const back = useRef(null)
   // a new one's place is picked on a map of the others
   const around = useMemo(() => records.data?.map(({ location }) => location).filter(Boolean), [records.data])
   const withAround = useMemo(
     () => fields.map((field) => (field.input_type === POINT ? { ...field, around } : field)), [fields, around])
 
+  // one thing at a time, and never on a list that's out of date
+  const disabled = waiting || records.loading || records.error !== null || editing !== null
+
+  useEffect(() => {
+    if (editing) {
+      editHeading.current.focus()
+    }
+  }, [editing])
+
+  useEffect(() => {
+    if (!disabled && back.current) {
+      const button = editButtons.current.get(back.current)
+      back.current = null
+      ;(button ?? listHeading.current).focus()
+    }
+  }, [disabled])
+
   // make a change, then show the list as it is now, even if it failed
-  async function change(request) {
+  async function change(request, done) {
     setProblem(null)
+    setSaved(null)
     setWaiting(true)
     onWaiting?.(true)
     try {
       await request()
+      setSaved(done)
     } finally {
       setWaiting(false)
       onWaiting?.(false)
@@ -47,11 +85,21 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
     }
   }
 
+  function edit(record) {
+    setSaved(null)
+    setEditing(record)
+  }
+
+  function close() {
+    back.current = editing.id
+    setEditing(null)
+  }
+
   async function saveEdit(_, changes) {
     if (Object.keys(changes).length > 0) {
-      await change(() => updateRecord(path, editing, changes))
+      await change(() => updateRecord(path, editing, changes), `${changes.name ?? editing.name} changed.`)
     }
-    setEditing(null)
+    close()
   }
 
   async function remove(record) {
@@ -59,74 +107,102 @@ function Records({ load, arg, path, fields, fixed, columns, texts, onWaiting }) 
     if (!await ask({ title, text: DELETE_QUESTION, yes: DELETE_BUTTON, danger: true })) {
       return
     }
+    back.current = record.id
     try {
-      await change(() => deleteRecord(path, record))
+      await change(() => deleteRecord(path, record), `${record.name} deleted.`)
     } catch (err) {
       setProblem(err.message)
     }
   }
 
-  // one thing at a time, and never on a list that's out of date
-  const disabled = waiting || records.loading || records.error !== null || editing !== null
+  // the form for a new one, with the focus in its first box
+  function toForm() {
+    newForm.current.scrollIntoView({ block: 'start' })
+    newForm.current.querySelector('input, select')?.focus({ preventScroll: true })
+  }
+
+  const table = (rows) => (
+    <Table head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , number]) => number).map(([header]) => header)}>
+      {rows.map((record) => (
+        <Row key={record.id}>
+          {columns.map(([header, show, number], i) => (
+            <Cell key={header} label={header} name={i === 0} number={number}>{show(record)}</Cell>
+          ))}
+          <Cell buttons>
+            {account && record.owner === account.username && (
+              <span className="strip">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => edit(record)}
+                  ref={(button) => {
+                    if (button) editButtons.current.set(record.id, button)
+                    else editButtons.current.delete(record.id)
+                  }}
+                >
+                  {EDIT_BUTTON}
+                </button>
+                <button type="button" className="quiet" disabled={disabled} onClick={() => remove(record)}>
+                  {DELETE_BUTTON}
+                </button>
+              </span>
+            )}
+          </Cell>
+        </Row>
+      ))}
+    </Table>
+  )
 
   return (
     <>
       {question}
       {account && (
-        // only hidden during an edit, so it keeps what was typed
-        <div hidden={editing !== null}>
-          <FieldsForm
-            fields={withAround}
-            submitLabel={texts.add}
-            disabled={waiting}
-            onSubmit={(values) => change(() => addRecord(path, { ...fixed, ...values }))}
-          />
-        </div>
+        <p className="actions">
+          <button type="button" disabled={editing !== null || waiting} onClick={toForm}>{texts.new}</button>
+        </p>
       )}
+      <p className="saved" aria-live="polite">
+        {saved && (
+          <>
+            <Icon name="check" size={20} />
+            {saved}
+          </>
+        )}
+      </p>
       {editing && (
-        <>
-          <h2>{`${EDIT_BUTTON} ${editing.name}`}</h2>
+        <section className="edit">
+          <h2 ref={editHeading} tabIndex={-1}>{`${EDIT_BUTTON} ${editing.name}`}</h2>
+          {above}
           <FieldsForm
             fields={withAround}
             values={editing}
             submitLabel={SAVE_BUTTON}
             onSubmit={saveEdit}
-            onCancel={() => setEditing(null)}
+            onCancel={close}
           />
-        </>
+        </section>
       )}
       {records.error && <LoadError what={texts.error} loaded={records} />}
       {problem && <Message error alert>{problem}</Message>}
+      <h2 ref={listHeading} tabIndex={-1}>{texts.list}</h2>
       {!records.data && records.loading && <p className="waiting">{LOADING_MSG}</p>}
       {records.data?.length === 0 && <p>{texts.none}</p>}
-      {records.data?.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              {columns.map(([header]) => <th key={header}>{header}</th>)}
-              <td />
-            </tr>
-          </thead>
-          <tbody>
-            {records.data.map((record) => (
-              <tr key={record.id}>
-                {columns.map(([header, show]) => <td key={header}>{show(record)}</td>)}
-                <td className="buttons">
-                  {account && record.owner === account.username && (
-                    <>
-                      <button type="button" disabled={disabled} onClick={() => setEditing(record)}>
-                        {EDIT_BUTTON}
-                      </button>
-                      <button type="button" disabled={disabled} onClick={() => remove(record)}>
-                        {DELETE_BUTTON}
-                      </button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {records.data?.length > 0 && (orders
+        ? <ListTools records={records.data} orders={orders}>{table}</ListTools>
+        : table(records.data))}
+      {children}
+      {account && (
+        // only hidden during an edit, so it keeps what was typed
+        <div ref={newForm} className="new" hidden={editing !== null}>
+          <h2>{texts.form}</h2>
+          {!editing && above}
+          <FieldsForm
+            fields={withAround}
+            submitLabel={texts.add}
+            disabled={waiting}
+            onSubmit={(values) => change(() => addRecord(path, { ...fixed, ...values }), `${values.name} added.`)}
+          />
+        </div>
       )}
     </>
   )
