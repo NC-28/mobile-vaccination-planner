@@ -246,9 +246,9 @@ Phase 10 ends the run, in this order:
    says so.
 2. Tick everything in `tmp/tracker.md` that has passed, also phase 10's last round and C10.9, which comes next.
 3. `ExitWorktree`, with the action `keep`.
-4. `COMPLETION_TASKS.md` in the main folder: the line "Last updated", the row
-   `| 14 | The whole USA: data | You | <status> | 0 |` before the total, and all of `tmp/tracker.md` as its item 14, in
-   place of the one that's there now. Read the file right before: other sessions write into it too.
+4. `COMPLETION_TASKS.md` in the main folder: the line "Last updated", the summary's row 14 as
+   `| 14 | The whole USA: data | You | <status> | 0 |` and its total, and all of `tmp/tracker.md` as item 14. Each
+   replaces what's there now. Read the file right before: other sessions write into it too.
 5. C10.9: item 14 has the same boxes as `.claude/worktrees/usa-data/tmp/tracker.md`, all of them ticked. Print the
    counts of ticked and open boxes in both.
 6. The final report, which changes nothing in git:
