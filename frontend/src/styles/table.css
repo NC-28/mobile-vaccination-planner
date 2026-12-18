@@ -1,0 +1,167 @@
+/* lists: a table that becomes blocks on a phone, its tools, and the pages of sites and mobile units */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--s8) var(--s12) var(--s8) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table th {
+  color: var(--ink-soft);
+  font: 600 var(--t14) var(--text);
+  vertical-align: bottom;
+}
+
+.table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .buttons {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* each row a block: its name, then a line for each value with its column's name, then its buttons */
+@media screen and (max-width: 719px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    padding: var(--s12) 0;
+    border-bottom: var(--thick) solid var(--ink);
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label) '\00a0 ';
+    color: var(--ink-soft);
+  }
+
+  .table .name {
+    font-weight: 600;
+  }
+
+  .table .buttons {
+    padding-top: var(--s8);
+    white-space: normal;
+  }
+}
+
+/* the county and the kinds of a list, its search and order, and how many it found, in one line */
+.list-picks,
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s12) var(--s24);
+  margin-bottom: var(--s16);
+}
+
+.county-picker,
+.list-tools label {
+  display: grid;
+  gap: var(--s4);
+  font: 600 var(--t16) var(--text);
+}
+
+.county-picker select {
+  width: auto;
+  min-width: 200px;
+}
+
+.list-tools input {
+  width: 280px;
+}
+
+.list-tools select {
+  width: auto;
+}
+
+.list-tools .count {
+  margin: 0 0 var(--s12);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 719px) {
+  .list-tools,
+  .list-tools label {
+    flex: 1 1 100%;
+  }
+
+  .list-tools input,
+  .list-tools select,
+  .county-picker select {
+    width: 100%;
+  }
+
+  .list-picks .county-picker {
+    flex: 1 1 100%;
+  }
+}
+
+/* nothing matched the search */
+.nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12);
+}
+
+/* what the last change did, with its check */
+.saved {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  min-height: 0;
+  margin: 0;
+}
+
+.saved:not(:empty) {
+  margin-bottom: var(--s16);
+}
+
+/* only as wide as its words, for the ring when the focus comes back to it */
+.list-page h2 {
+  width: fit-content;
+  margin-top: var(--s32);
+}
+
+.list-page .edit,
+.list-page .new {
+  max-width: 720px;
+}
+
+.above-form {
+  margin-bottom: var(--s16);
+}
