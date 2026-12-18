@@ -184,6 +184,11 @@
   font: 700 var(--t20) var(--title);
 }
 
+/* after the table of sites, the comparison or the form stands as far from it as the parts above */
+.results-page .table + h2 {
+  margin-top: var(--s32);
+}
+
 /* the box to leave a site out, in a label as high as a control */
 .leave-out {
   display: inline-flex;
