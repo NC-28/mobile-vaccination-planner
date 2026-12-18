@@ -410,6 +410,14 @@ test('says next to each box what is wrong, in words, and puts the focus on the f
   expect(document.activeElement).toBe(box('name'))
 })
 
+test('the unit in brackets is left out of what is missing', async () => {
+  const { user } = renderForm()
+  await fill(user, { ...TYPED, radius_km: '' })
+  await submit(user)
+  // Radius (km) in form.json
+  expect(said(box('radius_km')).notes).toEqual(['Fill in radius.'])
+})
+
 test('the browser shows nothing of its own about a wrong box', async () => {
   const { user } = renderForm()
   const shown = []

@@ -31,7 +31,8 @@ const WORKDAYS = WEEK.slice(0, 5)
 // what the browser calls the box for each of these. any other is for text
 const BOX_TYPES = { [DATE]: 'date', [PASSWORD]: 'password' }
 
-const lower = (text) => text[0].toLowerCase() + text.slice(1)
+// a question as part of a sentence, without the unit in brackets: Radius (km) is radius
+const lower = (text) => text[0].toLowerCase() + text.slice(1).replace(/ \(.+\)$/, '')
 
 // or the wheel would change the number of a box that has the focus
 const letGo = (event) => event.currentTarget.blur()

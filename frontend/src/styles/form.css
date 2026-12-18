@@ -136,17 +136,16 @@ div.field > label,
   padding-left: var(--thick);
 }
 
+/* each day its tick box with its name below, joined to the next. one line from 360px */
 .week label {
-  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: var(--s4);
   min-width: 46px;
-  min-height: var(--control);
   margin-left: calc(-1 * var(--thick));
-  padding: 0 var(--s8);
+  padding: var(--s8) var(--s4);
   border: var(--thick) solid var(--ink-soft);
-  background: var(--paper);
   font: 600 var(--t16) var(--text);
   cursor: pointer;
 }
@@ -161,44 +160,14 @@ div.field > label,
   border-bottom-right-radius: var(--corner);
 }
 
-/* the box itself is the whole day, but unseen */
-.week input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.week label:has(:checked) {
-  z-index: 1;
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.week label:has(:focus-visible) {
-  z-index: 2;
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--mark);
-}
-
 .week label:has(:disabled) {
   border-color: var(--line);
-  background: var(--tint);
   color: var(--ink-soft);
   cursor: default;
 }
 
-.week label:has(:checked:disabled) {
-  background: var(--ink-soft);
-  color: var(--paper);
-}
-
 @media (hover: hover) {
-  .week label:not(:has(:checked, :disabled)):hover {
+  .week label:not(:has(:disabled)):hover {
     background: var(--mark);
   }
 }
@@ -275,13 +244,6 @@ div.field > label,
 }
 
 @media (forced-colors: active) {
-  .week label:has(:checked) {
-    forced-color-adjust: none;
-    border-color: Highlight;
-    background: Highlight;
-    color: HighlightText;
-  }
-
   /* the system draws its own arrow */
   select {
     appearance: auto;

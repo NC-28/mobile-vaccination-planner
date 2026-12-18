@@ -62,7 +62,7 @@ export const KINDS = {
       { fld_nm: 'site_type', question: 'Type', choices: SITE_TYPES },
       CAPACITY, LOCATION,
       {
-        fld_nm: 'availability', question: 'Opening hours, blank if any time',
+        fld_nm: 'availability', question: 'Opening hours', hint: 'Leave them blank if it can host a clinic at any time.',
         input_type: HOURS, optional: true,
       },
     ],
