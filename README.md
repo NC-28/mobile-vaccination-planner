@@ -9,11 +9,18 @@ doses among them, and plans which van goes where on which day.
 sites are open to everyone. To plan a campaign, sign up with a username and a
 password.
 
-![A map of Broome County: 45 areas with access in blue, 7 that gain access with the campaign in green, 5 without in orange, and the six clinic sites the app chose](docs/images/map.jpg)
+![Under the answer "32,422 more people in Broome County get a vaccination site within 5 km", a map of Broome County on gray streets, in squares A to F and 1 to 5: 45 areas with access as light blue circles, 7 that gain access as dark blue rings with a filled center, 5 without as open orange rings, and the six clinic sites the app chose, numbered. Small squares are pharmacies and places that could host a clinic](docs/images/map.jpg)
 
-In this example, three vans with 1,500 doses go out for two days in Broome County,
-around the city of Binghamton. The share of people with a vaccination site within
-5 km goes from 77.35% to 93.67%, which is 32,422 more people.
+Each circle is an area, sized by its people: light blue if a vaccination site is
+within 5 km, an open orange ring if not, and a dark blue ring if the plan brings one
+that close. The numbered squares are the plan's clinic sites.
+
+In this example, three mobile units with 1,500 doses go out for two days in Broome
+County, around the city of Binghamton. The share of people with a vaccination site
+within 5 km goes from 77.35% to 93.67%, which is 32,422 more people: an area counts
+as reached when a clinic comes within 5 km of it for a day.
+[See the example plan](https://vaccination-planner.vercel.app/example), without an
+account.
 
 ## What it covers
 
@@ -39,27 +46,31 @@ around the city of Binghamton. The share of people with a vaccination site withi
 
 ## How to use it
 
-1. **Look at the map.** Pick a county and a radius to see who has no vaccination
-   site nearby.
-2. **Add your mobile units,** after you've signed up: where each starts, the days
-   and hours it works, and how many doses it carries.
-3. **Create a campaign.** Say which units go, from which day to which, and with how
-   many doses. The form shows what limits the plan as you fill it in:
+1. **Look at the map** ("Open the map"). Pick a county and a radius to see who has
+   no vaccination site nearby.
+2. **Add your mobile units,** after you've signed up ("Sign up"): on the page
+   "Mobile units", say where each starts, the days and hours it works, and how many
+   doses it carries ("Add mobile unit").
+3. **Create a campaign** on the page "Campaigns". Say which units go, from which day
+   to which, and with how many doses ("Create campaign"). While you fill in the
+   form, the box "What limits this plan" says how far the plan can go:
 
-   ![The campaign form, which says that 45,007 people in Broome have no vaccination site within 5 km, and that three units can visit up to six sites](docs/images/campaign-form.png)
+   ![The form New campaign, filled in for Broome with 1500 doses, three mobile units and two days, and below it the box What limits this plan: 45,007 people in Broome have no vaccination site within 5 km, and three units work six days in all, so up to six sites](docs/images/campaign-form.png)
 
-4. **Optimize it.** The app picks the sites and the doses for each.
-5. **See who goes where, and when:**
+4. **Optimize it** ("Optimize", in the campaign's row). The app picks the sites and
+   the doses for each.
+5. **See who goes where, and when,** under "Who goes where" in the results. The
+   link "Route sheets" opens one sheet for each mobile unit's crew, to print:
 
-   ![The route: three vans, each with two visits, with the date, hours, site, doses and distance of each](docs/images/route.png)
+   ![Who goes where: one timetable for each of the three mobile units, with two stops each: the stop's number, the day, the hours, the place and its address, its square on the map, the doses and the distance](docs/images/route.png)
 
-6. **Try other settings,** such as fewer doses, one van less or a site left out,
-   and compare the plans:
+6. **Try other settings,** such as fewer doses, one mobile unit less or a site left
+   out ("Run scenario"), and compare the plans under "Compare":
 
-   ![The campaign's results next to three scenarios with fewer vans, doses or days, and the share of people with access before and after](docs/images/results.png)
+   ![Compare: the campaign's results and three scenarios with 500 doses, one mobile unit less and January 11 only, with the share of people with access going from 77.35% to 93.67%, 85.23%, 90.27% and 87.82%](docs/images/results.png)
 
-7. **Approve and deploy it** once you're happy with it. A campaign that's deployed
-   can't be edited anymore.
+7. **Approve and deploy it** ("Approve", "Deploy") once you're happy with it. A
+   campaign that's deployed can't be edited anymore.
 
 What you add is private: nobody else can see or change your sites, mobile units
 and campaigns.
@@ -131,7 +142,8 @@ Then open http://localhost:5173.
 ### The sample campaign
 
 The example in the screenshots is in `data/bkup/demo.json`: three mobile units,
-the campaign with its results, and a scenario with 500 doses. Sign up on your
+the campaign with its results, and a scenario with 500 doses. The other two
+scenarios in the picture of "Compare" were added with "Run scenario". Sign up on your
 computer, then give it to your account:
 
 ```bash
@@ -383,6 +395,8 @@ the tests have passed.
 - **Community centers and the map's streets:** © OpenStreetMap contributors,
   available under the
   [Open Database License](https://www.openstreetmap.org/copyright)
+- **Typefaces:** National Park and Public Sans, both under the SIL Open Font
+  License
 
 Each data package's README lists its source files and when they were downloaded.
 
