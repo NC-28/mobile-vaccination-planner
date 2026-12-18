@@ -2,11 +2,17 @@
 // someone a link to the login with another one in it
 export function safeNext(text) {
   const { origin } = window.location
-  if (!/^\/(?![/\\])/.test(text) || !URL.canParse(text, origin)) {
+  if (!/^\/(?![/\\])/.test(text)) {
     return '/'
   }
-  // as the browser reads it: it leaves out some signs, like a tab between two slashes
-  const url = new URL(text, origin)
+  // as the browser reads it: it leaves out some signs, like a tab between two slashes. without
+  // URL.canParse, which older browsers don't have
+  let url
+  try {
+    url = new URL(text, origin)
+  } catch {
+    return '/'
+  }
   const path = url.pathname + url.search + url.hash
   return url.origin === origin && !path.startsWith('//') ? path : '/'
 }

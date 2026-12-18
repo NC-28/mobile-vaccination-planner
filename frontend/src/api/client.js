@@ -44,8 +44,8 @@ const NO_CONTENT = 204
 const UNAUTHORIZED = 401
 
 // what to show when the backend gives no reason itself
-export const NO_ANSWER_MSG = "The API can't be reached"
-export const NO_REASON_MSG = 'The API answered with an error'
+export const NO_ANSWER_MSG = "The planner's server can't be reached. Check your internet connection."
+export const NO_REASON_MSG = "The planner's server answered with an error"
 
 // send a request to the backend, with the login if there's one, and return its
 // answer, or null if it's empty

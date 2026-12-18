@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FORM_KEY, SITES_KEY, UNITS_KEY } from '../api/client.js'
+import { FORM_KEY, NO_ANSWER_MSG, SITES_KEY, UNITS_KEY } from '../api/client.js'
 import FieldsForm from '../components/FieldsForm.jsx'
 import MapFrame from '../components/MapFrame.jsx'
 import Message from '../components/Message.jsx'
@@ -13,7 +13,6 @@ import sitesAnswer from '../testdata/vaccinationSites.json'
 import { withUnits } from '../units.js'
 
 const LONG = (what) => `${what} with a very long name `.padEnd(200, 'that goes on and on ')
-const REASON = "The API can't be reached"
 const nothing = async () => {}
 const SITES = [...candidatesAnswer[SITES_KEY], ...sitesAnswer[SITES_KEY]]
 const AROUND = SITES.map(({ location }) => location)
@@ -45,7 +44,7 @@ function Tried({ children }) {
 
 // sends for 3 seconds, then works or is refused
 const slowly = (works) => () => new Promise((yes, no) => {
-  setTimeout(() => (works ? yes() : no(new Error(REASON))), 3000)
+  setTimeout(() => (works ? yes() : no(new Error(NO_ANSWER_MSG))), 3000)
 })
 
 function Picker({ start }) {

@@ -12,3 +12,14 @@ test.each([
 ])('goes to the first page instead of %j', (next) => {
   expect(safeNext(next)).toBe('/')
 })
+
+// safari before 17 and chrome before 120 have no URL.canParse
+test('works in a browser without URL.canParse', () => {
+  const { canParse } = URL
+  delete URL.canParse
+  try {
+    expect([safeNext('/units'), safeNext('/\t/evil.example'), safeNext('//evil.example')]).toEqual(['/units', '/', '/'])
+  } finally {
+    URL.canParse = canParse
+  }
+})

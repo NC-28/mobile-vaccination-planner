@@ -1,3 +1,4 @@
+import { NO_ANSWER_MSG } from '../api/client.js'
 import DotMap from '../components/DotMap.jsx'
 import Logo from '../components/Logo.jsx'
 import { areas, gaining, grid, stops } from '../example/example.js'
@@ -7,7 +8,7 @@ import { SourcesTable } from './DataPage.jsx'
 
 const loaded = (n) => ({ data: Array.from({ length: n }, (_, id) => ({ id })), error: null, loading: false })
 const WAITING = { data: null, error: null, loading: true }
-const FAILED = { data: null, error: "The API can't be reached", loading: false, reload() {} }
+const FAILED = { data: null, error: NO_ANSWER_MSG, loading: false, reload() {} }
 
 // what a messenger shows of a shared link: 1200 x 630 px, the site's name and the title of the home page, and the
 // example plan on its map. its picture is public/preview.png

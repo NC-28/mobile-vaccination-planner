@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NO_ANSWER_MSG } from '../api/client.js'
 import AccountForm, { LOG_IN, SIGN_UP } from '../components/AccountForm.jsx'
 import { ServerNotice } from '../components/ApiStatus.jsx'
 import { BrokenPage } from '../components/ErrorPage.jsx'
@@ -30,8 +31,7 @@ const SPACES = ['s4', 's8', 's12', 's16', 's24', 's32', 's48', 's72']
 const ICONS = { 16: ['chevron', 'check', 'plus', 'minus', 'arrow'], 20: ['chevron', 'check', 'alert', 'plus', 'minus', 'arrow'] }
 const LONG_NAME = 'Broome flu clinics with a very long name '.padEnd(200, 'that goes on and on ')
 
-const REASON = "The API can't be reached"
-const failed = (loading) => ({ error: REASON, loading, reload() {} })
+const failed = (loading) => ({ error: NO_ANSWER_MSG, loading, reload() {} })
 
 function Asks({ name }) {
   const [ask, question] = useQuestion()

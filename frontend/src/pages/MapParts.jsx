@@ -1,6 +1,6 @@
 import { Suspense, lazy, useState } from 'react'
 import { answer, planAnswer } from '../answer.js'
-import { AREAS_KEY, COUNTIES_KEY, FORM_KEY, SITES_KEY } from '../api/client.js'
+import { AREAS_KEY, COUNTIES_KEY, FORM_KEY, NO_ANSWER_MSG, SITES_KEY } from '../api/client.js'
 import AreasTable from '../components/AreasTable.jsx'
 import CountyPicker from '../components/CountyPicker.jsx'
 import DotDetails from '../components/DotDetails.jsx'
@@ -104,7 +104,7 @@ export const MAP_PARTS = {
     <>
       <CountyPicker form={{ data: formAnswer[FORM_KEY], error: null }} county={BROOME} onPick={nothing} />
       <CountyPicker form={{ data: null, error: null }} county={BROOME} onPick={nothing} />
-      <CountyPicker form={{ data: null, error: "The API can't be reached", loading: false, reload: nothing }} county={BROOME} />
+      <CountyPicker form={{ data: null, error: NO_ANSWER_MSG, loading: false, reload: nothing }} county={BROOME} />
     </>
   ),
   'K33 Legend with switches': <div className="parts-narrow"><Switches /></div>,

@@ -29,11 +29,17 @@ main:has(.sheet) {
   margin: var(--s12) 0 0;
 }
 
-/* the county takes what the radius and its button leave. the miles stand below */
+/* the county takes what the radius and its button leave, at least 128 px. without that room, as on a
+   small phone or with larger text, the radius goes below it. the miles stand below both */
 .place {
-  display: grid;
-  grid-template-columns: minmax(128px, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--s8);
+}
+
+.place > .county-picker {
+  flex: 1 1 128px;
+  min-width: 0;
 }
 
 .place form {
@@ -42,7 +48,7 @@ main:has(.sheet) {
 
 .place form > p,
 .place form > .message {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   margin: 0;
 }
 
@@ -104,7 +110,6 @@ main:has(.sheet) {
 .place button {
   min-height: 46px;
   padding: var(--s8) var(--s12);
-  white-space: nowrap;
 }
 
 /* the edge of a map: one line with short ticks, and the names of its squares */
@@ -385,10 +390,6 @@ main:has(.sheet) {
 
   .sentence {
     min-height: 3lh;
-  }
-
-  .place {
-    grid-template-columns: 1fr;
   }
 }
 

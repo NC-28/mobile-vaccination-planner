@@ -84,6 +84,15 @@ test('without the areas and the sites, a sheet has no map and no squares, and ev
   expect(sheets()[0].lines[1]).toBe('Base: 42.0965, -75.9121')
 })
 
+test('without the candidate sites too, and it stops waiting for the map', async () => {
+  const { [`GET ${CANDIDATES_PATH}?${COUNTY}`]: candidates, ...others } = MAP_ANSWERS
+  expect(candidates).toBeTruthy()
+  open(campaign.id, { ...ANSWERS, ...others })
+  await waitFor(() => expect(screen.getAllByRole('region')).toHaveLength(3))
+  await waitFor(() => expect(document.querySelectorAll('.stop-map')).toHaveLength(0))
+  expect(screen.queryByRole('columnheader', { name: 'Square' })).toBeNull()
+})
+
 test('a unit without visits gets no sheet, and the button prints', async () => {
   const [first, ...others] = route.routes
   const print = vi.fn()

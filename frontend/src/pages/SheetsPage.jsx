@@ -52,14 +52,14 @@ export function RouteSheet({ unitRoute, campaign, county, base, results, map }) 
 const loadCandidates = (county) => (county ? getCandidateSites(county) : Promise.resolve(null))
 
 // one printed page for the crew of each mobile unit: where it starts, its stops on the map and in a
-// timetable. without the areas or the sites, a sheet has no map and no squares, and everything else
+// timetable. without the areas or either kind of sites, a sheet has no map and no squares, and everything else
 function SheetsPage() {
   const { id } = useParams()
   const sheets = useLoad(loadSheets, id)
   const counties = useLoad(getCounties)
   const { campaign, results, route } = sheets.data ?? {}
   const candidates = useLoad(loadCandidates, campaign?.county_fips)
-  const map = useCountyMap(campaign?.county_fips, results?.settings.radius_km, candidates.data)
+  const map = useCountyMap(!candidates.error && campaign?.county_fips, results?.settings.radius_km, candidates.data)
   const units = useMemo(() => route?.routes.map(({ unit }) => unit), [route])
   const base = useBaseLabel(units, counties.data)
   const county = counties.data?.find(({ fips }) => fips === campaign?.county_fips)?.name
