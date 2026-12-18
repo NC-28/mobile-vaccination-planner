@@ -128,7 +128,8 @@ p.parts-narrow {
   background: var(--paper);
 }
 
-.preview .site-name {
+.preview-logo {
+  display: block;
   margin-bottom: var(--s32);
 }
 

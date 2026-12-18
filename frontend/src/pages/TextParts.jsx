@@ -1,6 +1,5 @@
 import { NO_ANSWER_MSG } from '../api/client.js'
 import DotMap from '../components/DotMap.jsx'
-import Logo from '../components/Logo.jsx'
 import { areas, gaining, grid, stops } from '../example/example.js'
 import { HOME_TITLE, SITE_NAME } from '../pages.js'
 import { AccountFacts } from './AccountPage.jsx'
@@ -10,14 +9,14 @@ const loaded = (n) => ({ data: Array.from({ length: n }, (_, id) => ({ id })), e
 const WAITING = { data: null, error: null, loading: true }
 const FAILED = { data: null, error: NO_ANSWER_MSG, loading: false, reload() {} }
 
-// what a messenger shows of a shared link: 1200 x 630 px, the site's name and the title of the home page, and the
+// what a messenger shows of a shared link: 1200 x 630 px, the long logo and the title of the home page, and the
 // example plan on its map. its picture is public/preview.png
 function Preview() {
   return (
     <div className="preview-box">
       <div className="preview">
         <div>
-          <p className="site-name"><Logo />{SITE_NAME}</p>
+          <img className="preview-logo" src="/logo.svg" alt={SITE_NAME} />
           <p className="preview-title">{HOME_TITLE}</p>
         </div>
         <DotMap grid={grid} areas={areas} stops={stops} gaining={gaining} planned still high={510} label="Broome County with three mobile units" />

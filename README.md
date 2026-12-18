@@ -1,4 +1,4 @@
-# Mobile Vaccination Planner
+# ![Reach, mobile clinic planning](frontend/public/logo.svg)
 
 A web app that helps an organization decide where to send a limited number of
 mobile vaccination clinics. It finds the neighborhoods with no vaccination site
