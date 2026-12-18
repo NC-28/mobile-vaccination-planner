@@ -221,7 +221,7 @@ already shows the credit the license asks for.
 | | |
 | --- | --- |
 | By state | The Overpass service, https://overpass-api.de/api/interpreter. A state is a small answer: Connecticut's 181 places are 72 KB. But it's often overloaded: two of three tries failed, so it needs retries |
-| Or | The state's extract from https://download.geofabrik.de/north-america/us.html, with the script that's already in `candidate_sites/raw_data/`. From 100 MB for West Virginia to 1.3 GB for California, and 12.3 GB for the whole country |
+| Or | Its second server, https://overpass.private.coffee/api/interpreter, with the same query. The state extracts of [Geofabrik](https://download.geofabrik.de/north-america/us.html) aren't used: they're 12.3 GB for the whole country, and reading them needs a package that the project doesn't install |
 
 **If it fails:** leave this kind out. It's 9% of the candidate sites.
 

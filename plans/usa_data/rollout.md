@@ -2,8 +2,9 @@
 
 The order to build this in. Each phase ends with something that can be checked.
 
-Don't load the live database before phase 6. Until then, the live site only changes in
-one way: from phase 4 on, county names have their state, such as "Broome, NY".
+Don't load the live database before phase 6. Until then, the live site only changes on
+the page "Data and limits", which names the new sources once phases 1 to 5 are merged. So
+load the live database right after that merge.
 
 ## Phases
 
@@ -13,7 +14,7 @@ Add the 51 missing area files and the list of states that are on, with only New 
 it.
 
 - [x] The [decisions](README.md#decisions) are made (2026-12-17)
-- [ ] All 52 files are in the repo, with their source and date in the README
+- [ ] All 51 files are in the repo, with their source and date in the README
 - [ ] Only the areas of the states on the list get loaded
 - [ ] Check 1 passes for every state
 
@@ -55,10 +56,11 @@ The other changes in [backend_changes.md](backend_changes.md).
 
 - [ ] The three indexes on the county
 - [ ] Mobile units can start anywhere in the country
-- [ ] County names come with their state
-- [ ] The API's own description
+- [ ] County names come with their state. This waits for the frontend that picks a state
+- [ ] The API's own description. This waits too
 - [ ] The tests run on a few states, and the checks are a command of their own
-- [ ] The data files aren't deployed with the API
+- [ ] The data files aren't deployed with the API. This waits for the owner, since it
+      changes what Vercel deploys. They fit meanwhile: about 50 MB of the 500 allowed
 
 **Done when** all tests pass and take about as long as today.
 
@@ -73,7 +75,8 @@ Turn on Connecticut and West Virginia in a local database.
 
 - [ ] Both pass every check
 - [ ] A campaign in each one, from start to finish: create, optimize, a scenario, the route
-- [ ] Time a plan for Los Angeles, Chicago, Houston and Phoenix, also on Vercel
+- [ ] Time a plan for Los Angeles, Chicago, Houston and Phoenix. On Vercel, this waits
+      until those states are on in the live database
 - [ ] Write down what had to be fixed by hand, and how long that took. It says what the
       other 48 will need
 

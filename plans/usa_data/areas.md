@@ -25,8 +25,9 @@ Every state's numbers are in [states.md](states.md).
 
 1. **One file for each state,** named `census_tracts_<code>.txt` like New York's, and
    kept exactly as downloaded.
-2. **All 52 files go into the repo at once,** also those of states that aren't on yet.
+2. **All 51 files go into the repo at once,** also those of states that aren't on yet.
    The other steps need them: to find the county of a site, and to check its location.
+   Puerto Rico's comes with the rest of Puerto Rico.
 3. **A short list says which states are on,** for example a file next to the area files with
    one state code on each line. Only the areas of those states go into the database.
    Today, adding a state's file is what turns it on. That no longer works once all files
