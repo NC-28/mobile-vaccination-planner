@@ -17,7 +17,7 @@ export const NO_RESULTS_MSG = 'This campaign has no results yet, so there are no
 export const SHEET_NOTE = 'Distances are straight lines from the last stop. Nobody has asked these places yet, so call before you go.'
 export const LOADING_MSG = 'Loading the sheets…'
 export const ERROR_MSG = 'Could not load the sheets'
-const MAP_HIGH = 460 // px, so that a sheet fits on a page
+const MAP_HIGH = 420 // px, so that a sheet of the sample fits on a page of letter paper
 export const noSheet = (unit) => `${unit} has no visits, so it has no sheet.`
 
 // the campaign, its results, and who goes where

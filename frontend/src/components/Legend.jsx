@@ -14,10 +14,14 @@ const MAP_KEY = {
   none: 'Area without access', served: 'Area with access', gains: 'Area that gains access', chosen: SITE_LABELS.chosen,
 }
 
-export function MapKey() {
+export const OTHER_STOPS = 'Stops of the other mobile units'
+
+// with others, the stops of the other mobile units are outlines, and the key says so
+export function MapKey({ others }) {
   return (
     <ul className="key">
       {Object.entries(MAP_KEY).map(([kind, text]) => <li key={kind}><Swatch kind={kind} />{text}</li>)}
+      {others && <li><span className="swatch chosen other" aria-hidden="true">1</span>{OTHER_STOPS}</li>}
     </ul>
   )
 }

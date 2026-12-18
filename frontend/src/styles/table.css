@@ -127,10 +127,14 @@
 }
 
 /* below 1200 px a row's buttons may take a second line. then, and only then, the strip is as wide as its
-   cell, and its lines are a block with straight edges */
+   cell, and its lines are a block with straight edges. and a number has less room after it */
 @media screen and (max-width: 1199px) {
   .table .buttons {
     white-space: normal;
+  }
+
+  .table .number {
+    padding-right: var(--s12);
   }
 
   .table .buttons .strip {

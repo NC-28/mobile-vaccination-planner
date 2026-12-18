@@ -70,6 +70,8 @@ test('a sheet for each mobile unit, with its base, its stops on the map and in a
     expect([...sheet.querySelectorAll('.stop:not(.other) text')].map(({ textContent }) => textContent).sort()).toEqual(
       route.routes[i].visits.map((visit) => number(visit.site_id)).sort())
     expect(sheet.querySelectorAll('.stop.other')).toHaveLength(deployment.selected_sites.length - route.routes[i].visits.length)
+    // and the key says what the outlines are
+    expect(within(sheet).getByText('Stops of the other mobile units')).toBeTruthy()
   }
   expect(await noProblems(document.body)).toEqual([])
 })

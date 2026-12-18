@@ -36,8 +36,10 @@ function AccessBar({ before, after, gain }) {
         <tbody>
           {parts.map(([kind, share]) => (
             <tr key={kind}>
-              <td><Swatch kind={kind} /></td>
-              <th scope="row">{ACCESS_ROWS[kind]}</th>
+              <th scope="row">
+                <Swatch kind={kind} />
+                {ACCESS_ROWS[kind]}
+              </th>
               <td className="number">{kind === 'gains' && `${formatCount(gain)} ${gain === 1 ? 'person' : 'people'}`}</td>
               <td className="number">{formatPercent(share)}</td>
             </tr>

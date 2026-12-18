@@ -94,9 +94,10 @@
   overflow: visible;
 }
 
+/* in the color of the text, which forced colors change too */
 .ruler path {
   fill: none;
-  stroke: var(--ink);
+  stroke: currentColor;
   stroke-width: var(--thick);
   vector-effect: non-scaling-stroke;
 }
@@ -137,9 +138,10 @@
 }
 
 .access-bar .swatch {
-  display: block;
   width: 16px;
   height: 16px;
+  margin-right: var(--s8);
+  vertical-align: -2px;
 }
 
 /* the number of a site of the plan, as on its map */
@@ -225,7 +227,18 @@
   margin: var(--s16) 0;
 }
 
-/* the stops of other units, as outlines */
+/* on a sheet a stop's day and hours stay in one line: it has no distances */
+.route-sheet td:not(.name) {
+  white-space: nowrap;
+}
+
+/* the stops of other units, as outlines, also in the key */
+.swatch.chosen.other {
+  border: var(--thick) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
 .stop.other rect {
   fill: var(--paper);
   stroke: var(--ink);

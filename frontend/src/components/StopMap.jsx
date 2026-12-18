@@ -11,19 +11,25 @@ const loadAreas = (query) => (query ? getAreas(query) : Promise.resolve(null))
 const loadSites = (county) => (county ? getSites(county) : Promise.resolve(null))
 
 // a county's areas within a radius, and its squares, made from the areas and both kinds of sites as on the
-// map page. candidates are its candidate sites, which the page has already. null while one of them is
-// missing, or if it can't be loaded: the numbers of a plan matter more than its map
+// map page. candidates are its candidate sites, which the page has already. undefined while they load, and
+// null without a county, or if one of them can't be loaded: the numbers of a plan matter more than its map
 export function useCountyMap(county, radius, candidates) {
   const areas = useLoad(loadAreas, county && radius > 0 ? areasQuery(county, radius) : '')
   const sites = useLoad(loadSites, county)
-  return useMemo(() => (areas.data && sites.data && candidates
-    ? { areas: areas.data, grid: makeGrid(areas.data, [...sites.data, ...candidates]) } : null),
-  [areas.data, sites.data, candidates])
+  return useMemo(() => {
+    if (!county || !(radius > 0) || areas.error || sites.error) return null
+    if (!areas.data || !sites.data || !candidates) return undefined
+    return { areas: areas.data, grid: makeGrid(areas.data, [...sites.data, ...candidates]) }
+  }, [county, radius, areas.data, areas.error, sites.data, sites.error, candidates])
 }
 
 // the framed map of a plan's stops: map is what useCountyMap gives, run the plan, county the county's
 // name. still keeps the rings from filling in, own as in DotMap. nothing without the map
 function StopMap({ map, run, county, still, own, high }) {
+  // its place while it loads, so that nothing moves when it comes
+  if (map === undefined) {
+    return <div className="stop-map" />
+  }
   if (!map?.grid) {
     return null
   }
@@ -43,7 +49,7 @@ function StopMap({ map, run, county, still, own, high }) {
         high={high}
         label={label}
       />
-      <MapKey />
+      <MapKey others={Boolean(own)} />
     </div>
   )
 }
