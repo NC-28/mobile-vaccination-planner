@@ -11,8 +11,8 @@ Places that must agree, what checks them, and what breaks when they drift apart.
 
 | What | Read by | Breaks when |
 | --- | --- | --- |
-| The table under "Permissions" in `ARCHITECTURE.md` | `read_table()` in `security/tests/architecture.py`, used by `security/tests/test_security.py` and `server/tests/test_permissions.py` | the table disagrees with `security/security.py` or with what a route answers, or the heading, the columns Create, Read, Update and Delete, a feature's backticks, or the words Everyone, With an account, Its owner, Nobody and loaded change |
-| The diagram under "Campaign lifecycle" in `ARCHITECTURE.md` | `campaigns/tests/test_lifecycle.py` | the diagram and `STATE_TABLE` in `campaigns/lifecycle.py` disagree |
+| The first table under the heading "Permissions" in `ARCHITECTURE.md` | `read_table()` in `security/tests/architecture.py`, used by `security/tests/test_security.py` and `server/tests/test_permissions.py` | the table disagrees with `security/security.py` or with what a route answers, or the heading, the columns Create, Read, Update and Delete, a feature's backticks, or the words Everyone, With an account, Its owner, Nobody and loaded change |
+| The diagram under "Campaign lifecycle" in `ARCHITECTURE.md` | `campaigns/tests/test_lifecycle.py` | the diagram and `STATE_TABLE` in `campaigns/lifecycle.py` disagree, the start stops being Draft, or an action gets two arrows from one state |
 | The sentence with "it always reaches at least 63% of the people" in `ARCHITECTURE.md` | `frontend/src/limits.test.js` | it's reworded, or wrapped onto two lines, since this test reads the text as it is, or `GREEDY_SHARE` in `frontend/src/limits.js` changes alone |
 | The counts in `README.md`, such as "5,411 census tracts" and "4,208 pharmacies, 22 of them just across the state line" | `frontend/src/pages/DataPage.test.jsx` | new data changes `README.md`, `SOURCES` in `frontend/src/pages/DataPage.jsx` and `ROWS` in the test, but not all three together |
 | The dates in `vaccination_sites/README.md` ("dataset last updated") and `candidate_sites/README.md` ("downloaded on ..., renamed", "The query response is saved as downloaded on", "data as of") | `frontend/src/pages/DataPage.test.jsx` | the phrase around a date is reworded, or a date changes without the Data page. This test joins lines, so wrapping doesn't matter |
@@ -27,7 +27,8 @@ The wiki's own check, in the job `wiki`, also fails when a heading that a wiki p
 ## The 250 doses a site
 
 - The value is `DEFAULT_CAPACITY` in `candidate_sites/query.py`, from FEMA's playbook for a mobile clinic's day, which `candidate_sites/README.md` cites. `candidate_sites/load.py` gives it to every loaded candidate site.
-- Read from it: `doses_per_site` in `GET /campaigns/form` (`campaigns/form.py`), which the form's hint shows. Copied and tested: `DOSES_PER_SITE` in `frontend/src/limits.js`, shown on the How it works and Data pages. Saved: `frontend/src/testdata/form.json`.
+- It reaches a plan only through the `capacity` stored on each loaded candidate site, so a new value takes effect at the next `make load_data`, which writes every loaded candidate site again with a new id. See [data model](data-model.md).
+- Read from it: `doses_per_site` in `GET /campaigns/form` (`campaigns/form.py`), which the form's hint and `frontend/src/components/CampaignHints.jsx` show. Copied and tested: `DOSES_PER_SITE` in `frontend/src/limits.js`, shown on the How it works and Data pages. Saved: `frontend/src/testdata/form.json`.
 - Typed in, with nothing to keep them in step: the Decisions of `ARCHITECTURE.md`, `candidate_sites/README.md`, `docs/data/geospatial_design.md`, `docs/routing.md`, the hint in `frontend/src/pages/FormParts.jsx`, and the tests `frontend/src/pages/DataPage.test.jsx`, `frontend/src/pages/HowPage.test.jsx`, `frontend/src/pages/CampaignsPage.test.jsx` and `frontend/src/components/Field.test.jsx`.
 
 ## Backend values the frontend copies
