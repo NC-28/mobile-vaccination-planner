@@ -55,9 +55,16 @@
 }
 
 .dot.vaccination.picked,
-.dot.candidate.picked {
+.dot.candidate.picked,
+.dot.point {
   stroke: var(--ink);
   stroke-width: 2px;
+}
+
+/* the place that's set in a form, picked from the start */
+.dot.point {
+  fill: var(--mark);
+  fill-opacity: 1;
 }
 
 .chosen.picked {

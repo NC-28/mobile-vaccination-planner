@@ -16,6 +16,7 @@ export { STREETS_URL }
 export const STREETS_CREDIT =
   `&copy; <a href="${COPYRIGHT}">OpenStreetMap</a> contributors`
 const DESCRIPTION = 'Arrow keys move the map, plus and minus zoom. The list after it has the same areas in words.'
+export const MIDDLE_BUTTON = 'Set it to the middle of the map'
 const MIN_ZOOM = 6
 const MAX_ZOOM = 19
 // in pixels, around dots without squares
@@ -27,7 +28,7 @@ const MARGIN = 40 // around a picked mark
 const DETAILS = 360 // how far the details reach over the map, from its left side
 const LONG = 20 // squares. the lines go on beyond the county
 const SCALE = { least: 12, most: 60 } // in pixels, the most only on a phone. elsewhere it's half the map
-const PLACES = ['vaccination', 'candidate']
+const PLACES = ['vaccination', 'candidate', 'point']
 
 // geojson has the longitude first, leaflet the latitude
 const latLng = ({ coordinates: [lon, lat] }) => [lat, lon]
@@ -94,8 +95,13 @@ function look(map, { grid, radius, phone }, free) {
 
 // a county's map: these dots, the first at the bottom, over the gray streets. it moves to a new place,
 // and stays where it is when only the dots change. label is the place's name, radius how far a site
-// reaches, in km, and picked the key of the dot that's picked. onPick gets the key of another, or null
-function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = null, onPick }) {
+// reaches, in km, and picked the key of the dot that's picked. onPick gets the key of another, or null.
+// with onPoint, a press gives its point instead, [lon, lat], and so does a button for the middle. start
+// is where to look at a new place instead of the dots: { center, zoom } or { bounds }, latitude first
+function CountyMap({
+  place, dots, grid = null, label = '', radius = 0, picked = null, onPick, onPoint, start,
+  name = `Map of ${label}`, description = DESCRIPTION,
+}) {
   const id = useId()
   const box = useRef(null)
   const map = useRef(null)
@@ -110,7 +116,7 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
   const phone = useMedia(PHONE)
 
   useEffect(() => {
-    now.current = { dots, grid, radius, phone, onPick, view }
+    now.current = { dots, grid, radius, phone, onPick, onPoint, view }
   })
 
   // a length from the css. asked of the map, since it can still move for a moment when react has let go of
@@ -181,6 +187,11 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     window.addEventListener('resize', resize)
     // a press counts for the nearest mark, so that nobody has to hit a small one
     shown.on('click', ({ originalEvent }) => {
+      if (now.current.onPoint) {
+        const { lat, lng } = shown.mouseEventToLatLng(originalEvent)
+        now.current.onPoint([lng, lat])
+        return
+      }
       // leaflet's own point is the middle of the mark that was hit
       const point = shown.mouseEventToContainerPoint(originalEvent)
       let nearest = null
@@ -215,9 +226,13 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
     layer.current.clearLayers()
     const drawn = dots.map(draw)
     marks.current = new Map(drawn.map((mark, i) => [dots[i].key, mark]))
-    if (drawn.length > 0 && shownPlace.current !== place) {
+    if ((drawn.length > 0 || start) && shownPlace.current !== place) {
       shownPlace.current = place
-      if (grid) {
+      if (start?.center) {
+        map.current.setView(start.center, start.zoom, { animate: false })
+      } else if (start) {
+        map.current.fitBounds(start.bounds, { padding: PADDING })
+      } else if (grid) {
         showAll()
       } else {
         map.current.fitBounds(L.latLngBounds(drawn.map((mark) => mark.getLatLng())), { padding: PADDING })
@@ -230,7 +245,7 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
           radius: insideRadius(size), className: 'gains-in', interactive: false }))
       }
     })
-  }, [place, dots, grid])
+  }, [place, dots, grid, start])
 
   useEffect(() => {
     setView(look(map.current, now.current, free()))
@@ -286,6 +301,11 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
       north: [0, -y / 2], south: [0, y / 2], west: [-(x - free()) / 2, 0], east: [(x - free()) / 2, 0] }[side])
   }
 
+  function middle() {
+    const { lat, lng } = map.current.getCenter()
+    onPoint([lng, lat])
+  }
+
   function whole() {
     showAll()
     // the button goes away
@@ -293,25 +313,28 @@ function CountyMap({ place, dots, grid = null, label = '', radius = 0, picked = 
   }
 
   return (
-    <MapFrame across={view.across} down={view.down}>
-      <div
-        ref={box}
-        className="map"
-        role="application"
-        aria-label={`Map of ${label}`}
-        aria-describedby={id}
-      />
-      <p id={id} hidden>{DESCRIPTION}</p>
-      {view.scale > 0 && (
-        <div className="scale" aria-hidden="true">
-          <svg width={view.scale} height="10">
-            <path d={`M.75 1v8.25h${view.scale - 1.5}V1M${view.scale / 2} 4v5`} />
-          </svg>
-          {formatRadius(radius)}
-        </div>
-      )}
-      <MapButtons view={view} label={label} onZoom={zoom} onWhole={whole} onMove={move} />
-    </MapFrame>
+    <>
+      <MapFrame across={view.across} down={view.down}>
+        <div
+          ref={box}
+          className="map"
+          role="application"
+          aria-label={name}
+          aria-describedby={id}
+        />
+        <p id={id} hidden>{description}</p>
+        {view.scale > 0 && (
+          <div className="scale" aria-hidden="true">
+            <svg width={view.scale} height="10">
+              <path d={`M.75 1v8.25h${view.scale - 1.5}V1M${view.scale / 2} 4v5`} />
+            </svg>
+            {formatRadius(radius)}
+          </div>
+        )}
+        <MapButtons view={view} label={label} onZoom={zoom} onWhole={whole} onMove={move} />
+      </MapFrame>
+      {onPoint && <button type="button" className="middle" onClick={middle}>{MIDDLE_BUTTON}</button>}
+    </>
   )
 }
 
