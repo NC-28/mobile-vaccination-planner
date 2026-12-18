@@ -22,6 +22,11 @@
   vertical-align: top;
 }
 
+/* a part has less room than a page */
+.parts .table .whole {
+  white-space: normal;
+}
+
 .parts-colors {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

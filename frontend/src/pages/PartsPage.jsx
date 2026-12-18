@@ -9,6 +9,7 @@ import Message from '../components/Message.jsx'
 import { useQuestion } from '../components/Question.jsx'
 import Title from '../components/Title.jsx'
 import '../styles/parts.css'
+import { CAMPAIGN_PARTS } from './CampaignParts.jsx'
 import { FORM_PARTS } from './FormParts.jsx'
 import { LIST_PARTS } from './ListParts.jsx'
 import { MAP_PARTS } from './MapParts.jsx'
@@ -201,6 +202,7 @@ const PARTS = {
   ...MAP_PARTS,
   ...FORM_PARTS,
   ...LIST_PARTS,
+  ...CAMPAIGN_PARTS,
 }
 
 // every part in every state, for development

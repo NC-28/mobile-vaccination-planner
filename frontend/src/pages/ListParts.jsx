@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SITES_KEY } from '../api/client.js'
-import Icon from '../components/Icon.jsx'
 import ListTools from '../components/ListTools.jsx'
+import { Saved } from '../components/Records.jsx'
 import { Cell, Row, Table } from '../components/Table.jsx'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
@@ -63,10 +63,5 @@ export const LIST_PARTS = {
     </>
   ),
   'K55 Empty list': [KINDS.vaccination.texts.none, KINDS.candidate.texts.none, TEXTS.none].map((text) => <p key={text}>{text}</p>),
-  'K56 Saved message': (
-    <p className="saved">
-      <Icon name="check" size={20} />
-      Van 4 added.
-    </p>
-  ),
+  'K56 Saved message': <Saved>Broome flu clinics created.</Saved>,
 }

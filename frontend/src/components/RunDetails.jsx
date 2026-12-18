@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getRoute } from '../api/client.js'
+import { checkDays } from '../dates.js'
 import { formatCount, formatPercent } from '../format.js'
 import { UNITS_ERROR, withUnits } from '../units.js'
 import useLoad from '../useLoad.js'
@@ -127,6 +128,7 @@ function RunDetails({ run, settings, fields, sites, units, onSimulate }) {
           fields={withUnits(fields, units.data, settings.unit_ids)}
           values={settings}
           submitLabel={SIMULATE_BUTTON}
+          check={checkDays}
           onSubmit={(values) => onSimulate({ ...values, unavailable_site_ids: leftOut })}
         />
       )}

@@ -28,8 +28,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table .whole {
-  white-space: nowrap;
+/* where there's room: below 1200 px the table needs every column to wrap. the name is read first */
+@media (min-width: 1200px) {
+  .table .whole {
+    white-space: nowrap;
+  }
+
+  .table .name {
+    min-width: 10em;
+  }
 }
 
 .table .buttons {
@@ -71,10 +78,6 @@
     text-align: left;
   }
 
-  .table .whole {
-    white-space: normal;
-  }
-
   .table td:empty {
     display: none;
   }
@@ -91,7 +94,17 @@
 
   .table .buttons {
     padding-top: var(--s8);
+  }
+}
+
+/* below 1200 px a row's buttons may take a second line */
+@media (max-width: 1199px) {
+  .table .buttons {
     white-space: normal;
+  }
+
+  .table .buttons .strip {
+    flex-wrap: wrap;
   }
 }
 

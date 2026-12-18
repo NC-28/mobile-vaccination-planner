@@ -15,6 +15,19 @@ const DAY = 24 * 60 * 60 * 1000 // in ms
 // how long a campaign can be, MAX_DAYS_APART in campaigns/query.py
 const MAX_DAYS_APART = 366
 
+export const LAST_BEFORE_FIRST_MSG = 'The last day is before the first day.'
+export const TOO_LONG_MSG = `The last day can be at most ${MAX_DAYS_APART} days after the first.`
+
+// what the backend would refuse about the days of a campaign, for the check of a form: by the field
+// that says it. nothing while one of them is blank
+export function checkDays({ first_day: first, last_day: last }) {
+  const apart = (Date.parse(last) - Date.parse(first)) / DAY
+  if (apart < 0) {
+    return { last_day: LAST_BEFORE_FIRST_MSG }
+  }
+  return apart > MAX_DAYS_APART ? { last_day: TOO_LONG_MSG } : {}
+}
+
 // the weekday of every date from first to last, like ['Mon', 'Tue'], or null if
 // one is blank or the backend would refuse them
 export function weekdays(first, last) {

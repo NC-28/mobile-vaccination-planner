@@ -19,6 +19,26 @@ const DELETE_QUESTION = "This can't be undone."
 // for a page that loads the records itself
 const NONE = () => Promise.resolve(null)
 
+// what the last change did, with its check. it's always there, so a screen reader reads out each new one
+export function Saved({ children }) {
+  return (
+    <p className="saved" aria-live="polite">
+      {children && (
+        <>
+          <Icon name="check" size={20} />
+          {children}
+        </>
+      )}
+    </p>
+  )
+}
+
+// for the button on top: the form for a new one, with the focus in its first box
+export function toForm(place) {
+  place.scrollIntoView({ block: 'start' })
+  place.querySelector('form input, form select')?.focus({ preventScroll: true })
+}
+
 // a list to add to, edit and delete from, like sites or mobile units. a person can only change their own,
 // and a visitor nothing. load(arg) gives the records, or the page gives them as records, what useLoad
 // gives. path is where to send changes, fields are for the form, fixed are fields a new one has that
@@ -118,12 +138,6 @@ function Records({
     }
   }
 
-  // the form for a new one, with the focus in its first box
-  function toForm() {
-    newForm.current.scrollIntoView({ block: 'start' })
-    newForm.current.querySelector('form input, form select')?.focus({ preventScroll: true })
-  }
-
   const table = (rows) => (
     <Table label={texts.list} head={[...columns.map(([header]) => header), '']} numbers={columns.filter(([, , kind]) => kind === 'number').map(([header]) => header)}>
       {rows.map((record) => (
@@ -163,17 +177,10 @@ function Records({
       {question}
       {account && (
         <p className="actions">
-          <button type="button" disabled={editing !== null || waiting} onClick={toForm}>{texts.new}</button>
+          <button type="button" disabled={editing !== null || waiting} onClick={() => toForm(newForm.current)}>{texts.new}</button>
         </p>
       )}
-      <p className="saved" aria-live="polite">
-        {saved && (
-          <>
-            <Icon name="check" size={20} />
-            {saved}
-          </>
-        )}
-      </p>
+      <Saved>{saved}</Saved>
       {editing && (
         <section className="edit">
           <h2 ref={editHeading} tabIndex={-1}>{`${EDIT_BUTTON} ${editing.name}`}</h2>

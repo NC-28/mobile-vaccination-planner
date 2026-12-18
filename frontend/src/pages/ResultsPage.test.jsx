@@ -241,6 +241,15 @@ test('a site that was left out can be used again', async () => {
   expect(simulated()[0][1].unavailable_site_ids).toEqual([])
 })
 
+test('days that cannot be are not simulated', async () => {
+  const user = await open()
+  await user.clear(settingBox('last_day'))
+  await user.type(settingBox('last_day'), '2000-01-01')
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  expect(screen.getByText('The last day is before the first day.')).toBeTruthy()
+  expect(simulated()).toEqual([])
+})
+
 test('a left out site that was deleted since is not sent, and the page says so', async () => {
   const path = `${CAMPAIGNS_PATH}/${campaign.id}/simulate`
   const out = ALL_CHANGED.settings.unavailable_site_ids

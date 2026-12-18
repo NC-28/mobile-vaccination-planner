@@ -80,15 +80,6 @@
   border: var(--thick) solid var(--ink);
 }
 
-.hints p {
-  margin: 4px 0;
-  font: 400 var(--t14) var(--text);
-}
-
-.hints {
-  margin-bottom: 16px;
-}
-
 /* only groups boxes and buttons, to turn them off together */
 .plain {
   border: 0;
