@@ -50,7 +50,8 @@
   --served: #4590cf;
   --gains: #1453a0;
   --land: #f3f4f2;
-  /* the road and the clinic of the logo. public/favicon.svg, apple-touch-icon.png and logo.svg have them too */
+  /* the road and the clinic of the logo. public/favicon.svg, public/apple-touch-icon.png and docs/images/logo.svg have
+     them too */
   --road: #08a980;
   --clinic: #01a2c2;
   /* the line of K08 on a box to pick from, where css can't color it */
@@ -93,8 +94,8 @@
   /* a control, and one in a table row, which is lower with a mouse */
   --control: 44px;
   --row-control: 44px;
-  /* the logo in the header. any smaller, and its plus gets thinner than 2px on an ordinary screen */
-  --logo: 36px;
+  /* the logo in the header. any lower, and the line below the name gets too small to read */
+  --logo: 48px;
 
   --fast: 100ms;
   --open: 200ms;
@@ -114,8 +115,8 @@
 @media (max-width: 719px) {
   :root {
     --side: var(--s16);
-    /* next to the smaller name. phones have sharper screens */
-    --logo: 30px;
+    /* the name alone */
+    --logo: 28px;
   }
 }
 

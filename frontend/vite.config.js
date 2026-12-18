@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { FORM_PATH } from './src/api/paths.js'
+import { LOGO } from './src/logo.js'
 import { OTHERS, WORDS, fileOf } from './src/pageWords.js'
 import { PAGES as ONLY_PAGES, PRIVATE_PATHS, SITE_NAME, SITE_URL } from './src/pages.js'
 
@@ -12,6 +13,15 @@ const VERCEL = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url)
 const PAGES = ONLY_PAGES.map((page) => ({ ...page, ...WORDS[page.path] }))
 
 const html = (text) => text.replace(/[&<>"]/g, (sign) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[sign])
+
+// the logo as Logo.jsx draws it: whole, and the name alone for a phone
+const outlines = `<path class="ink" fill-rule="evenodd" d="${LOGO.ink}"/><path class="road" d="${LOGO.road}"/>`
+  + `<path class="clinic" fill-rule="evenodd" d="${LOGO.clinic}"/>`
+const logoSvg = (kind, height, more = '') => (
+  `<svg class="${kind}" viewBox="0 0 ${LOGO.width} ${height}" aria-hidden="true">${outlines}${more}</svg>`)
+const LOGO_HTML = '<span class="logo">'
+  + logoSvg('full', LOGO.height, `<path class="line" fill-rule="evenodd" d="${LOGO.line}"/>`)
+  + `${logoSvg('name', LOGO.nameHeight)}<span class="unseen">${SITE_NAME}</span></span>`
 
 // a page's file: its title, its description, what search engines and shared links read, and the words that are there
 // before the script, where the app puts them. a page is one of PAGES or OTHERS
@@ -27,7 +37,7 @@ function pageHtml(base, { path, kind, title, description, heading, lead, hidden 
     url && '<meta name="twitter:card" content="summary_large_image" />',
     ...links,
   ]
-  const words = [`<p class="site-name">${SITE_NAME}</p>`, heading && `<h1>${html(heading)}</h1>`, lead && `<p class="lead">${html(lead)}</p>`]
+  const words = [`<p class="site-name">${LOGO_HTML}</p>`, heading && `<h1>${html(heading)}</h1>`, lead && `<p class="lead">${html(lead)}</p>`]
   return base
     .replace(/<title>.*<\/title>/, () => head.filter(Boolean).join('\n    '))
     .replace('<div id="root"></div>', () => (

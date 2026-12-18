@@ -1,7 +1,8 @@
 import { NO_ANSWER_MSG } from '../api/client.js'
 import DotMap from '../components/DotMap.jsx'
+import Logo from '../components/Logo.jsx'
 import { areas, gaining, grid, stops } from '../example/example.js'
-import { HOME_TITLE, SITE_NAME } from '../pages.js'
+import { HOME_TITLE } from '../pages.js'
 import { AccountFacts } from './AccountPage.jsx'
 import { SourcesTable } from './DataPage.jsx'
 
@@ -16,7 +17,7 @@ function Preview() {
     <div className="preview-box">
       <div className="preview">
         <div>
-          <img className="preview-logo" src="/logo.svg" alt={SITE_NAME} />
+          <Logo />
           <p className="preview-title">{HOME_TITLE}</p>
         </div>
         <DotMap grid={grid} areas={areas} stops={stops} gaining={gaining} planned still high={510} label="Broome County with three mobile units" />

@@ -128,9 +128,13 @@ p.parts-narrow {
   background: var(--paper);
 }
 
-.preview-logo {
-  display: block;
+.preview .logo {
   margin-bottom: var(--s32);
+}
+
+.preview .logo svg {
+  width: 360px;
+  height: auto;
 }
 
 .preview-title {

@@ -305,11 +305,20 @@ button[aria-pressed='true']::before {
   vector-effect: non-scaling-stroke;
 }
 
+/* the long logo. on a phone the name alone, without the line below */
 .logo {
   flex: none;
-  width: var(--logo);
+  display: block;
+}
+
+.logo svg {
+  display: block;
+  width: auto;
   height: var(--logo);
-  fill: currentColor;
+}
+
+.logo .ink {
+  fill: var(--ink);
 }
 
 .logo .road {
@@ -318,6 +327,24 @@ button[aria-pressed='true']::before {
 
 .logo .clinic {
   fill: var(--clinic);
+}
+
+.logo .line {
+  fill: var(--ink-soft);
+}
+
+.logo .name {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .logo .full {
+    display: none;
+  }
+
+  .logo .name {
+    display: block;
+  }
 }
 
 /* something needs attention, or went wrong */
@@ -477,8 +504,7 @@ dialog::backdrop {
   max-width: none;
   height: 56px;
   margin: 0;
-  /* the logo's room, with the gap after it in .site-name */
-  padding: 0 var(--side) 0 calc(var(--left) + var(--logo) + var(--s8));
+  padding: 0 var(--side) 0 var(--left);
   border-bottom: var(--thick) solid var(--ink);
 }
 

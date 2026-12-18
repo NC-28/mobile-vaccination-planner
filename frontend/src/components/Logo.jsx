@@ -1,12 +1,31 @@
-// the r of the logo: a road that leads to a clinic. the same drawing as public/favicon.svg, apple-touch-icon.png and
-// logo.svg. hidden from screen readers, since the name is next to it
+import { LOGO } from '../logo.js'
+import { SITE_NAME } from '../pages.js'
+
+// the r with the road and the clinic, and the letters after it
+function Outlines() {
+  return (
+    <>
+      <path className="ink" fillRule="evenodd" d={LOGO.ink} />
+      <path className="road" d={LOGO.road} />
+      <path className="clinic" fillRule="evenodd" d={LOGO.clinic} />
+    </>
+  )
+}
+
+// the long logo. a phone gets the name alone, without the line below: css shows one of the two. a screen reader gets the
+// name once, as words
 function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M2 0H35.7C39.4 0 43.2 0 47 0.1C53.4 0.6 60 2.3 65.4 5.8C68.9 8.1 72 11.1 74.2 14.6C81 25.3 80.9 40.8 73.4 51.1C68.2 58.2 60.6 62 52.3 64.3C57.1 70 63.2 73.7 70.1 76.4C71.5 76.9 72.9 77.4 74.3 77.8C75 78 75.9 78.1 76.5 78.4C76.6 78.4 76.7 78.6 76.8 78.6C77 78.6 77.2 78.6 77.4 78.7C76.5 79.8 75.6 80.8 74.9 82.1C73.1 85.1 73.3 90.1 75.1 93.1C76.1 94.9 77.3 96 78.7 97.4C78.3 97.4 78 97.2 77.6 97.1C77.6 97.1 77.4 97.3 77.4 97.3C77 97.3 74.6 96.4 74.1 96.2C71.5 95.4 69 94.4 66.5 93.3C57.3 89.2 48.5 83.7 41.7 76.2C37.9 72.1 33.6 65.8 35.3 59.9C38.2 49.9 51.8 49.9 57.2 41.9C58.8 39.6 59.5 36.9 59.7 34.2C59.8 32.4 59.7 30.6 59.3 28.9C59 27.6 58.6 26.4 58 25.2C57.1 23.6 55.9 22.2 54.5 21C49.2 16.9 42.2 17.5 35.9 17.5H29.4H21V48.3H34.3C29.7 50.7 25.5 53.8 23.1 58.5C20.5 63.8 21 68.9 21 74.6V100H2Z" />
-      <path className="road" d="M43.4 48.2C40.5 49.8 37.6 51.4 35.3 53.8C34.3 54.8 33.4 55.9 32.7 57.2C29.1 63.3 32.1 70.1 35.8 75.3C43.7 86.4 59 95 71.4 100H58.7C57.9 100 53.9 100 53.4 100C52.6 99.6 51.4 98.6 50.7 98.1C48.7 96.7 46.7 95.2 44.9 93.7C43.1 92.2 41.4 90.8 39.7 89.2C31.7 81.3 20.8 67.5 29.4 56.2C30.5 54.7 32 53.4 33.6 52.4C36.6 50.4 40 49.2 43.4 48.2Z" />
-      <path className="clinic" fillRule="evenodd" d="M73 87.5A12.5 12.5 0 1 0 98 87.5A12.5 12.5 0 1 0 73 87.5ZM82.7 80.9A1.2 1.2 0 0 1 83.9 79.6H87A1.2 1.2 0 0 1 88.2 80.9V84.7H92.1A1.2 1.2 0 0 1 93.4 86V89A1.2 1.2 0 0 1 92.1 90.3H88.2V94.2A1.2 1.2 0 0 1 87 95.4H83.9A1.2 1.2 0 0 1 82.7 94.2V90.3H78.8A1.2 1.2 0 0 1 77.6 89V86A1.2 1.2 0 0 1 78.8 84.7H82.7Z" />
-    </svg>
+    <span className="logo">
+      <svg className="full" viewBox={`0 0 ${LOGO.width} ${LOGO.height}`} aria-hidden="true">
+        <Outlines />
+        <path className="line" fillRule="evenodd" d={LOGO.line} />
+      </svg>
+      <svg className="name" viewBox={`0 0 ${LOGO.width} ${LOGO.nameHeight}`} aria-hidden="true">
+        <Outlines />
+      </svg>
+      <span className="unseen">{SITE_NAME}</span>
+    </span>
   )
 }
 
