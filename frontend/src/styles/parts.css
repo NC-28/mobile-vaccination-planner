@@ -86,6 +86,12 @@ p.parts-narrow {
   margin-bottom: var(--s16);
 }
 
+/* a map that can't be moved has the height of its squares */
+.parts .dot-map .frame {
+  height: 100%;
+  margin-bottom: 0;
+}
+
 .parts-row {
   display: flex;
   flex-wrap: wrap;
@@ -104,4 +110,30 @@ p.parts-narrow {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: var(--s32);
   }
+}
+
+/* the picture of a shared link, public/preview.png: exactly 1200 x 630 px, so it scrolls on a smaller window */
+.preview-box {
+  overflow-x: auto;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 600px;
+  gap: var(--s48);
+  box-sizing: border-box;
+  width: 1200px;
+  height: 630px;
+  padding: var(--s48);
+  background: var(--paper);
+}
+
+.preview .site-name {
+  margin-bottom: var(--s32);
+}
+
+.preview-title {
+  font: 700 var(--t60) var(--title);
+  letter-spacing: var(--tight40);
+  text-wrap: pretty;
 }
