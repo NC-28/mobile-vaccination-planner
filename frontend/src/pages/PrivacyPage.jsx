@@ -1,5 +1,6 @@
 import Title from '../components/Title.jsx'
 import { LOGIN_DAYS } from '../limits.js'
+import { PRIVACY_LEAD } from '../pageWords.js'
 import { PRIVACY } from '../pages.js'
 
 // the rules of the three services that see something, by their names
@@ -15,7 +16,7 @@ function PrivacyPage() {
   return (
     <article className="text-page">
       <Title>{PRIVACY.title}</Title>
-      <p className="lead">This is a personal project. It isn&apos;t a government site, and no health department runs it.</p>
+      <p className="lead">{PRIVACY_LEAD}</p>
 
       <h2>What&apos;s stored about you</h2>
       <p>Without an account, the app stores nothing about you.</p>

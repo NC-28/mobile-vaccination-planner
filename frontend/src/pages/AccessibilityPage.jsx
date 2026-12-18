@@ -1,17 +1,13 @@
 import Title from '../components/Title.jsx'
+import { ACCESSIBILITY_LEAD } from '../pageWords.js'
 import { ACCESSIBILITY } from '../pages.js'
-
-// when the app was last checked, by hand
-export const CHECKED = 'December 2026'
 
 // how the app works with a keyboard and a screen reader, and what doesn't work yet
 function AccessibilityPage() {
   return (
     <article className="text-page">
       <Title>{ACCESSIBILITY.title}</Title>
-      <p className="lead">
-        {`The goal is level AA of WCAG 2.2. The app was checked in ${CHECKED} with automatic tests, with the keyboard alone and in Chrome, by its maker. No outside expert has checked it.`}
-      </p>
+      <p className="lead">{ACCESSIBILITY_LEAD}</p>
 
       <h2>Without a mouse</h2>
       <p>

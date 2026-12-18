@@ -1,8 +1,10 @@
 // the numbers of the example plan, worked out from plan.json here, without the app's own code, so that the
 // tests of its pages can compare
 import plan from '../example/plan.json'
+import route from '../example/route.json'
 
-export const { areas, grid, route } = plan
+export const { areas, grid } = plan
+export { route }
 export const { campaigns: [campaign], deployments: [results, scenario], mobile_units: units } = plan.demo
 
 const reached = new Set(results.selected_sites.flatMap(({ new_area_ids: ids }) => ids))

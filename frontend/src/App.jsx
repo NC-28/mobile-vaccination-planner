@@ -21,7 +21,6 @@ import HomePage from './pages/HomePage.jsx'
 import MapPage from './pages/MapPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
-import SheetsPage from './pages/SheetsPage.jsx'
 import SitesPage from './pages/SitesPage.jsx'
 import UnitsPage from './pages/UnitsPage.jsx'
 import useLoad from './useLoad.js'
@@ -35,6 +34,7 @@ export const ENDED_MSG =
 const PartsPage = import.meta.env.DEV && lazy(() => import('./pages/PartsPage.jsx'))
 // pages that few people open, loaded when they do
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
+const SheetsPage = lazy(() => import('./pages/SheetsPage.jsx'))
 const TEXT_PAGES = [
   [HOW, lazy(() => import('./pages/HowPage.jsx'))],
   [DATA, lazy(() => import('./pages/DataPage.jsx'))],
@@ -111,7 +111,7 @@ function App() {
   const privatePages = {
     [CAMPAIGNS.path]: <CampaignsPage form={form} county={county} />,
     [RESULTS.path]: <ResultsPage form={form} />,
-    [SHEETS.path]: <SheetsPage />,
+    [SHEETS.path]: <Suspense fallback={loading}><SheetsPage /></Suspense>,
     [UNITS.path]: <UnitsPage county={county} countyPicker={countyPicker} />,
     [ACCOUNT.path]: <Suspense fallback={loading}><AccountPage /></Suspense>,
   }

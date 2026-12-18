@@ -5,7 +5,8 @@ import { weekdays } from '../dates.js'
 import { countPeople, sitesOfAreas } from '../dots.js'
 import plan from './plan.json'
 
-export const { route, areas, grid } = plan
+// its route is in route.json, which only the page of the example loads
+export const { areas, grid } = plan
 export const { mobile_units: units, campaigns: [campaign], deployments: [results, scenario] } = plan.demo
 // the name of its county
 export const COUNTY = 'Broome'

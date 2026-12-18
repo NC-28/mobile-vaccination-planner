@@ -447,3 +447,115 @@ dialog::backdrop {
     border-width: 3px;
   }
 }
+
+/* the words in a page's own file, there before the script: the site's name where the header has it, the heading and
+   the lead where the page has them, in the same size. so nothing moves when the app takes over, and the largest text
+   is there at the first paint. data-kind says how large: home, text, plan, tool, form or map */
+.first-words {
+  --left: calc(max(0px, (100% - 1440px) / 2) + var(--side));
+}
+
+.first-words .site-name {
+  display: flex;
+  align-items: center;
+  box-sizing: content-box;
+  width: auto;
+  height: 56px;
+  margin: 0;
+  /* the logo's room */
+  padding: 0 var(--side) 0 calc(var(--left) + 36px);
+  border-bottom: var(--thick) solid var(--ink);
+}
+
+.first-words h1,
+.first-words .lead {
+  margin-right: var(--side);
+  margin-left: var(--left);
+}
+
+.first-words h1 {
+  max-width: 704px;
+  margin-top: var(--s32);
+}
+
+/* paragraphs are 40em at most, and a text page 704 px */
+.first-words .lead {
+  max-width: min(40em, 704px);
+  font: 400 var(--t20) var(--text);
+}
+
+.first-words:is([data-kind='home'], [data-kind='text']) h1 {
+  margin-bottom: var(--s16);
+  font: 700 var(--t40) var(--title);
+  letter-spacing: var(--tight40);
+}
+
+.first-words[data-kind='home'] h1 {
+  text-wrap: pretty;
+}
+
+.first-words:is([data-kind='home'], [data-kind='tool'], [data-kind='map']) h1 {
+  max-width: none;
+}
+
+.first-words:is([data-kind='home'], [data-kind='tool']) .lead {
+  max-width: 40em;
+}
+
+.first-words:is([data-kind='tool'], [data-kind='form']) .lead {
+  font: 400 var(--t16) var(--text);
+}
+
+.first-words[data-kind='form'] :is(h1, .lead) {
+  max-width: 360px;
+}
+
+/* the map page is higher than the window, so its scroll bar is there from the start, and the box over the map stands
+   where the app has it */
+.first-words[data-kind='map'] {
+  min-height: calc(100vh + 1px);
+}
+
+/* the answer of the map page, as high as its longest text */
+.first-words[data-kind='map'] h1 {
+  min-height: 4lh;
+  margin: var(--s16) var(--side) 0;
+}
+
+@media (min-width: 720px) {
+  /* and the menu's row below it */
+  .first-words .site-name {
+    height: 64px;
+    padding-bottom: 48px;
+  }
+
+  /* above the map, across the page */
+  .first-words[data-kind='map'] h1 {
+    min-height: 2lh;
+  }
+}
+
+@media (min-width: 1200px) {
+  .first-words .site-name {
+    padding-bottom: 0;
+  }
+
+  .first-words[data-kind='home'] h1 {
+    font: 700 var(--t60) var(--title);
+  }
+
+  /* the home page's first column */
+  .first-words[data-kind='home'] :is(h1, .lead) {
+    max-width: max(560px, calc(min(100%, 1440px) - 2 * var(--side) - 688px));
+  }
+
+  /* in the box over the map, right of its first column: 32 px around the map, then 400, 46, 24 and 300 px of columns.
+     inside the box, 1.5 px of line and 24 px */
+  .first-words[data-kind='map'] h1 {
+    width: 352px;
+    max-width: none;
+    min-height: 4lh;
+    margin: calc(var(--s24) + 46px + var(--thick) + var(--s24)) 0 0
+      calc(max(0px, (100% - 1440px) / 2) + min(100%, 1440px) - 802px + var(--thick) + var(--s24));
+  }
+}

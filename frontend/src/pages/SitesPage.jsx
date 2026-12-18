@@ -5,7 +5,7 @@ import Records from '../components/Records.jsx'
 import Title from '../components/Title.jsx'
 import { HOURS, INT, NUMERIC, POINT, YES_NO } from '../form.js'
 import { formatCount, formatHours, formatName } from '../format.js'
-import { SITES } from '../pages.js'
+import { SITES, SITES_FIRST, SITES_REST } from '../pages.js'
 
 export const OPEN = 'Open'
 export const CLOSED = 'Closed'
@@ -107,8 +107,7 @@ function SitesPage({ county, countyPicker }) {
     <section className="list-page">
       <Title>{SITES.title}</Title>
       <p>
-        {`Vaccination sites are the pharmacies on the state's Medicaid list${account ? ', and those you add' : ''}. `}
-        Candidate sites are places that could host a clinic for a day.
+        {`${SITES_FIRST}${account ? ', and those you add' : ''}. ${SITES_REST}`}
       </p>
       {/* another list would hide why a change was refused */}
       <fieldset className="plain list-picks" disabled={waiting}>

@@ -1,15 +1,17 @@
+import { Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { getCounties } from '../api/client.js'
 import { COUNTIES_ERROR } from '../components/CountyPicker.jsx'
 import { MAP_LINK } from '../components/ErrorPage.jsx'
 import ExampleMap from '../components/ExampleMap.jsx'
-import KeyMap from '../components/KeyMap.jsx'
 import LoadError from '../components/LoadError.jsx'
 import Title from '../components/Title.jsx'
 import { DATA, EXAMPLE, EXAMPLE_LINK, HOME, HOME_TITLE, MAP, SIGNUP } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 const LOADING_MSG = 'Loading the counties…'
+// below the first screen, and only once the counties are there, so it comes with its own file
+const KeyMap = lazy(() => import('../components/KeyMap.jsx'))
 
 // the three steps of a plan, in order
 export function Steps() {
@@ -59,7 +61,11 @@ function HomePage() {
         </p>
         {counties.error && <LoadError what={COUNTIES_ERROR} loaded={counties} />}
         {!counties.data && !counties.error && <p className="waiting">{LOADING_MSG}</p>}
-        {list.length > 0 && <KeyMap counties={list} />}
+        {list.length > 0 && (
+          <Suspense fallback={<p className="waiting">{LOADING_MSG}</p>}>
+            <KeyMap counties={list} />
+          </Suspense>
+        )}
       </section>
       <section className="limits">
         <h2>What it doesn't know</h2>

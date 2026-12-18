@@ -6,12 +6,14 @@ import { ROUTE_TITLE, RunAnswer } from '../components/RunDetails.jsx'
 import Title from '../components/Title.jsx'
 import { formatDate } from '../dates.js'
 import {
-  COUNTY, campaign, capital, days, grid, inWords, people, results, route, scenario, units,
+  COUNTY, campaign, capital, days, grid, inWords, people, results, scenario, units,
 } from '../example/example.js'
+import route from '../example/route.json'
 import { formatCount, formatPercent } from '../format.js'
+import { EXAMPLE_HEADING, EXAMPLE_LEAD } from '../pageWords.js'
 import { CAMPAIGNS, EXAMPLE, HOW, SIGNUP } from '../pages.js'
 
-export const EXAMPLE_TITLE = `An example plan: flu clinics in ${COUNTY} County`
+export const EXAMPLE_TITLE = EXAMPLE_HEADING
 export const OWN_PLAN = 'Sign up and plan your own'
 export const NEW_CAMPAIGN = 'Create a campaign'
 
@@ -30,7 +32,7 @@ function ExamplePage() {
     <div className="example-page">
       <div className="example-question">
         <Title tab={EXAMPLE.title}>{EXAMPLE_TITLE}</Title>
-        <p className="lead">This is what you get for a campaign of your own. It&apos;s fixed, so it doesn&apos;t change when the data does.</p>
+        <p className="lead">{EXAMPLE_LEAD}</p>
         <h2>The question</h2>
         <p>{QUESTION}</p>
       </div>

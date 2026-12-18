@@ -1,6 +1,7 @@
 import { Cell, Row, Table } from '../components/Table.jsx'
 import Title from '../components/Title.jsx'
 import { DOSES_PER_SITE, FEMA_PLAYBOOK } from '../limits.js'
+import { DATA_LEAD } from '../pageWords.js'
 import { DATA } from '../pages.js'
 import { COPYRIGHT } from '../streets.js'
 
@@ -66,7 +67,7 @@ function DataPage() {
   return (
     <article className="text-page data-page">
       <Title>{DATA.title}</Title>
-      <p className="lead">Where the numbers come from, how old they are, and what they can&apos;t tell you.</p>
+      <p className="lead">{DATA_LEAD}</p>
 
       <h2>Sources</h2>
       <SourcesTable />

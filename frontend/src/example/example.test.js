@@ -8,9 +8,10 @@ import candidatesAnswer from '../testdata/candidateSites.json'
 import countiesAnswer from '../testdata/counties.json'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import {
-  COUNTY, areas, campaign, counts, gaining, grid, inWords, people, results, route, scenario, stops, units,
+  COUNTY, areas, campaign, counts, gaining, grid, inWords, people, results, scenario, stops, units,
 } from './example.js'
 import plan from './plan.json'
+import route from './route.json'
 
 const { metrics } = results
 const total = people.served + people.gains + people.none

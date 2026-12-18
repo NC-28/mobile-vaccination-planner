@@ -7,6 +7,7 @@ import {
 } from '../example/example.js'
 import { formatCount, formatPercent, formatRadius } from '../format.js'
 import { DOSES_PER_SITE, FEMA_PLAYBOOK, GREEDY_SHARE, MAX_CAMPAIGNS, MAX_OWN_SITES, MAX_UNITS } from '../limits.js'
+import { HOW_LEAD } from '../pageWords.js'
 import { EXAMPLE, HOW, SIGNUP } from '../pages.js'
 
 export const THE_EXAMPLE = 'See the example plan'
@@ -37,10 +38,7 @@ function HowPage() {
   return (
     <article className="text-page">
       <Title>{HOW.title}</Title>
-      <p className="lead">
-        The app looks for areas without a vaccination site nearby, and picks the places where a mobile clinic gives the most people
-        access. {`Here's how, with ${county} as the example.`}
-      </p>
+      <p className="lead">{HOW_LEAD}</p>
 
       <h2>Who has access</h2>
       <p>
