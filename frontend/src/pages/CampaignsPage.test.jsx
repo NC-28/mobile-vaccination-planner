@@ -513,6 +513,8 @@ test.each([
   expect(steps()).toEqual([...first, "Optimize itThe button is in the campaign's row."])
   if (units.length === 0) {
     expect(screen.getByRole('link', { name: 'Go to the mobile units' }).getAttribute('href')).toBe('/units')
+    // the first thing to do is the main one of the page
+    expect([...document.querySelectorAll('.main')].map(({ textContent }) => textContent)).toEqual(['Go to the mobile units'])
     // the steps say it already
     expect(screen.queryByText(new RegExp(NO_UNITS_MSG))).toBeNull()
   }

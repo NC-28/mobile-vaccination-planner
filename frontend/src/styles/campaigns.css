@@ -26,16 +26,34 @@
   }
 }
 
-/* a campaign has up to six buttons, so they may take more than one line at any width */
+/* a campaign has up to six buttons, so they may take more than one line at any width. they start at the
+   left of their column, so the Results of all rows stand below each other */
 .table .buttons .campaign-actions {
   flex-wrap: wrap;
 }
 
-/* a step that's done */
-.done {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s4);
+.table td.buttons:has(> .campaign-actions) {
+  text-align: left;
+}
+
+.table .name strong {
+  font-weight: 600;
+}
+
+/* the link of the first step */
+.steps .button {
+  margin-top: var(--s8);
+}
+
+/* a step that's done says so beside its title */
+.steps strong:has(+ .done) {
+  display: inline;
+  margin-right: var(--s12);
+}
+
+.done .icon {
+  margin-right: var(--s4);
+  vertical-align: text-bottom;
 }
 
 /* what a plan with these settings can do, while it's typed */

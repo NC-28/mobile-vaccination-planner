@@ -108,7 +108,8 @@ export function CampaignsTable({
                 number={numbers.includes(field.question)}
                 whole={field.input_type === DATE}
               >
-                {formatSetting(field, campaign[field.fld_nm])}
+                {/* the name is what the row is about, so it leads */}
+                {i === 0 ? <strong>{campaign.name}</strong> : formatSetting(field, campaign[field.fld_nm])}
               </Cell>
             ))}
             <Cell label={STATUS_HEADER}><StatusScale status={campaign.status} /></Cell>
@@ -169,7 +170,8 @@ function FirstSteps({ unit, campaign, form }) {
       <ol className="steps">
         <li>
           <strong>{STEPS.unit}</strong>
-          {unit ? doneMark : <Link to={UNITS.path}>{UNITS_LINK}</Link>}
+          {/* the first thing a new account does, so the main one of the page */}
+          {unit ? doneMark : <Link to={UNITS.path} className="button main">{UNITS_LINK}</Link>}
         </li>
         <li>
           <strong>{STEPS.campaign}</strong>
