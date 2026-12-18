@@ -1,0 +1,46 @@
+---
+sources: makefile, common.mk, states/load.py, counties/load.py, areas/load.py, vaccination_sites/load.py, candidate_sites/load.py, candidate_sites/raw_data/extract_community_centres.py, data/db_connect.py, data/checks.py, deployments/demo.py, data/bkup/demo.json, README.md, states/README.md, counties/README.md, areas/README.md, vaccination_sites/README.md, candidate_sites/README.md, frontend/src/pages/DataPage.jsx, frontend/src/pages/DataPage.test.jsx
+checked: e8827bd
+---
+
+# From a downloaded file to MongoDB
+
+This happens when someone runs `make load_data`, or `make load_demo` for the sample campaign. It ends with each collection the same as its raw files, people's own items untouched. Where each file came from is in each package's README and [Data](../../ARCHITECTURE.md#data). The rules for loading are in [Loading](../../docs/data/geospatial_design.md#loading).
+
+## Steps: `make load_data`
+
+1. The top `makefile` runs `python3 -m` with `states.load`, `counties.load`, `areas.load`, `vaccination_sites.load` and `candidate_sites.load`, in that order, each in its own process. Make stops at the first that fails, so the collections after it keep their old data.
+2. Each module's `read_*()` reads its files in raw_data/ and returns documents. It doesn't touch the database. `areas/load.py` reads every `census_tracts_*.txt` file it finds. The others open their files by name.
+3. The two site loaders also call `read_states()`, `read_counties()` and `read_areas()` on the raw files, not the collections, to give each site its county and to keep only out-of-state pharmacies within `BORDER_KM` of an area. Both skip what they can't use, count it by reason, and print the counts.
+4. Each `load_*()` calls `load_docs()` in `data/db_connect.py`. The two site loaders pass `owned_by(None)`, so only documents without an owner are compared and deleted.
+5. `load_docs()` refuses an empty list or a repeated `_id` before it changes anything. It makes the 2dsphere index, writes what's new or changed, then deletes what's gone, and prints the counts. A document that didn't change keeps its `_id`.
+
+## Steps: the sample campaign
+
+1. `make save_demo OWNER=<username>` runs `deployments.demo` with `save`. `save()` writes that account's units, campaigns, results and scenarios to `data/bkup/demo.json`, without the owner. It refuses a plan that uses a site only that account can see.
+2. `make load_demo OWNER=<username>` runs it with `load`. `load()` gives the saved items to that account with their saved ids, and adds only what's missing.
+
+## Refreshing a source
+
+1. Put the new file in the package's raw_data/, as downloaded, renamed after what it holds, and write the source and date in the package's README. The community centers file is the exception: run `candidate_sites/raw_data/extract_community_centres.py` on the download, which keeps only `KEPT_TAGS`. A test checks it.
+2. Change the loader only if the file's format changed. Run the package's tests first: they load the raw files into the test database and compare the documents with the raw rows. Then run `make load_data`.
+3. Change what states the numbers: the counts in `README.md`, in `SOURCES` in `frontend/src/pages/DataPage.jsx` and in `ROWS` in `frontend/src/pages/DataPage.test.jsx`, and the dates in `frontend/src/pages/DataPage.jsx` and the package's README. The test finds the dates by the phrases around them, such as "dataset last updated" and "downloaded on", so keep those.
+4. Sites that changed get new ids. Saved results keep each site's name, address and location, so they still show. `data/bkup/demo.json` and `frontend/src/example/` don't change by themselves: see [deployments](../packages/deployments.md).
+
+## What can go wrong
+
+| What | Where | What happens |
+| --- | --- | --- |
+| A raw file is missing | `open()` in `read_*()`, or `load_docs()` when no tract file is left | `FileNotFoundError`, or `ValueError` for the areas. Nothing changes |
+| A row of states, counties or areas can't be read | `read_*()` | `ValueError`, and nothing changes |
+| A school, library or college names a county with no Census match | `read_candidates()` | `ValueError`, and nothing changes |
+| Two documents bring the same `_id` | `load_docs()` | `ValueError`, and nothing changes |
+| A pharmacy row is bad or far from its county, or a building has no name | the site loaders | skipped and counted, without an error |
+| A load stops halfway | `load_docs()` | the next load puts it right |
+| `CLOUD_MONGO=1` is set in the shell, not on the make line | `common.mk` | make sets it to 0, so it loads the local database |
+
+## What's saved, and what's worked out on each request
+
+- Saved: the collections `states`, `counties`, `areas`, `vaccination_sites` and `candidate_sites`, each with a 2dsphere index on `location`.
+- Not saved: anything worked out from them, such as access, coverage or routes. The API works those out on each request.
+- The coverage cache needs no clearing after a load, since its key holds the exact sites and areas.
