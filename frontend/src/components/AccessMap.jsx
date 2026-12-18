@@ -1,137 +1,219 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { answer, countyName, planAnswer } from '../answer.js'
 import { areasQuery, getAreas, getCandidateSites, getSites } from '../api/client.js'
-import { formatCount } from '../format.js'
+import { areaRadius, countPeople, kindOf, sitesOfAreas } from '../dots.js'
+import { areaName, formatCount, formatName, nearTown, townsOf } from '../format.js'
+import { makeGrid, squareOf } from '../grid.js'
+import { MAP, MAP_TITLE } from '../pages.js'
 import useLoad from '../useLoad.js'
-import CountyMap from './CountyMap.jsx'
+import useMedia, { PHONE } from '../useMedia.js'
+import AreasTable, { areasTitle } from './AreasTable.jsx'
+import DotDetails from './DotDetails.jsx'
+import ErrorPage, { RELOAD_BUTTON } from './ErrorPage.jsx'
+import Legend, { AREA_LABELS, SITE_LABELS } from './Legend.jsx'
 import LoadError from './LoadError.jsx'
+import MapFrame from './MapFrame.jsx'
+import Message from './Message.jsx'
+import Title from './Title.jsx'
 
+export { AREA_LABELS, SITE_LABELS }
 export const LOADING_MSG = 'Loading the map…'
 export const AREAS_ERROR = 'Could not load the areas'
 export const SITES_ERROR = 'Could not load the vaccination sites'
 export const CANDIDATES_ERROR = 'Could not load the candidate sites'
-export const AREA_LABELS = {
-  served: 'Area with access',
-  gains: 'Area that gains access with the campaign',
-  none: 'Area without access',
-}
-export const SITE_LABELS = {
-  vaccination: 'Vaccination sites that are open',
-  candidate: 'Candidate sites',
-  chosen: "The campaign's sites, in the order they were chosen",
-}
-export const HINT =
-  'Each circle is a census tract, sized by its population. Vaccination sites across the county line count too, but are not shown.'
+const NO_MAP_MSG = "The map couldn't be loaded. The list has the same areas."
+const HINT =
+  'Each circle is an area, sized by its people. An area is a census tract, the small unit that the Census counts people in. Candidate sites are schools, libraries, town halls, colleges and community centers. Vaccination sites across the county line count too, but aren\'t shown.'
 
-const SITE_RADIUS = 4
-const SMALLEST_AREA = 3
+// leaflet is as big as the rest of the app, and only this page needs it
+const CountyMap = lazy(() => import('./CountyMap.jsx'))
 
-// in pixels, so that the size of the circle goes with the population
-function areaRadius(population) {
-  return Math.max(SMALLEST_AREA, Math.sqrt(population) / 6)
-}
+// nothing to load until the county is known
+const ifKnown = (load) => (arg) => (arg ? load(arg) : Promise.resolve(null))
+const loadAreas = ifKnown(getAreas)
+const loadSites = ifKnown(getSites)
+const loadCandidates = ifKnown(getCandidateSites)
 
-function areaDots(areas, results) {
-  const gaining = new Set(results?.selected_sites.flatMap((site) => site.new_area_ids))
-  const dots = areas.map(({ id, population, location, has_access: hasAccess }) => {
-    const kind = hasAccess ? 'served' : gaining.has(id) ? 'gains' : 'none'
+const KINDS = { none: 'without access', gains: 'gains access with this plan', served: 'with access' }
+// half of a site's square, in pixels
+const siteRadius = (phone) => (phone ? 2.5 : 3.5)
+
+// the areas with what the list and the details say about them, the most people first
+function describeAreas(areas, gaining, grid, towns, phone) {
+  return areas.map((area) => {
+    const { id, population: people, location } = area
+    const kind = kindOf(area, gaining)
+    const [name, town, square] = [areaName(area), nearTown(location, towns), squareOf(grid, location)]
     return {
-      kind, location, radius: areaRadius(population),
-      label: `${AREA_LABELS[kind]}: census tract ${id}, ${formatCount(population)} people`,
+      key: id, kind, location, people, name, town, square, by: gaining.get(id),
+      radius: areaRadius(people, phone),
+      label: `${[name, town && `near ${town}`, square].filter(Boolean).join(', ')}: ${formatCount(people)} ${
+        people === 1 ? 'person' : 'people'}, ${KINDS[kind]}`,
+    }
+  }).sort((a, b) => b.people - a.people)
+}
+
+function describeSites(kind, sites, phone) {
+  return sites.map(({ id, name, address, location, owner, site_type: type }) => {
+    // what someone wrote stays as it is
+    const shown = [name, address].map((text) => (text && !owner ? formatName(text) : text))
+    return {
+      key: id, kind, location, type, name: shown[0], address: shown[1], radius: siteRadius(phone),
+      // the address can be blank
+      label: shown.filter(Boolean).join(', '),
     }
   })
-  // big ones first, so they don't hide the small ones
-  return dots.sort((a, b) => b.radius - a.radius)
 }
 
-function siteDots(kind, sites) {
-  return sites.map(({ name, address, location }) => (
-    // the address can be blank
-    { kind, location, radius: SITE_RADIUS, label: [name, address].filter(Boolean).join(', ') }))
-}
-
-function chosenDots(results) {
+function describeChosen(results) {
   return (results?.selected_sites ?? []).map(({ name, location, gain, doses }, i) => ({
-    kind: 'chosen', location, number: i + 1,
-    label: `${name}: ${formatCount(doses)} doses, ${formatCount(gain)} people gain access`,
+    key: `chosen-${i + 1}`, kind: 'chosen', location, number: i + 1, name: formatName(name), doses, gain,
+    label: `${formatName(name)}: ${formatCount(doses)} doses, ${formatCount(gain)} people gain access`,
   }))
 }
 
-// how many, once it's known: 0 areas without access would be good news
-function count(loaded, dots) {
-  return loaded.data ? ` (${dots.length})` : ''
-}
-
-// a legend entry, with the same look as on the map
-function Swatch({ kind }) {
-  if (kind === 'chosen') {
-    return <span className="swatch chosen">1</span>
-  }
+// in place of the map, if its file can't be loaded
+function NoMap() {
   return (
-    <svg className="swatch" viewBox="0 0 16 16" aria-hidden="true">
-      <circle className={`dot ${kind}`} cx="8" cy="8" r={kind in AREA_LABELS ? 7 : SITE_RADIUS} />
-    </svg>
+    <div className="frame no-map">
+      <Message error>
+        <p>
+          {NO_MAP_MSG}
+          <button type="button" onClick={() => window.location.reload()}>{RELOAD_BUTTON}</button>
+        </p>
+      </Message>
+    </div>
   )
 }
 
-// who has access in a county at this radius, the sites there, and who gains
-// access with a campaign, if its results are given
-function AccessMap({ county, radius, results }) {
-  const areas = useLoad(getAreas, areasQuery(county, radius))
-  const sites = useLoad(getSites, county)
-  const candidates = useLoad(getCandidateSites, county)
+// who has access in a county at this radius, in words, on a map and in a list, and who gains access with a
+// campaign, if its results are given. name is the county's, and both are empty until it's known. controls go
+// below the answer, note is what to say in place of its sentence, action is what to do next, and more goes
+// below the list
+function AccessMap({ county, name, radius, results, controls, note, action, more }) {
+  const phone = useMedia(PHONE)
+  const areas = useLoad(loadAreas, county && areasQuery(county, radius))
+  const sites = useLoad(loadSites, county)
+  const candidates = useLoad(loadCandidates, county)
   const [hidden, setHidden] = useState({ vaccination: false, candidate: false })
+  // in another county or campaign, nothing is picked yet
+  const scope = results ?? county
+  const [pick, setPick] = useState({})
+  const pickedKey = pick.scope === scope ? pick.key : null
+  const setPicked = (key) => setPick({ key, scope })
+  const mapBox = useRef(null)
 
-  const inAreas = useMemo(() => areaDots(areas.data ?? [], results), [areas.data, results])
+  const lists = [areas, sites, candidates]
+  // nothing until each has loaded or failed: the map moves to the first dots it gets, so they have to be
+  // all of them
+  const ready = lists.every(({ data, error }) => data || error)
+  // with only a part of the places, most squares would be other ones than on every other page
+  const grid = useMemo(() => (areas.data && sites.data && candidates.data
+    ? makeGrid(areas.data, [...sites.data, ...candidates.data]) : null), [areas.data, sites.data, candidates.data])
+  const towns = useMemo(() => (sites.data && candidates.data
+    ? townsOf([...sites.data, ...candidates.data].filter(({ owner }) => !owner)) : []), [sites.data, candidates.data])
+  const gaining = useMemo(() => sitesOfAreas(results), [results])
+  const inAreas = useMemo(() => (ready ? describeAreas(areas.data ?? [], gaining, grid, towns, phone) : []),
+    [ready, areas.data, gaining, grid, towns, phone])
   const bySite = useMemo(() => ({
-    candidate: siteDots('candidate', candidates.data ?? []),
+    candidate: describeSites('candidate', candidates.data ?? [], phone),
     // a closed one gives nobody access
-    vaccination: siteDots('vaccination', (sites.data ?? []).filter((site) => site.active)),
-  }), [candidates.data, sites.data])
-  // nothing until each has loaded or failed: the map moves to the first dots
-  // it gets, so they have to be all of them
-  const ready = [areas, sites, candidates].every(({ data, error }) => data || error)
+    vaccination: describeSites('vaccination', (sites.data ?? []).filter((site) => site.active), phone),
+  }), [candidates.data, sites.data, phone])
+  // the biggest areas at the bottom, and the places on top
   const dots = useMemo(() => (ready ? [
     ...inAreas,
     ...Object.entries(bySite).flatMap(([kind, found]) => (hidden[kind] ? [] : found)),
-    ...chosenDots(results),
+    ...describeChosen(results),
   ] : []), [ready, inAreas, bySite, hidden, results])
+  const picked = dots.find(({ key }) => key === pickedKey)
+
+  // the focus stays on the page if it was in the details
+  function drop() {
+    if (mapBox.current.querySelector('.details').contains(document.activeElement)) {
+      mapBox.current.querySelector('.map')?.focus({ preventScroll: true })
+    }
+    setPicked(null)
+  }
+
+  // on a phone, the map is above the list
+  function pickInList(key) {
+    setPicked(key)
+    if (key) {
+      mapBox.current.scrollIntoView({ block: 'nearest' })
+    }
+  }
+
+  const label = name && countyName(name)
+  const found = useMemo(() => areas.data && countPeople(areas.data, gaining), [areas.data, gaining])
+  const said = found && (results ? planAnswer({ county: name, radius, people: found.people.gains })
+    : answer({ county: name, radius, people: found.people.none, total: found.people.none + found.people.served }))
+  const counts = {
+    none: found?.areas.none, ...(results && { gains: found?.areas.gains }), served: found?.areas.served,
+    ...(results && { chosen: results.selected_sites.length }),
+    vaccination: sites.data ? bySite.vaccination.length : undefined,
+    candidate: candidates.data ? bySite.candidate.length : undefined,
+  }
 
   return (
-    <>
-      {areas.error && <LoadError what={AREAS_ERROR} loaded={areas} />}
-      {sites.error && <LoadError what={SITES_ERROR} loaded={sites} />}
-      {candidates.error && <LoadError what={CANDIDATES_ERROR} loaded={candidates} />}
-      {!ready && <p>{LOADING_MSG}</p>}
-      <CountyMap place={county} dots={dots} />
-      <ul className="legend">
-        {Object.entries(AREA_LABELS).map(([kind, label]) => (kind !== 'gains' || results) && (
-          <li key={kind}>
-            <Swatch kind={kind} />
-            {label + count(areas, inAreas.filter((dot) => dot.kind === kind))}
-          </li>
-        ))}
-        {results && (
-          <li>
-            <Swatch kind="chosen" />
-            {SITE_LABELS.chosen}
-          </li>
+    <div className="sheet" onKeyDown={({ key }) => key === 'Escape' && drop()}>
+      <div className="answer">
+        {/* so that another county is read out, but not the title in between */}
+        <div aria-live="polite" aria-busy={!said}>
+          <Title tab={MAP.title}>{said?.title ?? MAP_TITLE}</Title>
+          {/* it has its place before it's known, so that nothing moves */}
+          <p className="sentence">{said && (note ?? said.text)}</p>
+        </div>
+        {controls}
+        {areas.error && <LoadError what={AREAS_ERROR} loaded={areas} />}
+        {sites.error && <LoadError what={SITES_ERROR} loaded={sites} />}
+        {candidates.error && <LoadError what={CANDIDATES_ERROR} loaded={candidates} />}
+      </div>
+      <div className="map-box" ref={mapBox}>
+        <ErrorPage instead={<NoMap />}>
+          <Suspense fallback={<MapFrame across={[]} down={[]} />}>
+            <CountyMap
+              place={county}
+              dots={dots}
+              grid={grid}
+              label={label}
+              radius={radius}
+              picked={picked ? pickedKey : null}
+              onPick={setPicked}
+            />
+          </Suspense>
+        </ErrorPage>
+        <DotDetails dot={picked} onClose={drop} />
+      </div>
+      <div className="legend-box">
+        <Legend
+          counts={counts}
+          hidden={hidden}
+          onToggle={(kind) => setHidden({ ...hidden, [kind]: !hidden[kind] })}
+        />
+        {action}
+      </div>
+      <div className="areas">
+        <h2>{areasTitle(Boolean(results))}</h2>
+        {county && !ready && <p className="waiting">{LOADING_MSG}</p>}
+        {ready && areas.data && (
+          <AreasTable
+            areas={inAreas}
+            radius={radius}
+            squares={grid !== null}
+            plan={Boolean(results)}
+            picked={pickedKey}
+            onPick={pickInList}
+          />
         )}
-        {Object.entries(bySite).map(([kind, found]) => (
-          <li key={kind}>
-            <label>
-              <input
-                type="checkbox"
-                checked={!hidden[kind]}
-                onChange={() => setHidden({ ...hidden, [kind]: !hidden[kind] })}
-              />
-              <Swatch kind={kind} />
-              {SITE_LABELS[kind] + count(kind === 'candidate' ? candidates : sites, found)}
-            </label>
-          </li>
-        ))}
-      </ul>
-      <p>{HINT}</p>
-    </>
+        {(ready || !county) && (
+          <p className="small">
+            {HINT}
+            {more}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 

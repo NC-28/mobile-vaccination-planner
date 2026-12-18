@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import { fakeTurnstile } from '../testdata/fakeTurnstile.js'
@@ -33,13 +34,22 @@ afterEach(() => {
   delete window.turnstile
 })
 
-function open(answers = {}) {
+// both pages, as App has them
+function open(answers = {}, address = '/login') {
   fetchMock = fakeApi(answers)
-  const page = render(<form.default />)
+  const page = render(
+    <MemoryRouter initialEntries={[address]}>
+      <Routes>
+        <Route path="/login" element={<form.default key="login" mode={form.LOG_IN} />} />
+        <Route path="/signup" element={<form.default key="signup" mode={form.SIGN_UP} />} />
+      </Routes>
+    </MemoryRouter>,
+  )
   return { page, user: userEvent.setup() }
 }
 
 const button = (name) => screen.getByRole('button', { name })
+const link = (name) => screen.getByRole('link', { name })
 const box = (label) => screen.getByLabelText(new RegExp(`^${label}`))
 const bodies = () => fetchMock.mock.calls.map(([, { body }]) => JSON.parse(body))
 
@@ -52,8 +62,7 @@ async function fillIn(user, name = login.username, password = PASSWORD) {
 
 // the sign-up form, with cloudflare's widget
 async function openSignUp(answers) {
-  const opened = open(answers)
-  await opened.user.click(button(form.SIGN_UP))
+  const opened = open(answers, '/signup')
   await act(async () => cloudflare.load())
   return opened
 }
@@ -89,7 +98,7 @@ test('the boxes tell the browser what to save and fill in', async () => {
   expect(marks()).toEqual([
     { type: 'text', name: 'username', autocomplete: 'username' },
     { type: 'password', name: 'password', autocomplete: 'current-password' }])
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.SIGN_UP))
   expect(marks()).toEqual([
     { type: 'text', name: 'username', autocomplete: 'username' },
     { type: 'password', name: 'password', autocomplete: 'new-password' }])
@@ -139,8 +148,8 @@ test('a proof that has run out is not sent', async () => {
 test('nor is one from before the other form', async () => {
   const { user } = await openSignUp()
   prove('old')
-  await user.click(button(form.LOG_IN))
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.LOG_IN))
+  await user.click(link(form.SIGN_UP))
   await fillIn(user)
   await user.click(button(form.SIGN_UP))
   expect(await screen.findByText(form.NO_PROOF_MSG)).toBeTruthy()
@@ -150,14 +159,14 @@ test('nor is one from before the other form', async () => {
 test('cloudflare is only asked for a sign-up, with the key of the env file', async () => {
   const { page, user } = open()
   expect(cloudflare.tags()).toHaveLength(0)
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.SIGN_UP))
   await act(async () => cloudflare.load())
   expect(cloudflare.widgets.map((widget) => widget.sitekey)).toEqual([import.meta.env.VITE_TURNSTILE_SITE_KEY])
   expect(cloudflare.widgets[0].box.isConnected).toBe(true)
   // once more without loading the script again
-  await user.click(button(form.LOG_IN))
+  await user.click(link(form.LOG_IN))
   expect(cloudflare.widgets[0].open).toBe(false)
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.SIGN_UP))
   await waitFor(() => expect(cloudflare.widgets).toHaveLength(2))
   expect(cloudflare.tags()).toHaveLength(1)
   page.unmount()
@@ -166,11 +175,11 @@ test('cloudflare is only asked for a sign-up, with the key of the env file', asy
 
 test('says so if the script does not load, and tries again next time', async () => {
   const { user } = open()
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.SIGN_UP))
   await act(async () => cloudflare.fail())
   expect(screen.getByText(check.CHECK_ERROR)).toBeTruthy()
-  await user.click(button(form.LOG_IN))
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.LOG_IN))
+  await user.click(link(form.SIGN_UP))
   expect(screen.queryByText(check.CHECK_ERROR)).toBeNull()
   await act(async () => cloudflare.load())
   expect(cloudflare.widgets).toHaveLength(1)
@@ -189,7 +198,7 @@ test('the browser checks the lengths before a sign-up, but not for a login', asy
   const lengths = () => [form.USERNAME_LABEL, form.PASSWORD_LABEL].map((label) => box(label).minLength)
   // none
   expect(lengths()).toEqual([-1, -1])
-  await user.click(button(form.SIGN_UP))
+  await user.click(link(form.SIGN_UP))
   // as in security/accounts.py
   expect(lengths()).toEqual([3, 12])
 })
@@ -202,4 +211,13 @@ test('a password that is too long is not cut off, so the backend can say so', as
   await user.click(button(form.SIGN_UP))
   expect(await screen.findByText('too long')).toBeTruthy()
   expect(bodies()[0].password).toBe(tooLong)
+})
+
+test('only the sign-up page says where to read what is stored', () => {
+  const { page } = open({}, '/signup')
+  expect(link('Privacy and terms').getAttribute('href')).toBe('/privacy')
+  expect(link('Privacy and terms').parentElement.textContent).toBe("What's stored about you is on the page Privacy and terms.")
+  page.unmount()
+  open()
+  expect(screen.queryByRole('link', { name: 'Privacy and terms' })).toBeNull()
 })

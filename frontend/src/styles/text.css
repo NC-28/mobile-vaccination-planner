@@ -1,0 +1,67 @@
+/* pages of long texts, and the pages not found and broken. 704 px, so that lines stay under 80 characters */
+
+.text-page {
+  max-width: 704px;
+  font: 400 var(--t18) var(--text);
+}
+
+.text-page h1 {
+  margin-bottom: var(--s16);
+  font: 700 var(--t40) var(--title);
+  letter-spacing: var(--tight40);
+}
+
+.text-page h2 {
+  margin: var(--s48) 0 var(--s12);
+}
+
+.text-page ul {
+  padding-left: var(--s24);
+}
+
+.text-page li + li {
+  margin-top: var(--s8);
+}
+
+/* a word or a fact, and after it what it is, in one line */
+.text-page dl div {
+  margin-bottom: var(--s8);
+}
+
+.text-page dt {
+  display: inline;
+  font-weight: 600;
+}
+
+.text-page dd {
+  display: inline;
+  margin: 0;
+}
+
+/* the table of the sources may take the whole width */
+.data-page {
+  max-width: none;
+}
+
+.data-page > :not(.table) {
+  max-width: 704px;
+}
+
+.data-page .table {
+  font: 400 var(--t16) var(--text);
+}
+
+/* the example plan: its question, then the answer beside its map, then the timetables */
+.example-question {
+  max-width: 704px;
+}
+
+.example-page h2 {
+  margin-top: var(--s32);
+}
+
+@media (min-width: 1200px) {
+  .example-page .run-answer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
+  }
+}

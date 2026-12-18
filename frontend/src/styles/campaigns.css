@@ -1,0 +1,96 @@
+/* the campaigns: the status of each, the first steps, and the box of what limits a plan beside its form */
+
+/* the scale and its word. the word goes below it if the column is narrow */
+.status-scale {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s8);
+}
+
+.status-scale svg {
+  flex: none;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: var(--thick);
+  shape-rendering: crispEdges;
+}
+
+.status-scale path {
+  fill: none;
+}
+
+@media (min-width: 1200px) {
+  .status-scale {
+    flex-wrap: nowrap;
+  }
+}
+
+/* a campaign has up to six buttons, so they may take more than one line at any width. they start at the
+   left of their column, so the Results of all rows stand below each other */
+.table .buttons .campaign-actions {
+  flex-wrap: wrap;
+}
+
+.table td.buttons:has(> .campaign-actions) {
+  text-align: left;
+}
+
+.table .name strong {
+  font-weight: 600;
+}
+
+/* the link of the first step */
+.steps .button {
+  margin-top: var(--s8);
+}
+
+/* a step that's done says so beside its title */
+.steps strong:has(+ .done) {
+  display: inline;
+  margin-right: var(--s12);
+}
+
+.done .icon {
+  margin-right: var(--s4);
+  vertical-align: text-bottom;
+}
+
+/* what a plan with these settings can do, while it's typed */
+.hints {
+  margin-top: var(--s24);
+  padding: var(--s24);
+  border: var(--thick) solid var(--ink);
+}
+
+.hints p {
+  margin: var(--s8) 0 0;
+}
+
+.hints h3 + p {
+  margin-top: 0;
+}
+
+/* the form, and 48 px to its right the box */
+@media (min-width: 1200px) {
+  .list-page .campaign-form {
+    max-width: none;
+  }
+
+  .campaign-form form {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) 400px;
+    column-gap: var(--s48);
+    align-items: start;
+  }
+
+  .campaign-form form > * {
+    grid-column: 1;
+  }
+
+  .campaign-form .hints {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}

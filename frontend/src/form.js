@@ -1,8 +1,8 @@
 // a form is a list of fields, described as GET /campaigns/form does:
 // fld_nm (the field's name), question (its label), and maybe input_type,
 // typecast, low_value, choices (value -> label), multiple (takes any number of
-// the choices), default and optional. a text box can also have a min_length, and
-// autocomplete, which tells the browser what it can fill in
+// the choices), default, optional and hint (a sentence about it). a text box can also have
+// a min_length, spellcheck, and autocomplete, which tells the browser what it can fill in
 // a whole number needs a low_value: without one, the browser accepts fractions
 
 // what input_type and typecast can be, as in examples/form_filler.py

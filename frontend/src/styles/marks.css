@@ -1,0 +1,100 @@
+/* the marks on a map and in its legend. an open ring has no access, a filled circle has it. each has
+   white in it or around it, so that it stands out from the streets */
+
+.dot.none {
+  fill: var(--paper);
+  fill-opacity: 0.65;
+  stroke: var(--none);
+  stroke-width: 3.25px;
+}
+
+.dot.served {
+  fill: var(--served);
+  fill-opacity: 1;
+  stroke: var(--paper);
+  stroke-width: 1px;
+}
+
+.dot.gains {
+  fill: var(--paper);
+  fill-opacity: 1;
+  stroke: var(--gains);
+  stroke-width: 2.75px;
+}
+
+.dot.vaccination {
+  fill: var(--ink);
+  fill-opacity: 1;
+  stroke: var(--paper);
+  stroke-width: 1px;
+}
+
+.dot.candidate {
+  fill: var(--paper);
+  fill-opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+}
+
+/* the inside of a ring that gains access */
+.gains-in {
+  fill: var(--gains);
+  fill-opacity: 1;
+  stroke: none;
+}
+
+/* the picked one is yellow inside. its line says what it is */
+.dot.picked {
+  fill: var(--mark);
+  fill-opacity: 1;
+}
+
+.dot.served.picked {
+  stroke: var(--served);
+  stroke-width: 3.25px;
+}
+
+.dot.vaccination.picked,
+.dot.candidate.picked,
+.dot.point {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+/* the place that's set in a form, picked from the start */
+.dot.point {
+  fill: var(--mark);
+  fill-opacity: 1;
+}
+
+.chosen.picked {
+  background: var(--mark);
+  color: var(--ink);
+}
+
+/* how far a site there reaches */
+.reach {
+  fill: var(--mark);
+  fill-opacity: 0.28;
+  stroke: var(--ink);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5px;
+}
+
+/* a number, for the sites of a plan */
+.chosen {
+  border: 2px solid var(--paper);
+  border-radius: var(--corner);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 var(--t14) var(--title);
+  text-align: center;
+}
+
+/* between the squares of a map */
+.square-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.16;
+  stroke-width: 1px;
+}

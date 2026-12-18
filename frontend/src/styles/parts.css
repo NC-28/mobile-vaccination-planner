@@ -1,0 +1,139 @@
+/* only for the page Parts */
+
+.parts {
+  padding: var(--s24) 0;
+  border-top: 1px solid var(--line);
+}
+
+.parts > h2 {
+  font: 700 var(--t20) var(--title);
+  letter-spacing: 0;
+}
+
+.parts > div {
+  min-width: 0;
+}
+
+.parts p:last-child {
+  margin-bottom: 0;
+}
+
+.parts .strip {
+  vertical-align: top;
+}
+
+/* a part has less room than a page */
+.parts .table .whole {
+  white-space: normal;
+}
+
+.parts-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts-colors li {
+  display: flex;
+  flex-direction: column;
+}
+
+.parts-color {
+  height: var(--s48);
+  border: 1px solid var(--line);
+}
+
+.parts-space {
+  display: flex;
+  align-items: center;
+  gap: var(--s12);
+}
+
+.parts-space + .parts-row {
+  margin-top: var(--s16);
+}
+
+.parts-space span {
+  height: var(--s12);
+  background: var(--ink);
+}
+
+.parts-narrow {
+  max-width: 352px;
+}
+
+p.parts-narrow {
+  width: 180px;
+}
+
+.parts-form {
+  max-width: 720px;
+}
+
+/* in its place on the page, it lies over the map */
+.parts-details .details > div {
+  position: static;
+  margin-bottom: var(--s12);
+}
+
+.parts .frame {
+  --free-right: 0px;
+
+  height: 400px;
+  margin-bottom: var(--s16);
+}
+
+/* a map that can't be moved has the height of its squares */
+.parts .dot-map .frame {
+  height: 100%;
+  margin-bottom: 0;
+}
+
+.parts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12);
+}
+
+.parts-box {
+  padding: var(--s8) var(--s12);
+  border: var(--thick) solid var(--ink);
+}
+
+@media (min-width: 1200px) {
+  .parts {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s32);
+  }
+}
+
+/* the picture of a shared link, public/preview.png: exactly 1200 x 630 px, so it scrolls on a smaller window */
+.preview-box {
+  overflow-x: auto;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 600px;
+  gap: var(--s48);
+  box-sizing: border-box;
+  width: 1200px;
+  height: 630px;
+  padding: var(--s48);
+  background: var(--paper);
+}
+
+.preview .site-name {
+  margin-bottom: var(--s32);
+}
+
+.preview-title {
+  font: 700 var(--t60) var(--title);
+  letter-spacing: var(--tight40);
+  text-wrap: pretty;
+}

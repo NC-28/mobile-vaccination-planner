@@ -158,3 +158,10 @@ test('says why the people could not be loaded, and the rest still shows', async 
   await waitFor(() => expect(screen.getByText(`${PEOPLE_ERROR}: ${REASON}`)).toBeTruthy())
   expect(limitLine()).toContain('3 units')
 })
+
+test('the hints are a box with its heading, read out when they change', async () => {
+  await show()
+  const box = screen.getByRole('heading', { name: 'What limits this plan' }).parentElement
+  expect(box.getAttribute('aria-live')).toBe('polite')
+  expect(box.textContent).toContain('3 units work 6 days in all = up to 6 sites.')
+})

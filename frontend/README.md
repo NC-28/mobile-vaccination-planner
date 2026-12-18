@@ -20,10 +20,49 @@ in the [main README](../README.md#backend).
 live data. You can log in there, but sign up on the online site itself: the check
 that you're a person only works there.
 
-## Accounts
+## Pages
 
-Visitors can use the Map and Sites pages. The others ask to log in or sign up,
-and show only what belongs to that account.
+Everyone can use the home page `/`, the map `/map` (with `?county=` and `?radius=`,
+or `?campaign=`), `/sites`, `/example`, `/how-it-works`, `/data`, `/privacy`,
+`/accessibility`, `/login` and `/signup`. `/campaigns`, `/campaigns/<id>/results`,
+`/campaigns/<id>/sheets`, `/units` and `/account` ask to log in first, and show
+only what belongs to that account. `src/pages.js` lists them all.
+
+With the development server, `/parts` shows every part of the design in each of
+its states. The build leaves it out.
+
+## Styles
+
+Plain CSS in `src/styles/`, one file for each kind of page. `values.css` is the
+only file with colors, type sizes and corners: the others use its variables.
+
+## Page files
+
+`npm run build` writes one HTML file for each public page, with its title, its
+description and the page's first words, and `app.html` for the private pages,
+`404.html`, `sitemap.xml` and `robots.txt`. The plugin that does it is in
+`vite.config.js`, and the words only it needs are in `src/pageWords.js`.
+`vercel.json` tells Vercel which file answers which address, and sets the security
+headers. `src/vercel.test.js` checks that each page has a file or a rewrite.
+
+To try the files and the headers on your computer, with the API of `local.sh`:
+
+```
+npx vite build --mode localapi
+npx vite preview --mode localapi
+```
+
+Then open http://localhost:4173. Preview answers like Vercel, also with the 404.
+Don't run these with the online API: the build would put its address in the files.
+
+## The example plan
+
+`src/example/` holds the sample campaign of `data/bkup/demo.json`, with the areas of
+Broome County and the route, as the API gave them. The home page and `/example`
+show it without an account and without the API. `src/example/example.test.js`
+checks that it's still the same as `demo.json`.
+
+## Accounts
 
 - `src/account.js` keeps the login in the browser's storage, so it stays after a
   reload and in other tabs. `src/api/client.js` sends it with every request, and

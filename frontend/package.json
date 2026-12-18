@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/national-park": "5.3.1",
+    "@fontsource-variable/public-sans": "5.3.1",
     "leaflet": "^1.9.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -23,6 +25,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "axe-core": "4.14.1",
     "jsdom": "^30.1.3",
     "oxlint": "^1.81.0",
     "vite": "^8.3.0",

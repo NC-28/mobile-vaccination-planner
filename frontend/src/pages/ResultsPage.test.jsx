@@ -3,19 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import {
-  API_URL, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG, DEPLOYMENTS_PATH, FORM_KEY, SCENARIOS_KEY,
+  API_URL, AREAS_PATH, CAMPAIGNS_PATH, CANDIDATES_PATH, COUNTY_ARG, DEPLOYMENTS_PATH, FORM_KEY, SCENARIOS_KEY,
+  SITES_PATH, areasQuery,
   SITES_KEY, UNITS_KEY, UNITS_PATH,
 } from '../api/client.js'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
 import { NO_UNITS_MSG, NO_VISITS_MSG, ROUTE_HINT } from '../components/RouteView.jsx'
 import {
-  ALREADY_OUT_TITLE, COVERAGE_LABELS, GONE_MSG, ROUTE_ERROR, ROUTE_LOADING_MSG, ROUTE_TITLE,
-  SIMULATE_BUTTON, STAT_LABELS,
+  ALREADY_OUT_TITLE, GONE_MSG, ROUTE_ERROR, ROUTE_LOADING_MSG, ROUTE_TITLE, SIMULATE_BUTTON,
 } from '../components/RunDetails.jsx'
 import { LEFT_OUT_HEADER, formatCoverage } from '../components/RunsTable.jsx'
 import { LEAVE_OUT_HEADER, NO_SITES_MSG } from '../components/SelectedSitesTable.jsx'
 import { formatDate } from '../dates.js'
-import { formatCount, formatPercent } from '../format.js'
+import { formatCount, formatName } from '../format.js'
+import areasAnswer from '../testdata/areas.json'
 import campaign from '../testdata/campaign.json'
 import campaignsAnswer from '../testdata/campaigns.json'
 import candidatesAnswer from '../testdata/candidateSites.json'
@@ -29,6 +30,7 @@ import noUnits from '../testdata/routeNoUnits.json'
 import tooFewUnits from '../testdata/routeTooFew.json'
 import scenariosAnswer from '../testdata/scenarios.json'
 import unitsAnswer from '../testdata/units.json'
+import sitesAnswer from '../testdata/vaccinationSites.json'
 import { CANNOT_GO, UNITS_ERROR, unitLabel } from '../units.js'
 import ResultsPage, {
   ERROR_MSG, FORM_ERROR, KEPT_MSG, LOADING_MSG, MAP_LINK, NO_RESULTS_MSG, RESULTS_NAME, SCENARIO_NAME,
@@ -67,9 +69,9 @@ async function open(shown = campaign, results = deployment, scenarios = SCENARIO
   return userEvent.setup()
 }
 
-function renderPage(id, form = FORM) {
+function renderPage(id, form = FORM, state = null) {
   render(
-    <MemoryRouter initialEntries={[`/campaigns/${id}/results`]}>
+    <MemoryRouter initialEntries={[{ pathname: `/campaigns/${id}/results`, state }]}>
       <Link to={`/campaigns/${DRAFT.id}/results`}>{OTHER_LINK}</Link>
       <Routes>
         <Route path="/campaigns/:id/results" element={<ResultsPage form={form} />} />
@@ -98,23 +100,17 @@ function formSettings() {
 
 // the numbers of the run on screen
 function expectShown({ metrics, selected_sites: sites }) {
-  const numbers = {
-    [COVERAGE_LABELS.before]: formatPercent(metrics.baseline_coverage_pct),
-    [COVERAGE_LABELS.after]: formatPercent(metrics.post_coverage_pct),
-    [STAT_LABELS.reached]: formatCount(metrics.additional_population),
-    [STAT_LABELS.sites]: String(metrics.sites_selected),
-    [STAT_LABELS.allocated]: formatCount(metrics.doses_allocated),
-    [STAT_LABELS.unused]: formatCount(metrics.doses_unused),
-  }
-  for (const [label, text] of Object.entries(numbers)) {
-    expect(within(screen.getByRole('group', { name: label })).getByText(text)).toBeTruthy()
-  }
-  const bars = [COVERAGE_LABELS.before, COVERAGE_LABELS.after].map(
-    (name) => screen.getByRole('progressbar', { name }))
-  expect(bars.map(({ value, max }) => [value, max])).toEqual(
-    [[metrics.baseline_coverage_pct, 100], [metrics.post_coverage_pct, 100]])
+  const { baseline_coverage_pct: before, post_coverage_pct: after, additional_population: gain, sites_selected: n, doses_allocated: doses, doses_unused: left } = metrics
+  expect(screen.getByText(`The share of people with access goes from ${before}% to ${after}%.`)).toBeTruthy()
+  const points = (number) => `${Number(number.toFixed(2))}%`
+  expect(within(screen.getByRole('table', { name: 'Who has access' })).getAllByRole('row').map((row) => row.textContent)).toEqual([
+    `Have access today${points(before)}`, `Gain access with this plan${formatCount(gain)} people${points(after - before)}`, `Still have none${points(100 - after)}`])
+  const rest = left === 0 ? 'none are left over' : `${formatCount(left)} are left over`
+  expect(screen.getByText(`${n === 0 ? 'No site gets doses' : `${n} ${n === 1 ? 'site gets' : 'sites get'} ${formatCount(doses)} doses`}, and ${rest}.`)).toBeTruthy()
+  // the timetables have the addresses too now, so each site's row is looked up in its own table
   for (const { name, address } of sites) {
-    expect(screen.getByRole('row', { name: new RegExp(address) }).textContent).toContain(name)
+    const row = within(screen.getByRole('table', { name: 'Where the clinics go' })).getByRole('row', { name: new RegExp(formatName(address)) })
+    expect(row.textContent).toContain(formatName(name))
   }
   expect(screen.queryAllByRole('checkbox', { name: new RegExp(`^${LEAVE_OUT_HEADER}`) }))
     .toHaveLength(sites.length)
@@ -146,7 +142,8 @@ afterEach(() => {
 test('shows the results of the campaign first', async () => {
   await open()
   const county = FIELDS.find((field) => field.fld_nm === 'county_fips').choices[campaign.county_fips]
-  expect(screen.getByText(`${county} · ${campaign.status}`)).toBeTruthy()
+  expect(screen.getByText(`${county} County`)).toBeTruthy()
+  expect(screen.getByText(campaign.status)).toBeTruthy()
   expectShown(deployment)
   expect(screen.getByRole('button', { name: RESULTS_NAME, pressed: true })).toBeTruthy()
   expect(screen.queryByText(new RegExp(NO_RESULTS_MSG))).toBeNull()
@@ -184,7 +181,7 @@ test('a draft has no results, but can be simulated', async () => {
   const path = `${CAMPAIGNS_PATH}/${DRAFT.id}/simulate`
   const user = await open(DRAFT, null, [], { [`POST ${path}`]: () => answer(201, SCENARIOS[0]) })
   expect(screen.getByText(new RegExp(NO_RESULTS_MSG))).toBeTruthy()
-  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByRole('table', { name: 'Who has access' })).toBeNull()
   expect(screen.queryByRole('link', { name: MAP_LINK })).toBeNull()
   await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
   expect(simulated()).toEqual([[path, {
@@ -207,7 +204,7 @@ test('a simulation sends the settings and the ticked sites, and adds a row', asy
   const [first, second] = deployment.selected_sites
   for (const { name } of [first, second, first]) {
     // ticking it again takes it back
-    await user.click(screen.getByRole('checkbox', { name: `${LEAVE_OUT_HEADER} ${name}` }))
+    await user.click(screen.getByRole('checkbox', { name: `${LEAVE_OUT_HEADER} ${formatName(name)}` }))
   }
   const typed = { available_doses: 1000, first_day: '2027-01-13', last_day: '2027-01-15', radius_km: 2.5 }
   for (const [name, value] of Object.entries(typed)) {
@@ -232,13 +229,22 @@ test('a site that was left out can be used again', async () => {
   await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} ${SCENARIOS.length}` }))
   const [out] = ALL_CHANGED.settings.unavailable_site_ids
   const { name } = candidatesAnswer[SITES_KEY].find((site) => site.id === out)
-  const box = () => screen.getByRole('checkbox', { name })
+  const box = () => screen.getByRole('checkbox', { name: formatName(name) })
   expect(box().checked).toBe(true)
   await user.click(box())
   // it stays listed, so it can be ticked again
   expect(box().checked).toBe(false)
   await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
   expect(simulated()[0][1].unavailable_site_ids).toEqual([])
+})
+
+test('days that cannot be are not simulated', async () => {
+  const user = await open()
+  await user.clear(settingBox('last_day'))
+  await user.type(settingBox('last_day'), '2000-01-01')
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  expect(screen.getByText('The last day is before the first day.')).toBeTruthy()
+  expect(simulated()).toEqual([])
 })
 
 test('a left out site that was deleted since is not sent, and the page says so', async () => {
@@ -298,7 +304,7 @@ test('one more than the backend keeps replaces the oldest', async () => {
     [...kept.slice(1), added].map(({ settings }) => String(settings.available_doses))))
   // named as they would be after a reload, and the new one is on screen
   expect(comparison().at(-1)[0]).toBe(`${SCENARIO_NAME} 20`)
-  expect(screen.getByRole('heading', { level: 3, name: `${SCENARIO_NAME} 20` })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 2, name: `${SCENARIO_NAME} 20` })).toBeTruthy()
 })
 
 test('stays on the run on screen until a simulation is answered', async () => {
@@ -351,26 +357,36 @@ test('shows why the settings form could not be loaded', () => {
   expect(screen.getByText(`${FORM_ERROR}: ${REASON}`)).toBeTruthy()
 })
 
-// the visits of each unit, as text
+// the visits of each unit, as text: its heading, what it carries and how far it goes, and its rows
 function shownRoutes() {
   return screen.queryAllByRole('region').map((unit) => [
     within(unit).getByRole('heading').textContent,
+    within(unit).getByText(/ in a straight line$/).textContent,
     ...within(unit).queryAllByRole('row').slice(1).map(
       (row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))])
 }
 
-function expectedRoutes({ routes }) {
+// 09:00 as 9:00 AM, written out here so the test doesn't take it from the code
+function clock(text) {
+  const [hour, minute] = text.split(':').map(Number)
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+// a stop's number is its site's place in the run's sites, and empty for a site the run didn't choose
+function expectedRoutes({ routes }, { selected_sites: chosen }) {
+  const number = (id) => String(chosen.findIndex(({ site_id: site }) => site === id) + 1 || '')
   return routes.map(({ unit, doses, distance_km: distance, visits }) => [
-    `${unit.name} · ${formatCount(doses)} doses · ${distance.toFixed(1)} km`,
+    unit.name,
+    `${formatCount(doses)} doses, ${distance.toFixed(1)}\u00a0km in a straight line`,
     ...visits.map((visit) => [
-      formatDate(visit.date), `${visit.start}–${visit.end}`, visit.name,
-      formatCount(visit.doses), `${visit.distance_km.toFixed(1)} km`])])
+      number(visit.site_id), formatDate(visit.date), `${clock(visit.start)}–${clock(visit.end)}`,
+      `${formatName(visit.name)}${formatName(visit.address)}`, formatCount(visit.doses), `${visit.distance_km.toFixed(1)}\u00a0km`])])
 }
 
 test('shows every visit of every unit, in order', async () => {
   await open()
   expect(await screen.findAllByRole('region')).toHaveLength(allVisited.routes.length)
-  expect(shownRoutes()).toEqual(expectedRoutes(allVisited))
+  expect(shownRoutes()).toEqual(expectedRoutes(allVisited, deployment))
   // every site is visited, so there's nothing to warn about
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -381,9 +397,10 @@ test.each([['too few', tooFewUnits], ['no', noUnits]])('warns about sites withou
   const people = route.unassigned.map(({ gain }) => gain).reduce((a, b) => a + b)
   expect(warning.getByText(new RegExp(
     `^${route.unassigned.length} of the ${deployment.selected_sites.length} .* up to ${formatCount(people)} of`))).toBeTruthy()
+  expect(warning.getByText(/ of the people above don't get access:$/)).toBeTruthy()
   expect(warning.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
-    route.unassigned.map(({ name, reason }) => `${name}: ${reason}`))
-  expect(shownRoutes()).toEqual(expectedRoutes(route))
+    route.unassigned.map(({ name, reason }) => `${formatName(name)}: ${reason}`))
+  expect(shownRoutes()).toEqual(expectedRoutes(route, deployment))
   const nobody = route.routes.length === 0
   expect(Boolean(screen.queryByText(NO_UNITS_MSG))).toBe(nobody)
   expect(Boolean(screen.queryByText(ROUTE_HINT))).toBe(!nobody)
@@ -394,9 +411,9 @@ test('each run has its own route', async () => {
   await screen.findAllByRole('region')
   await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 1` }))
   expect(await screen.findByRole('alert')).toBeTruthy()
-  expect(shownRoutes()).toEqual(expectedRoutes(tooFewUnits))
+  expect(shownRoutes()).toEqual(expectedRoutes(tooFewUnits, SCENARIOS[0]))
   await user.click(screen.getByRole('button', { name: RESULTS_NAME }))
-  await waitFor(() => expect(shownRoutes()).toEqual(expectedRoutes(allVisited)))
+  await waitFor(() => expect(shownRoutes()).toEqual(expectedRoutes(allVisited, deployment)))
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -429,5 +446,88 @@ test('the results still show if the route cannot be planned', async () => {
   await userEvent.click(retry)
   expect(retry.disabled).toBe(true)
   await act(async () => finish(answer(200, allVisited)))
-  expect(shownRoutes()).toEqual(expectedRoutes(allVisited))
+  expect(shownRoutes()).toEqual(expectedRoutes(allVisited, deployment))
+})
+
+test('with the areas of its radius and the sites, the plan has its map, and each stop its square', async () => {
+  await open(campaign, deployment, [], {
+    [`GET ${AREAS_PATH}?${areasQuery(campaign.county_fips, deployment.settings.radius_km)}`]: areasAnswer,
+    [`GET ${SITES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: sitesAnswer,
+  })
+  expect(await screen.findByRole('img', { name: /^Broome County with this plan: / })).toBeTruthy()
+  await waitFor(() => expect(screen.getAllByRole('columnheader', { name: 'Square' })).toHaveLength(allVisited.routes.length))
+  const squares = screen.getAllByRole('region').flatMap((unit) => within(unit).getAllByRole('row').slice(1)
+    .map((row) => within(row).getAllByRole('cell')[4].textContent))
+  expect(squares.every((square) => /^[A-H][1-8]$/.test(square))).toBe(true)
+  // without them, the rest is there as before: the other tests show it
+  expectShown(deployment)
+})
+
+test('the comparison writes the share of people with access before and after with "to"', async () => {
+  await open()
+  // the numbers of testdata/deployment.json
+  expect(comparison()[0][7]).toBe('77.35% to 93.67%')
+})
+
+test('a run that is picked or just made gets the focus on its heading, since its button can be gone', async () => {
+  const user = await open(campaign, deployment, SCENARIOS, {
+    [`POST ${CAMPAIGNS_PATH}/${campaign.id}/simulate`]: () => answer(201, { ...SCENARIOS[0], id: 'new' }) })
+  await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 2` }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: `${SCENARIO_NAME} 2` }))
+  await user.click(screen.getByRole('button', { name: SIMULATE_BUTTON }))
+  const name = `${SCENARIO_NAME} ${SCENARIOS.length + 1}`
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name })))
+})
+
+// the map needs the areas and the sites
+const MAP_ANSWERS = {
+  [`GET ${AREAS_PATH}?${areasQuery(campaign.county_fips, deployment.settings.radius_km)}`]: areasAnswer,
+  [`GET ${SITES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: sitesAnswer,
+}
+
+test.each([[true, 'right after Optimize'], [false, 'at any other time']])('the rings fill in: %s, %s', async (fresh) => {
+  fakeApi({
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/deployment`]: deployment,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/scenarios`]: { [SCENARIOS_KEY]: [] },
+    [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: candidatesAnswer,
+    [routeOf(deployment)]: allVisited,
+    ...MAP_ANSWERS,
+  })
+  renderPage(campaign.id, FORM, fresh ? { fresh: true } : null)
+  const map = await screen.findByRole('img', { name: /^Broome County with this plan: / })
+  expect(map.querySelectorAll('.arrives').length > 0).toBe(fresh)
+  expect(map.querySelectorAll('.dot.gains').length > 0).toBe(true)
+})
+
+test('the rings fill in once: not again when the results are shown again', async () => {
+  fakeApi({
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}`]: campaign,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/deployment`]: deployment,
+    [`GET ${CAMPAIGNS_PATH}/${campaign.id}/scenarios`]: { [SCENARIOS_KEY]: SCENARIOS },
+    [`GET ${CANDIDATES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: candidatesAnswer,
+    [`GET ${UNITS_PATH}`]: unitsAnswer,
+    ...Object.fromEntries([deployment, ...SCENARIOS].map((run) => [routeOf(run), allVisited])),
+    ...MAP_ANSWERS,
+  })
+  renderPage(campaign.id, FORM, { fresh: true })
+  const user = userEvent.setup()
+  expect((await screen.findByRole('img', { name: /^Broome County with this plan: / })).querySelectorAll('.arrives').length > 0).toBe(true)
+  await user.click(screen.getByRole('button', { name: `${SCENARIO_NAME} 1` }))
+  await user.click(screen.getByRole('button', { name: RESULTS_NAME }))
+  const map = await screen.findByRole('img', { name: /^Broome County with this plan: / })
+  expect(map.querySelectorAll('.arrives')).toHaveLength(0)
+})
+
+test('without the areas, the plan has no map and no squares, and everything else', async () => {
+  await open(campaign, deployment, [], {
+    [`GET ${AREAS_PATH}?${areasQuery(campaign.county_fips, deployment.settings.radius_km)}`]: () => answer(500, { message: REASON }),
+    [`GET ${SITES_PATH}?${COUNTY_ARG}=${campaign.county_fips}`]: sitesAnswer,
+  })
+  expect(await screen.findAllByRole('region')).toHaveLength(allVisited.routes.length)
+  expect(screen.queryByRole('img', { name: /^Broome County with this plan/ })).toBeNull()
+  expect(screen.queryByRole('columnheader', { name: 'Square' })).toBeNull()
+  // and no message: the numbers matter more than the map
+  expect(screen.queryByText(new RegExp(REASON))).toBeNull()
+  expectShown(deployment)
 })

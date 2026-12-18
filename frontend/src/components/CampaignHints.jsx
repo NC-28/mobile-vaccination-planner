@@ -6,6 +6,7 @@ import useLoad from '../useLoad.js'
 import LoadError from './LoadError.jsx'
 
 export const PEOPLE_ERROR = 'Could not load how many people have no access'
+export const LIMITS_TITLE = 'What limits this plan'
 
 // like 1 site or 6 sites
 function count(n, what) {
@@ -56,7 +57,7 @@ function People({ county, name, radius }) {
   )
 }
 
-// what a campaign with these settings could do, while they are being typed. it
+// what a campaign with these settings could do, while they are being typed, read out as it changes. it
 // only informs: the backend checks and plans. fields are the form's
 function CampaignHints({ fields, units, typed }) {
   const field = (name) => fields.find(({ fld_nm: own }) => own === name)
@@ -68,7 +69,8 @@ function CampaignHints({ fields, units, typed }) {
   const county = typed.county_fips
 
   return (
-    <div className="hints">
+    <div className="hints" aria-live="polite">
+      <h3>{LIMITS_TITLE}</h3>
       <People
         county={county}
         name={field('county_fips').choices[county] ?? county}

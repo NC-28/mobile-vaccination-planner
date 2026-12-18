@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { setAccount } from '../account.js'
 import { API_URL, CANDIDATES_PATH, COUNTIES_KEY, COUNTY_ARG, SITES_KEY, SITES_PATH, UNITS_KEY } from '../api/client.js'
-import { FROM, LATITUDE, LONGITUDE, PLACE_LABEL, TO, WAY } from '../components/FieldsForm.jsx'
+import { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, PLACE_LABEL, TO, WAY } from '../components/FieldsForm.jsx'
 import { CENTER, CUSTOM, PLACE } from '../form.js'
-import { EDIT_BUTTON, SAVE_BUTTON } from '../components/Records.jsx'
+import { formatName } from '../format.js'
+import { DELETE_BUTTON, EDIT_BUTTON, SAVE_BUTTON } from '../components/Records.jsx'
+import { answerWith, asked } from '../testdata/question.js'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import countiesAnswer from '../testdata/counties.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
@@ -83,10 +85,12 @@ afterEach(() => {
 
 test('lists the mobile units', async () => {
   await open()
-  const rows = screen.getAllByRole('row').slice(1)
-  expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
-    UNITS.map(({ name, dose_capacity: doses, active, base_location: { coordinates: [lon, lat] } }) => [
-      name, String(doses), active ? READY : NOT_READY, 'Mon, Tue, Wed, Thu, Fri 09:00–17:00', `${lat}, ${lon}`]))
+  // the base of each is within 50 m of this place of the county, once the places are loaded
+  const [{ name: place }] = PLACES.filter(({ name }) => name === 'Binghamton City Hall')
+  const shownRows = () => screen.getAllByRole('row').slice(1).map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))
+  await waitFor(() => expect(shownRows()).toEqual(
+    UNITS.map(({ name, dose_capacity: doses, active }) => [
+      name, String(doses), active ? READY : NOT_READY, 'Mon to Fri, 9:00 AM–5:00 PM', place])))
 })
 
 test('adds a unit with exactly the fields the backend takes', async () => {
@@ -125,9 +129,19 @@ test('or from any site of the county, by its name and address', async () => {
   const offered = () => [...document.getElementById(box(PLACE_LABEL).getAttribute('list')).children].map(({ value }) => value)
   await waitFor(() => expect(offered()).toHaveLength(PLACES.length))
   expect(offered()).toEqual(offered().toSorted((a, b) => a.localeCompare(b)))
-  typeIn(PLACE_LABEL, `${name}, ${address}`)
+  typeIn(PLACE_LABEL, `${formatName(name)}, ${formatName(address)}`)
   await add(user)
   expect(sent()[0][1].base_location).toEqual(location)
+})
+
+test('the places are offered with their names in normal letters', async () => {
+  const user = await open(ADDED, [])
+  await user.selectOptions(box(WAY), PLACE)
+  const offered = () => [...document.getElementById(box(PLACE_LABEL).getAttribute('list')).children].map(({ value }) => value)
+  await waitFor(() => expect(offered()).toHaveLength(PLACES.length))
+  // BROOME COUNTY PUBLIC LIBRARY, 185 COURT STREET, BINGHAMTON, NY 13901 in candidateSites.json
+  expect(offered()).toContain('Broome County Public Library, 185 Court Street, Binghamton, NY 13901')
+  expect(offered().filter((name) => name === name.toUpperCase())).toEqual([])
 })
 
 test('a place of another county has to be picked again', async () => {
@@ -135,7 +149,7 @@ test('a place of another county has to be picked again', async () => {
   await fillIn(user)
   await user.selectOptions(box(WAY), PLACE)
   const [{ name, address }] = PLACES
-  typeIn(PLACE_LABEL, `${name}, ${address}`)
+  typeIn(PLACE_LABEL, `${formatName(name)}, ${formatName(address)}`)
   page.rerender(shown(OTHER_COUNTY))
   await add(user)
   expect(sent()).toEqual([])
@@ -187,4 +201,35 @@ test('a unit that breaks down can be kept home', async () => {
   await user.click(box('Can be sent out'))
   await user.click(screen.getByRole('button', { name: SAVE_BUTTON }))
   expect(sent()).toEqual([[request, { active: false }]])
+})
+
+test('a base is named by the center of its county, a place there, or else where it is', async () => {
+  const at = (coordinates) => ({ type: 'Point', coordinates })
+  const bases = [centerOf(COUNTY), UNITS[0].base_location, at([-75.5, 42.5])]
+  await open({}, bases.map((base, i) => ({ ...UNITS[i], base_location: base })))
+  const shownBases = () => screen.getAllByRole('row').slice(1).map((row) => row.cells[4].textContent)
+  // Broome in counties.json, Binghamton City Hall 6 m away in candidateSites.json, and a point far from both
+  await waitFor(() => expect(shownBases()).toEqual(['Center of Broome County', 'Binghamton City Hall', '42.5000, -75.5000']))
+})
+
+test('deleting a unit asks first', async () => {
+  const [unit] = UNITS
+  const request = `DELETE ${UNITS_PATH}/${unit.id}`
+  const user = await open({ [request]: () => new Response(null, { status: 204 }) })
+  const del = () => user.click(within(screen.getByText(unit.name).closest('tr')).getByRole('button', { name: DELETE_BUTTON }))
+  await del()
+  expect(asked()).toContain(unit.name)
+  await answerWith(user, CANCEL_BUTTON)
+  expect(sent()).toEqual([])
+  await del()
+  await answerWith(user, DELETE_BUTTON)
+  expect(fetchMock.mock.calls.filter(([, { method }]) => method === 'DELETE').map(([url]) => url.replace(API_URL, ''))).toEqual(
+    [`${UNITS_PATH}/${unit.id}`])
+})
+
+test('the button on top jumps to the form, into its first box and not the county above it', async () => {
+  const user = await open()
+  page.rerender(<UnitsPage county={COUNTY} countyPicker={<select aria-label="County"><option>Broome</option></select>} />)
+  await user.click(screen.getByRole('button', { name: TEXTS.new }))
+  expect(document.activeElement).toBe(box('Name'))
 })

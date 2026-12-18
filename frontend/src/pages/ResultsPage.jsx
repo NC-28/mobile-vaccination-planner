@@ -1,9 +1,14 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { countyName } from '../answer.js'
 import { getResults, getUnits, simulate } from '../api/client.js'
 import LoadError from '../components/LoadError.jsx'
 import RunDetails from '../components/RunDetails.jsx'
-import RunsTable from '../components/RunsTable.jsx'
+import { useCountyMap } from '../components/StopMap.jsx'
+import RunsTable, { COMPARE_TITLE } from '../components/RunsTable.jsx'
+import StatusScale from '../components/StatusScale.jsx'
+import Title from '../components/Title.jsx'
+import { CAMPAIGNS, MAP, RESULTS, SHEETS, sheetsPath } from '../pages.js'
 import useLoad from '../useLoad.js'
 
 export const LOADING_MSG = 'Loading results…'
@@ -22,36 +27,62 @@ export const KEPT_MSG = `Only the newest ${MAX_SCENARIOS} scenarios of a campaig
 // the sites to leave out are the other one
 const CAN_CHANGE = ['available_doses', 'unit_ids', 'first_day', 'last_day', 'radius_km']
 
-// what the optimizer picked for one campaign, and what-if scenarios of it
-function CampaignResults({ id, form }) {
+// what the optimizer picked for one campaign, and what-if scenarios of it. fresh says that it was just
+// optimized, so the rings of its map fill in
+function CampaignResults({ id, form, fresh }) {
   const loaded = useLoad(getResults, id)
   // only the form needs them, so the results show without them too
   const units = useLoad(getUnits)
   const [added, setAdded] = useState([])
   const [shownId, setShownId] = useState(null)
   const [waiting, setWaiting] = useState(false)
+  const runHeading = useRef(null)
+  // a press on a run or on Run scenario: its button can be gone, so the focus goes to the run's heading
+  const pressed = useRef(false)
+  // the rings fill in only the first time the results are shown, until something is pressed
+  const [moved, setMoved] = useState(false)
 
-  if (form.error) {
-    return <LoadError what={FORM_ERROR} loaded={form} />
-  }
-  if (loaded.error) {
-    return <LoadError what={ERROR_MSG} loaded={loaded} />
-  }
-  if (!loaded.data || !form.data) {
-    return <p>{LOADING_MSG}</p>
-  }
-
-  const { campaign, results, scenarios, sites } = loaded.data
-  const fields = form.data.filter((field) => CAN_CHANGE.includes(field.fld_nm))
-  const counties = form.data.find((field) => field.fld_nm === 'county_fips').choices
-  // ones from before the campaign moved to another county can't be compared
-  const runs = [...scenarios, ...added].slice(-MAX_SCENARIOS)
-    .filter(({ settings }) => settings.county_fips === campaign.county_fips)
-    .map((scenario, i) => ({ ...scenario, name: `${SCENARIO_NAME} ${i + 1}` }))
-  if (results) {
-    runs.unshift({ ...results, name: RESULTS_NAME })
+  const { campaign, results, scenarios, sites } = loaded.data ?? {}
+  const runs = []
+  if (campaign) {
+    // ones from before the campaign moved to another county can't be compared
+    runs.push(...[...scenarios, ...added].slice(-MAX_SCENARIOS)
+      .filter(({ settings }) => settings.county_fips === campaign.county_fips)
+      .map((scenario, i) => ({ ...scenario, name: `${SCENARIO_NAME} ${i + 1}` })))
+    if (results) {
+      runs.unshift({ ...results, name: RESULTS_NAME })
+    }
   }
   const shown = runs.find((run) => run.id === shownId) ?? (results ? runs[0] : null)
+  // the same for every run of the same radius, and nothing without one
+  const map = useCountyMap(shown && campaign.county_fips, shown?.settings.radius_km, sites)
+
+  useEffect(() => {
+    if (pressed.current) {
+      pressed.current = false
+      runHeading.current?.focus()
+    }
+  }, [shown?.id])
+
+  if (form.error || loaded.error || !loaded.data || !form.data) {
+    return (
+      <section>
+        <Title>{RESULTS.title}</Title>
+        {form.error && <LoadError what={FORM_ERROR} loaded={form} />}
+        {!form.error && loaded.error && <LoadError what={ERROR_MSG} loaded={loaded} />}
+        {!form.error && !loaded.error && <p className="waiting">{LOADING_MSG}</p>}
+      </section>
+    )
+  }
+
+  const fields = form.data.filter((field) => CAN_CHANGE.includes(field.fld_nm))
+  const county = form.data.find((field) => field.fld_nm === 'county_fips').choices[campaign.county_fips] ?? campaign.county_fips
+
+  function show(runId) {
+    pressed.current = true
+    setMoved(true)
+    setShownId(runId)
+  }
 
   // each one is saved, so this only runs when the button is pressed
   async function runScenario(changes) {
@@ -59,53 +90,69 @@ function CampaignResults({ id, form }) {
     try {
       const scenario = await simulate(campaign, changes)
       setAdded((current) => [...current, scenario])
-      setShownId(scenario.id)
+      show(scenario.id)
     } finally {
       setWaiting(false)
     }
   }
 
   return (
-    <section>
-      <h2>{campaign.name}</h2>
-      <p>{`${counties[campaign.county_fips] ?? campaign.county_fips} · ${campaign.status}`}</p>
-      {results ? <p><Link to={`/map?campaign=${campaign.id}`}>{MAP_LINK}</Link></p> : (
+    <section className="results-page">
+      <Title>{campaign.name}</Title>
+      <p className="campaign-line">
+        <span>{countyName(county)}</span>
+        <StatusScale status={campaign.status} />
+        {results && <Link to={`${MAP.path}?campaign=${campaign.id}`}>{MAP_LINK}</Link>}
+        {results && <Link to={sheetsPath(campaign.id)}>{SHEETS.title}</Link>}
+      </p>
+      {!results && (
         <p>
           {`${NO_RESULTS_MSG} `}
-          <Link to="/campaigns">Go to the campaigns</Link>
+          <Link to={CAMPAIGNS.path}>Go to the campaigns</Link>
         </p>
       )}
-      {runs.length > (results ? 1 : 0) && (
-        <>
-          {/* the form goes away with its run, so stay on it until the answer comes */}
-          <RunsTable
-            runs={runs}
-            fields={fields}
-            shown={shown}
-            disabled={waiting}
-            onShow={setShownId}
-          />
-          <p>{KEPT_MSG}</p>
-        </>
-      )}
-      {shown && <h3>{shown.name}</h3>}
+      {shown && <h2 ref={runHeading} tabIndex={-1}>{shown.name}</h2>}
       <RunDetails
         key={shown?.id}
         run={shown}
         settings={shown?.settings ?? { ...campaign, unavailable_site_ids: [] }}
         fields={fields}
+        name={county}
         sites={sites}
+        map={map}
         units={units}
+        fresh={fresh && !moved}
         onSimulate={runScenario}
-      />
+      >
+        {runs.length > (results ? 1 : 0) && (
+          <>
+            <h2>{COMPARE_TITLE}</h2>
+            {/* the form goes away with its run, so stay on it until the answer comes */}
+            <RunsTable runs={runs} fields={fields} shown={shown} disabled={waiting} onShow={show} />
+            <p>{KEPT_MSG}</p>
+          </>
+        )}
+      </RunDetails>
     </section>
   )
 }
 
-// starts fresh for each campaign
+// starts fresh for each campaign. right after Optimize, the address has the state fresh: it's taken out
+// at once, so a reload doesn't fill the rings in again
 function ResultsPage({ form }) {
   const { id } = useParams()
-  return <CampaignResults key={id} id={id} form={form} />
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
+  // the campaign that was just optimized
+  const [fresh] = useState(state?.fresh ? id : null)
+
+  useEffect(() => {
+    if (state?.fresh) {
+      navigate(pathname, { replace: true, state: null })
+    }
+  }, [state, pathname, navigate])
+
+  return <CampaignResults key={id} id={id} form={form} fresh={fresh === id} />
 }
 
 export default ResultsPage

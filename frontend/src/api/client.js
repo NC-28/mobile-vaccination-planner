@@ -1,9 +1,9 @@
 import { getAccount, setAccount } from '../account.js'
+import { formatName } from '../format.js'
+import { FORM_PATH } from './paths.js'
 
 // backend url, set in .env.development (online) or .env.localapi (local)
 export const API_URL = import.meta.env.VITE_API_URL
-// just the server name, like vaccination-planner-api.vercel.app
-export const API_HOST = new URL(API_URL).host
 
 // paths and query arg match the endpoints in server/
 export const HELLO_PATH = '/hello'
@@ -11,7 +11,7 @@ export const STATES_PATH = '/states'
 export const SITES_PATH = '/vaccination-sites'
 export const CANDIDATES_PATH = '/candidate-sites'
 export const CAMPAIGNS_PATH = '/campaigns'
-export const FORM_PATH = '/campaigns/form'
+export { FORM_PATH }
 export const AREAS_PATH = '/areas'
 export const UNDERSERVED_PATH = '/access/underserved'
 export const UNITS_PATH = '/mobile-units'
@@ -44,8 +44,8 @@ const NO_CONTENT = 204
 const UNAUTHORIZED = 401
 
 // what to show when the backend gives no reason itself
-export const NO_ANSWER_MSG = "The API can't be reached"
-export const NO_REASON_MSG = 'The API answered with an error'
+export const NO_ANSWER_MSG = "The planner's server can't be reached. Check your internet connection."
+export const NO_REASON_MSG = "The planner's server answered with an error"
 
 // send a request to the backend, with the login if there's one, and return its
 // answer, or null if it's empty
@@ -123,13 +123,20 @@ export async function getCandidateSites(county) {
   return data[SITES_KEY]
 }
 
+// every site of either kind in a county
+export async function getAllSites(county) {
+  return (await Promise.all([getCandidateSites(county), getSites(county)])).flat()
+}
+
 // every site of either kind in a county, to pick where a mobile unit starts: its
 // point by its name and address, since some share a name. the few that share the
-// address too are next to each other, so any of them will do
+// address too are next to each other, so any of them will do. names in capitals are
+// written normally, but not what someone typed
 export async function getPlaces(county) {
-  const sites = (await Promise.all([getCandidateSites(county), getSites(county)])).flat()
-  return new Map(sites.map(({ name, address, location }) => (
-    [[name, address].filter(Boolean).join(', '), location])).sort(([a], [b]) => a.localeCompare(b)))
+  const sites = await getAllSites(county)
+  return new Map(sites.map(({ name, address, location, owner }) => (
+    [[name, address].filter(Boolean).map((text) => (owner ? text : formatName(text))).join(', '), location]))
+    .sort(([a], [b]) => a.localeCompare(b)))
 }
 
 // a county's areas, and if each has a vaccination site within the radius. query
@@ -137,6 +144,11 @@ export async function getPlaces(county) {
 export async function getAreas(query) {
   const data = await getJson(`${AREAS_PATH}?${query}`)
   return data[AREAS_KEY]
+}
+
+// how far the nearest open vaccination site is from an area: distance_km
+export function getNearest(areaId) {
+  return getJson(`${AREAS_PATH}/${areaId}/nearest-provider`)
 }
 
 // only the areas without one

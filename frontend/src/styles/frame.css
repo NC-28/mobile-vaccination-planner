@@ -1,0 +1,286 @@
+/* what's around every page: the header, the notices, the width of a page, the footer. and the pages
+   that are only a column of text or a form */
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.bar,
+.notices,
+main,
+.foot {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--side);
+}
+
+main {
+  flex: 1;
+  padding-top: var(--s32);
+  padding-bottom: var(--s72);
+}
+
+/* while a page is loading, the footer waits below the window, or it would jump once the page is there */
+main:has(.waiting) {
+  min-height: 100dvh;
+}
+
+/* all around it, so the ring has to be inside */
+main:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+/* only as wide as its words, for the ring */
+h1 {
+  width: fit-content;
+}
+
+header {
+  position: relative;
+  border-bottom: var(--thick) solid var(--ink);
+}
+
+/* over the header, once the keyboard gets there */
+.skip {
+  position: absolute;
+  top: var(--s8);
+  left: var(--s8);
+  z-index: 1;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.bar {
+  display: grid;
+  /* higher if the browser's text is bigger */
+  grid-template: 'name who' minmax(64px, auto) 'nav nav' minmax(48px, auto) / 1fr auto;
+  align-items: center;
+}
+
+.site-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  width: fit-content;
+  min-height: var(--control);
+  font: 700 var(--t20) var(--title);
+  text-decoration: none;
+}
+
+.menu-button {
+  grid-area: button;
+  display: none;
+  padding: var(--s8) var(--s12);
+}
+
+.menu {
+  display: contents;
+}
+
+nav {
+  grid-area: nav;
+  display: flex;
+  /* the words start at the edge of the page, not their padding */
+  margin-left: calc(-1 * var(--s12));
+}
+
+nav a,
+.who a:not(.button) {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 var(--s12);
+  text-decoration: none;
+}
+
+/* the page you're on */
+.bar a.active {
+  text-decoration: underline 3px;
+  text-underline-offset: 8px;
+}
+
+.who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+}
+
+/* as quiet as the links of the menu */
+.who .quiet {
+  margin-right: calc(-1 * var(--s8));
+  font: 400 var(--t16) var(--text);
+  text-decoration: none;
+}
+
+/* a long name is cut with an ellipsis, which needs a block. a.username outweighs .who a:not(.button) */
+.who a.username {
+  display: block;
+  max-width: 14ch;
+  padding: 0;
+  overflow: hidden;
+  line-height: var(--control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .bar {
+    grid-template: 'name nav who' minmax(64px, auto) / auto 1fr auto;
+    column-gap: var(--s32);
+  }
+}
+
+@media (max-width: 719px) {
+  .bar {
+    grid-template: 'name button' minmax(56px, auto) 'menu menu' auto / 1fr auto;
+  }
+
+  .site-name {
+    font: 700 var(--t16) var(--title);
+  }
+
+  .menu-button {
+    display: inline-flex;
+  }
+
+  .menu {
+    grid-area: menu;
+    display: none;
+    margin: 0 calc(-1 * var(--side));
+    border-top: 1px solid var(--line);
+  }
+
+  .menu.open {
+    display: block;
+  }
+
+  nav {
+    display: block;
+    margin: 0;
+  }
+
+  nav a {
+    min-height: 48px;
+    padding: 0 var(--side);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .who a:not(.button) {
+    min-height: 48px;
+    padding: 0;
+  }
+
+  .who {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--s12) var(--side);
+  }
+
+  .who a.username {
+    max-width: 100%;
+    line-height: 48px;
+  }
+}
+
+.notices > :first-child {
+  margin-top: var(--s16);
+}
+
+.notices > :last-child {
+  margin-bottom: 0;
+}
+
+footer {
+  border-top: var(--thick) solid var(--ink);
+}
+
+.foot {
+  display: grid;
+  gap: var(--s24) var(--s48);
+  padding-top: var(--s32);
+  padding-bottom: var(--s48);
+}
+
+.foot h2 {
+  font: 700 var(--t20) var(--title);
+  letter-spacing: 0;
+}
+
+.foot p {
+  margin-bottom: var(--s8);
+}
+
+.small {
+  font: 400 var(--t14) var(--text);
+}
+
+/* the pages about the site, side by side, each as easy to hit as a button */
+.foot .about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s24);
+}
+
+.foot .about a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
+@media (min-width: 720px) {
+  .foot {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12) var(--s24);
+  margin-top: var(--s24);
+}
+
+/* a link that stands alone is as high as a button */
+.actions a:not(.button) {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
+/* log in and sign up */
+.account-page {
+  max-width: 360px;
+}
+
+.account-page .fields-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.person-check .message {
+  margin: 0;
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+/* as big as cloudflare's widget with the line it stands on, so nothing moves once it's there */
+.person-check {
+  min-height: 72px;
+}
+
+@media (max-width: 719px) {
+  .account-page button {
+    width: 100%;
+  }
+}

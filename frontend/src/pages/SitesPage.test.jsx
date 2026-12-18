@@ -6,12 +6,13 @@ import { API_URL, CANDIDATES_PATH, COUNTY_ARG, SITES_KEY, SITES_PATH } from '../
 import { CANCEL_BUTTON, FROM, LATITUDE, LONGITUDE, TO } from '../components/FieldsForm.jsx'
 import { RETRY_BUTTON } from '../components/LoadError.jsx'
 import { DELETE_BUTTON, EDIT_BUTTON, LOADING_MSG, SAVE_BUTTON } from '../components/Records.jsx'
-import { ANY_TIME } from '../format.js'
+import { ANY_TIME, formatName } from '../format.js'
 import candidatesAnswer from '../testdata/candidateSites.json'
 import { answer, fakeApi } from '../testdata/fakeApi.js'
 import login from '../testdata/login.json'
 import ownCandidate from '../testdata/ownCandidateSite.json'
 import ownSite from '../testdata/ownVaccinationSite.json'
+import { answerWith, asked } from '../testdata/question.js'
 import sitesAnswer from '../testdata/vaccinationSites.json'
 import SitesPage, { ADDED_BY, CLOSED, KINDS, OPEN, SITE_TYPES, YOU } from './SitesPage.jsx'
 
@@ -26,12 +27,14 @@ const HOURS = { days: ['Mon', 'Wed'], start: '09:00', end: '17:00' }
 const own = (site, id) => ({ ...site, id, name: `${site.name} ${id}`, address: `${id} Own Street` })
 const SITES = {
   vaccination: [
-    { ...ownSite, name: 'A closed pharmacy', active: false }, own(ownSite, 'b'), own(ownSite, 'c'),
+    { ...ownSite, name: 'A closed pharmacy', active: false }, own(ownSite, 'b'), { ...own(ownSite, 'c'), name: 'ACME PHARMACY' },
     ...sitesAnswer[SITES_KEY]],
   candidate: [
-    { ...ownCandidate, name: 'A library with hours', availability: HOURS }, own(ownCandidate, 'b'),
+    { ...ownCandidate, name: 'A library with hours', availability: HOURS }, { ...own(ownCandidate, 'b'), name: 'ACME BARN' },
     ...candidatesAnswer[SITES_KEY]],
 }
+// names in capitals from the source files are written normally, but not what someone typed
+const shown = (site, text) => (site.owner ? text : formatName(text))
 // what a new site of each kind has in its form
 const NEW = {
   vaccination: {
@@ -109,7 +112,6 @@ function fillIn(site) {
 
 beforeEach(() => {
   setAccount(login)
-  vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
 afterEach(() => {
@@ -129,8 +131,8 @@ test('lists the vaccination sites, with the ones that are closed', async () => {
   await open('vaccination')
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
-    SITES.vaccination.map(({ name, address, capacity, active, owner }) => [
-      name, address, String(capacity), active ? OPEN : CLOSED, owner ? YOU : '']))
+    SITES.vaccination.map((site) => [
+      shown(site, site.name), shown(site, site.address), site.active ? OPEN : CLOSED, site.owner ? YOU : '']))
   expect(rows[0].textContent).toContain(CLOSED)
 })
 
@@ -138,9 +140,9 @@ test('lists the candidate sites, with their type and hours', async () => {
   await open('candidate')
   const rows = screen.getAllByRole('row').slice(1)
   expect(rows.map((row) => [...row.cells].slice(0, -1).map((cell) => cell.textContent))).toEqual(
-    SITES.candidate.map(({ name, address, site_type: type, capacity, availability, owner }) => [
-      name, address, SITE_TYPES[type], String(capacity), availability ? 'Mon, Wed 09:00–17:00' : ANY_TIME,
-      owner ? YOU : '']))
+    SITES.candidate.map((site) => [
+      shown(site, site.name), shown(site, site.address), SITE_TYPES[site.site_type], String(site.capacity),
+      site.availability ? 'Mon, Wed, 9:00 AM–5:00 PM' : ANY_TIME, site.owner ? YOU : '']))
 })
 
 test.each(BOTH)('only my own sites can be changed, the loaded ones have no buttons: %s', async (kind) => {
@@ -235,11 +237,12 @@ test('deletes a site once you say yes', async () => {
   const [, site] = SITES.vaccination
   const { user } = await open('vaccination', {
     [`DELETE ${SITES_PATH}/${site.id}`]: () => new Response(null, { status: 204 }) })
-  window.confirm.mockReturnValueOnce(false)
   await user.click(button(site, DELETE_BUTTON))
-  expect(window.confirm.mock.calls[0][0]).toContain(site.name)
+  expect(asked()).toContain(site.name)
+  await answerWith(user, CANCEL_BUTTON)
   expect(sent()).toEqual([])
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[`DELETE ${SITES_PATH}/${site.id}`, undefined]])
   await waitFor(() => expect(listed()).toBe(2))
 })
@@ -249,11 +252,13 @@ test('shows why a site could not be deleted, until something else works', async 
   const request = `DELETE ${SITES_PATH}/${site.id}`
   const { user } = await open('vaccination', { [request]: () => answer(404, { message: REASON }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect((await screen.findByRole('alert')).textContent).toBe(REASON)
   await waitFor(() => expect(button(site, DELETE_BUTTON).disabled).toBe(false))
   fakeApi({ [list(SITES_PATH, COUNTY)]: { [SITES_KEY]: SITES.vaccination },
     [request]: () => new Response(null, { status: 204 }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -264,6 +269,7 @@ test('one thing at a time, until the list is read again', async () => {
   const { user } = await open('vaccination', {
     [`DELETE ${SITES_PATH}/${site.id}`]: () => new Promise((resolve) => { finishDelete = resolve }) })
   await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(button(other, DELETE_BUTTON).disabled).toBe(true)
   // a new site, another kind or another county has to wait too
   const others = [KINDS.vaccination.texts.add, KINDS.candidate.title].map((name) => screen.getByRole('button', { name }))
@@ -291,4 +297,19 @@ test('another county or kind starts fresh', async () => {
   page.rerender(<SitesPage county={OTHER_COUNTY} countyPicker={PICKER} />)
   expect(await screen.findByText(KINDS.vaccination.texts.none)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('says what each change did, above the list', async () => {
+  const [, site] = SITES.vaccination
+  const { user } = await open('vaccination', {
+    [`POST ${SITES_PATH}`]: () => answer(201, {}),
+    [`DELETE ${SITES_PATH}/${site.id}`]: () => new Response(null, { status: 204 }) })
+  fillIn(NEW.vaccination)
+  await user.click(screen.getByRole('button', { name: KINDS.vaccination.texts.add }))
+  expect(await screen.findByText(`${NEW.vaccination.name} added.`)).toBeTruthy()
+  await waitFor(() => expect(button(site, DELETE_BUTTON).disabled).toBe(false))
+  await user.click(button(site, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
+  expect(await screen.findByText(`${site.name} deleted.`)).toBeTruthy()
+  expect(screen.queryByText(`${NEW.vaccination.name} added.`)).toBeNull()
 })

@@ -1,0 +1,567 @@
+/* what every page has: text, links, buttons, messages and the question */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--t16) var(--text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* the room of a scroll bar is kept also while a page is short, like a page's own file before the app takes over, so
+   nothing moves sideways when it comes */
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--s12);
+  text-wrap: balance;
+}
+
+/* long names and addresses */
+h1,
+h2,
+h3,
+p,
+li,
+dd {
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font: 700 var(--t30) var(--title);
+  letter-spacing: var(--tight30);
+}
+
+h2 {
+  font: 700 var(--t24) var(--title);
+  letter-spacing: var(--tight24);
+}
+
+h3 {
+  font: 700 var(--t20) var(--title);
+}
+
+/* under 80 characters in a line */
+p {
+  max-width: 40em;
+  margin: 0 0 var(--s16);
+  /* no single word in the last line */
+  text-wrap: pretty;
+}
+
+/* circles are people, squares are places */
+ul {
+  list-style: square;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline var(--thick);
+  text-underline-offset: 3px;
+}
+
+/* where the keyboard is: yellow, then ink around it */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--mark);
+}
+
+button,
+.button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s8);
+  min-height: var(--control);
+  margin: 0;
+  padding: var(--s8) 20px;
+  border: var(--thick) solid var(--ink);
+  border-radius: var(--corner);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 var(--t16) var(--title);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* the yellow of a button that's pointed at. only its opacity changes */
+button::before,
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--mark);
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+button:active,
+.button:active {
+  transform: translateY(var(--press));
+}
+
+/* the one heavy button of a place, with a thin line inside that turns yellow */
+button.main,
+button.danger,
+.button.main {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+button.main::before,
+button.main::after,
+button.danger::before,
+button.danger::after,
+.button.main::before,
+.button.main::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--paper);
+  background: none;
+  opacity: 0.7;
+}
+
+button.main::before,
+button.danger::before,
+.button.main::before {
+  z-index: 1;
+  border-color: var(--mark);
+  opacity: 0;
+}
+
+/* only in a question */
+button.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+button.quiet {
+  padding: var(--s8);
+  border-color: transparent;
+  background: none;
+  text-decoration: underline var(--thick);
+  text-underline-offset: 4px;
+}
+
+button:disabled {
+  border-color: var(--line);
+  background: var(--tint);
+  color: var(--ink-soft);
+  cursor: default;
+  transform: none;
+}
+
+button:disabled::before,
+button:disabled::after {
+  display: none;
+}
+
+/* a touch screen would keep it yellow after a press */
+@media (hover: hover) {
+  a:not(.button):hover {
+    background: var(--mark);
+  }
+
+  button:hover::before,
+  .button:hover::before {
+    opacity: 1;
+  }
+}
+
+input {
+  color: var(--ink);
+}
+
+/* a tick box. its label can be pressed too */
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* what you type in or pick from */
+input:not([type='checkbox']),
+select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--s12);
+  border: var(--thick) solid var(--ink-soft);
+  border-radius: var(--corner);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--t16) var(--text);
+}
+
+select {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--paper) var(--chevron) right 10px center / 16px no-repeat;
+  text-overflow: ellipsis;
+}
+
+input:disabled,
+select:disabled {
+  border-color: var(--line);
+  background-color: var(--tint);
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+/* only groups boxes and buttons, to turn them off together */
+.plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* words about something that's wrong */
+.error {
+  color: var(--error);
+}
+
+/* the actions of one thing, joined, with shared lines. it wraps */
+.strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: var(--thick) 0 0 var(--thick);
+}
+
+.strip > * {
+  min-height: var(--row-control);
+  margin: calc(-1 * var(--thick)) 0 0 calc(-1 * var(--thick));
+  border-radius: unset;
+}
+
+.strip > :first-child {
+  border-top-left-radius: var(--corner);
+  border-bottom-left-radius: var(--corner);
+}
+
+.strip > :last-child {
+  border-top-right-radius: var(--corner);
+  border-bottom-right-radius: var(--corner);
+}
+
+/* the one that's picked, of a strip of choices */
+button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+button[aria-pressed='true']::before {
+  display: none;
+}
+
+/* it keeps its lines, so that the strip stays whole */
+.strip > .quiet:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+/* their lines lie over those of a button that's off */
+.strip > :not(:disabled) {
+  z-index: 1;
+}
+
+.strip > :focus-visible {
+  z-index: 2;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2px;
+  stroke-linecap: square;
+}
+
+.icon path {
+  vector-effect: non-scaling-stroke;
+}
+
+.logo {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+/* something needs attention, or went wrong */
+.message {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s12);
+  margin: 0 0 var(--s16);
+  padding: var(--s12) var(--s16);
+  border: var(--thick) solid var(--ink);
+  color: var(--ink);
+}
+
+/* the middle of the icon at the middle of the first line */
+.message > .icon {
+  position: relative;
+  top: 4px;
+}
+
+.message p {
+  margin: 0;
+}
+
+/* a button under its text starts where the text does */
+.message p:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12);
+}
+
+.message ul {
+  margin: var(--s8) 0 0;
+  padding-left: var(--s16);
+}
+
+.message-text {
+  min-width: 0;
+  max-width: 40em;
+  overflow-wrap: anywhere;
+}
+
+.message.error {
+  border-color: var(--error);
+  color: var(--ink);
+}
+
+.message.error > .icon {
+  color: var(--error);
+}
+
+/* only for screen readers */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 300ms, so that a quick answer shows nothing in between */
+/* pending is a word that waits inside a line. only .waiting holds the footer down while a page loads */
+.waiting,
+.pending {
+  color: var(--ink-soft);
+  animation: appear 1ms 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+dialog {
+  width: min(460px, 100vw - 2 * var(--s16));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--s16));
+  padding: var(--s24);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--thick) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  animation: arrive var(--open) var(--ease);
+}
+
+dialog::backdrop {
+  background: var(--veil);
+  animation: appear var(--open) var(--ease);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s12);
+  margin-top: var(--s24);
+}
+
+@media (max-width: 719px) {
+  .answers {
+    flex-direction: column;
+  }
+}
+
+/* the system's own colors, where the shape has to say what the color did */
+@media (forced-colors: active) {
+  button.main,
+  button.danger,
+  .button.main {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+
+  button:disabled {
+    border: var(--thick) dashed GrayText;
+    background: ButtonFace;
+    color: GrayText;
+  }
+
+  /* the one that's picked, of a strip of choices */
+  button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .message.error {
+    border-width: 3px;
+  }
+}
+
+/* the words in a page's own file, there before the script: the site's name where the header has it, the heading and
+   the lead where the page has them, in the same size. so nothing moves when the app takes over, and the largest text
+   is there at the first paint. data-kind says how large: home, text, plan, tool, form or map */
+.first-words {
+  --left: calc(max(0px, (100% - 1440px) / 2) + var(--side));
+}
+
+.first-words .site-name {
+  display: flex;
+  align-items: center;
+  box-sizing: content-box;
+  width: auto;
+  max-width: none;
+  height: 56px;
+  margin: 0;
+  /* the logo's room */
+  padding: 0 var(--side) 0 calc(var(--left) + 36px);
+  border-bottom: var(--thick) solid var(--ink);
+}
+
+.first-words h1,
+.first-words .lead {
+  margin-right: var(--side);
+  margin-left: var(--left);
+}
+
+.first-words h1 {
+  max-width: 704px;
+  margin-top: var(--s32);
+}
+
+/* app.html has a lead and no heading */
+.first-words .site-name + .lead {
+  margin-top: var(--s32);
+}
+
+/* paragraphs are 40em at most, and a text page 704 px */
+.first-words .lead {
+  max-width: min(40em, 704px);
+  font: 400 var(--t20) var(--text);
+}
+
+.first-words:is([data-kind='home'], [data-kind='text']) h1 {
+  margin-bottom: var(--s16);
+  font: 700 var(--t40) var(--title);
+  letter-spacing: var(--tight40);
+}
+
+.first-words[data-kind='home'] h1 {
+  text-wrap: pretty;
+}
+
+.first-words:is([data-kind='home'], [data-kind='tool'], [data-kind='map']) h1 {
+  max-width: none;
+}
+
+.first-words:is([data-kind='home'], [data-kind='tool']) .lead {
+  max-width: 40em;
+}
+
+.first-words:is([data-kind='tool'], [data-kind='form']) .lead {
+  font: 400 var(--t16) var(--text);
+}
+
+.first-words[data-kind='form'] :is(h1, .lead) {
+  max-width: 360px;
+}
+
+/* the answer of the map page, as high as its longest text */
+.first-words[data-kind='map'] h1 {
+  min-height: 4lh;
+  margin: var(--s16) var(--side) 0;
+}
+
+@media (min-width: 720px) {
+  /* and the menu's row below it */
+  .first-words .site-name {
+    height: 64px;
+    padding-bottom: 48px;
+  }
+
+  /* above the map, across the page */
+  .first-words[data-kind='map'] h1 {
+    min-height: 2lh;
+  }
+}
+
+@media (min-width: 1200px) {
+  .first-words .site-name {
+    padding-bottom: 0;
+  }
+
+  .first-words[data-kind='home'] h1 {
+    font: 700 var(--t60) var(--title);
+  }
+
+  /* the home page's first column */
+  .first-words[data-kind='home'] :is(h1, .lead) {
+    max-width: max(560px, calc(min(100%, 1440px) - 2 * var(--side) - 688px));
+  }
+
+  /* in the box over the map, right of its first column: 32 px around the map, then 400, 46, 24 and 300 px of columns.
+     inside the box, 1.5 px of line and 24 px */
+  .first-words[data-kind='map'] h1 {
+    width: calc(400px - 2 * (var(--thick) + var(--s24)));
+    max-width: none;
+    min-height: 4lh;
+    margin: calc(var(--s24) + 46px + var(--thick) + var(--s24)) 0 0
+      calc(max(0px, (100% - 1440px) / 2) + min(100%, 1440px) - 802px + var(--thick) + var(--s24));
+  }
+}

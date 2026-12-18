@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import {
   API_URL, CAMPAIGNS_KEY, CAMPAIGNS_PATH, FORM_KEY, UNDERSERVED_PATH, UNITS_KEY, UNITS_PATH,
   VERSION_ARG, areasQuery,
@@ -13,6 +13,8 @@ import { answer, fakeApi } from '../testdata/fakeApi.js'
 import { formatDate } from '../dates.js'
 import { formatCount } from '../format.js'
 import formAnswer from '../testdata/form.json'
+import { noProblems } from '../testdata/axe.js'
+import { answerWith, asked } from '../testdata/question.js'
 import underservedAnswer from '../testdata/underserved.json'
 import unitsAnswer from '../testdata/units.json'
 import { CANNOT_GO, DELETED, UNITS_ERROR, unitLabel } from '../units.js'
@@ -137,10 +139,6 @@ async function retype(user, name, value) {
   await user.type(box(name), String(value))
 }
 
-beforeEach(() => {
-  vi.stubGlobal('confirm', vi.fn(() => true))
-})
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -176,13 +174,20 @@ test.each(EVERY_ACTION)('%s a campaign that is %s', async (action, status) => {
   const campaign = withStatus(status)
   const user = await open({ [post(campaign, action)]: {} })
   await user.click(button(campaign, actionLabel(action)))
+  // only asks first if it can't be undone
+  if (QUESTIONS[action]) {
+    expect(asked()).toContain(QUESTIONS[action].title)
+    expect(asked()).toContain(QUESTIONS[action].text)
+    expect(sent()).toEqual([])
+    await answerWith(user, QUESTIONS[action].yes)
+  } else {
+    expect(asked()).toBeUndefined()
+  }
   expect(sent()).toEqual([[post(campaign, action), undefined]])
   await waitFor(() => expect(listed()).toBe(2))
   // optimizing opens the results
   await waitFor(() => expect(address()).toBe(
     action === 'optimize' ? `/campaigns/${campaign.id}/results` : '/campaigns'))
-  // only asks first if it can't be undone
-  expect(window.confirm.mock.calls).toEqual(QUESTIONS[action] ? [[QUESTIONS[action]]] : [])
 })
 
 test('optimizing does not take back someone who left the page', async () => {
@@ -219,16 +224,20 @@ test('asks before everything that ends a campaign', () => {
 test('deletes a campaign', async () => {
   const user = await open({ [remove(DRAFT)]: () => new Response(null, { status: 204 }) })
   await user.click(button(DRAFT, DELETE_BUTTON))
-  expect(window.confirm).toHaveBeenCalledWith(DELETE_QUESTION)
+  expect(asked()).toContain(DRAFT.name)
+  expect(asked()).toContain(DELETE_QUESTION)
+  expect(sent()).toEqual([])
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[remove(DRAFT), undefined]])
   await waitFor(() => expect(listed()).toBe(2))
 })
 
 test.each([DELETE_BUTTON, actionLabel('archive')])('sends nothing if the answer is no: %s', async (name) => {
-  window.confirm.mockReturnValue(false)
   const user = await open()
   await user.click(button(DRAFT, name))
-  expect(window.confirm).toHaveBeenCalledTimes(1)
+  expect(asked()).toBeTruthy()
+  await answerWith(user, CANCEL_BUTTON)
+  expect(asked()).toBeUndefined()
   expect(sent()).toEqual([])
   expect(button(DRAFT, name).disabled).toBe(false)
 })
@@ -402,7 +411,7 @@ const broken = (unit) => ({ ...unit, active: false })
 test('only offers units that can be sent out, and none is ticked to start with', async () => {
   await open({ [READ_UNITS]: { [UNITS_KEY]: [broken(FIRST), SECOND] } })
   expect(offered()).toEqual([[unitLabel(SECOND), false]])
-  expect(unitLabel(SECOND)).toBe('Van 2 · Mon, Tue, Wed, Thu, Fri 09:00–17:00 · 500 doses')
+  expect(unitLabel(SECOND)).toBe('Van 2, Mon to Fri, 9:00 AM–5:00 PM, 500 doses')
 })
 
 test('a unit that cannot go anymore stays in its campaign, and can be unticked', async () => {
@@ -440,6 +449,7 @@ test('a campaign from before there were units and dates can still be deleted', a
   const { unit_ids: _, first_day: __, last_day: ___, ...older } = DRAFT
   const user = await open({ [remove(older)]: () => new Response(null, { status: 204 }) }, [older])
   await user.click(button(older, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
   expect(sent()).toEqual([[remove(older), undefined]])
 })
 
@@ -485,4 +495,174 @@ test('shows why the form or the campaigns could not be loaded, and can try again
   expect(reload).toHaveBeenCalledTimes(1)
   await user.click(retryList)
   await waitFor(() => expect(listed()).toBe(2))
+})
+
+// the steps of a new account, each as its title and what it says, or null when they don't show
+function steps() {
+  if (!screen.queryByRole('heading', { name: 'Three steps to your first plan' })) return null
+  return within(screen.getByRole('list')).getAllByRole('listitem').map((item) => item.textContent)
+}
+
+test.each([
+  ['no unit and no campaign', [], [], [
+    'Add a mobile unitGo to the mobile units', 'Create a campaignThe form comes once you have a mobile unit.']],
+  ['a unit and no campaign', UNITS, [], ['Add a mobile unitDone', 'Create a campaignUse the form below.']],
+  ['a unit and a draft', UNITS, [DRAFT], ['Add a mobile unitDone', 'Create a campaignDone']],
+])('a new account sees three steps to its first plan: %s', async (_, units, campaigns, first) => {
+  await open({ [READ_UNITS]: { [UNITS_KEY]: units } }, campaigns)
+  expect(steps()).toEqual([...first, "Optimize itThe button is in the campaign's row."])
+  if (units.length === 0) {
+    expect(screen.getByRole('link', { name: 'Go to the mobile units' }).getAttribute('href')).toBe('/units')
+    // the first thing to do is the main one of the page
+    expect([...document.querySelectorAll('.main')].map(({ textContent }) => textContent)).toEqual(['Go to the mobile units'])
+    // the steps say it already
+    expect(screen.queryByText(new RegExp(NO_UNITS_MSG))).toBeNull()
+  }
+  // the button on top jumps to the form, once there's a campaign above it
+  expect(screen.queryByRole('button', { name: 'New campaign' }) !== null).toBe(campaigns.length > 0 && units.length > 0)
+  expect(await noProblems(document.body)).toEqual([])
+})
+
+test('the steps end once a campaign has results', async () => {
+  await open({}, [DRAFT, OPTIMIZED])
+  expect(steps()).toBeNull()
+})
+
+test.each([
+  ['Draft', 'Optimize', ['Archive', 'Delete']],
+  ['Optimized', 'Results', ['Reopen', 'Delete']],
+  ['Approved', 'Results', ['Reopen', 'Delete']],
+  ['Deployed', 'Results', ['Archive', 'Delete']],
+  ['Archived', 'Results', ['Delete']],
+])('a campaign that is %s has one main button, %s, and quiet ones', async (status, main, quiet) => {
+  await open()
+  const row = rowOf(withStatus(status))
+  expect([...row.querySelectorAll('.main')].map(({ textContent }) => textContent)).toEqual([main])
+  expect([...row.querySelectorAll('.quiet')].map(({ textContent }) => textContent)).toEqual(quiet)
+})
+
+test.each([
+  ['2027-01-12', '2027-01-11', 'The last day is before the first day.'],
+  ['2027-01-11', '2028-01-13', 'The last day can be at most 366 days after the first.'],
+])('days that cannot be are not sent: %s to %s', async (first, last, said) => {
+  const user = await open({ [`POST ${CAMPAIGNS_PATH}`]: () => answer(201, {}) }, [])
+  await fillIn(user)
+  await retype(user, 'first_day', first)
+  await retype(user, 'last_day', last)
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  // at the last day
+  expect(screen.getByText(said).closest('[data-field]').dataset.field).toBe('last_day')
+  expect(sent()).toEqual([])
+})
+
+test('a year and a day apart is sent', async () => {
+  const user = await open({ [`POST ${CAMPAIGNS_PATH}`]: () => answer(201, {}) }, [])
+  await fillIn(user)
+  await retype(user, 'last_day', '2028-01-12')
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  expect(sent()).toEqual([[`POST ${CAMPAIGNS_PATH}`, expect.objectContaining({ first_day: '2027-01-11', last_day: '2028-01-12' })]])
+})
+
+test('an edit with days that cannot be is not sent either', async () => {
+  const user = await open()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  await retype(user, 'last_day', '2000-01-01')
+  await user.click(screen.getByRole('button', { name: SAVE_BUTTON }))
+  expect(screen.getByText('The last day is before the first day.')).toBeTruthy()
+  expect(sent()).toEqual([])
+})
+
+const DID = { approve: 'approved', archive: 'archived', deploy: 'deployed', reopen: 'reopened' }
+
+test.each(EVERY_ACTION.filter(([action]) => action !== 'optimize'))('says what %s did to a campaign that is %s', async (action, status) => {
+  const campaign = withStatus(status)
+  const user = await open({ [post(campaign, action)]: {} })
+  await user.click(button(campaign, actionLabel(action)))
+  if (QUESTIONS[action]) {
+    await answerWith(user, QUESTIONS[action].yes)
+  }
+  expect(await screen.findByText(`${campaign.name} ${DID[action]}.`)).toBeTruthy()
+})
+
+test('says what was created, changed and deleted', async () => {
+  const user = await open({
+    [`POST ${CAMPAIGNS_PATH}`]: () => answer(201, {}),
+    [put(DRAFT)]: {},
+    [remove(DRAFT)]: () => new Response(null, { status: 204 }),
+  })
+  await fillIn(user)
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  expect(await screen.findByText('Mine created.')).toBeTruthy()
+  await waitFor(() => expect(button(DRAFT, EDIT_BUTTON).disabled).toBe(false))
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  // a new action starts without the last one's message
+  expect(screen.queryByText('Mine created.')).toBeNull()
+  await retype(user, 'available_doses', 500)
+  await user.click(screen.getByRole('button', { name: SAVE_BUTTON }))
+  expect(await screen.findByText(`${DRAFT.name} changed.`)).toBeTruthy()
+  await waitFor(() => expect(button(DRAFT, DELETE_BUTTON).disabled).toBe(false))
+  await user.click(button(DRAFT, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
+  expect(await screen.findByText(`${DRAFT.name} deleted.`)).toBeTruthy()
+})
+
+test('the form says what the doses, the units and the radius mean', async () => {
+  await open()
+  const hint = (name) => document.getElementById(box(name).getAttribute('aria-describedby').split(' ')[0]).textContent
+  expect(hint('available_doses')).toBe('All you have. A loaded site gets up to 250.')
+  expect(within(unitList()).getByText('Each one visits one site a day.')).toBeTruthy()
+  expect(hint('radius_km')).toBe('How far people should have to go at most.')
+})
+
+test('after an action the focus is on the main button of its row, and on the list if the row is gone', async () => {
+  const approved = { ...OPTIMIZED, status: 'Approved', actions: ['deploy', 'reopen'] }
+  const user = await open({ [post(OPTIMIZED, 'approve')]: {} })
+  fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [DRAFT, approved] }, [READ_UNITS]: unitsAnswer, [post(OPTIMIZED, 'approve')]: {} })
+  await user.click(button(OPTIMIZED, actionLabel('approve')))
+  await waitFor(() => expect(document.activeElement).toBe(within(rowOf(approved)).getByRole('link', { name: RESULTS_LINK })))
+  fakeApi({
+    [LIST]: { [CAMPAIGNS_KEY]: [approved] }, [READ_UNITS]: unitsAnswer, [remove(DRAFT)]: () => new Response(null, { status: 204 }) })
+  await user.click(button(DRAFT, DELETE_BUTTON))
+  await answerWith(user, DELETE_BUTTON)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your campaigns' })))
+})
+
+test('an archived campaign without results keeps the steps', async () => {
+  await open({}, [withStatus('Archived')])
+  expect(steps()).toEqual(['Add a mobile unitDone', 'Create a campaignDone', "Optimize itThe button is in the campaign's row."])
+})
+
+test('the message about the days goes once they can be, not before', async () => {
+  const user = await open({}, [])
+  await fillIn(user)
+  await retype(user, 'first_day', '2027-01-12')
+  await user.click(screen.getByRole('button', { name: CREATE_BUTTON }))
+  const said = () => screen.queryByText('The last day is before the first day.')
+  expect(said()).toBeTruthy()
+  await retype(user, 'name', 'Other')
+  expect(said()).toBeTruthy()
+  await retype(user, 'first_day', '2027-01-10')
+  expect(said()).toBeNull()
+  expect(box('last_day').getAttribute('aria-invalid')).not.toBe('true')
+})
+
+test('"New campaign" puts the focus in the first box of the form', async () => {
+  const user = await open()
+  await user.click(screen.getByRole('button', { name: 'New campaign' }))
+  expect(document.activeElement).toBe(box('name'))
+})
+
+test('an edit starts at its heading, and afterwards the focus is back on the Edit of its row', async () => {
+  const user = await open()
+  await user.click(button(DRAFT, EDIT_BUTTON))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: `Edit ${DRAFT.name}` }))
+  await user.click(screen.getByRole('button', { name: CANCEL_BUTTON }))
+  await waitFor(() => expect(document.activeElement).toBe(button(DRAFT, EDIT_BUTTON)))
+})
+
+test('without its form, step 2 does not point to it', async () => {
+  fetchMock = fakeApi({ [LIST]: { [CAMPAIGNS_KEY]: [] }, [READ_UNITS]: unitsAnswer })
+  render(page({ data: null, error: CHANGED, reload() {} }))
+  expect(await screen.findByText(`${FORM_ERROR}: ${CHANGED}`)).toBeTruthy()
+  await waitFor(() => expect(steps()).toEqual(['Add a mobile unitDone', 'Create a campaign', "Optimize itThe button is in the campaign's row."]))
 })

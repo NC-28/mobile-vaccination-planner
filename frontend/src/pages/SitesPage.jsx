@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { useAccount } from '../account.js'
 import { CANDIDATES_PATH, SITES_PATH, getCandidateSites, getSites } from '../api/client.js'
 import Records from '../components/Records.jsx'
+import Title from '../components/Title.jsx'
 import { HOURS, INT, NUMERIC, POINT, YES_NO } from '../form.js'
-import { formatCount, formatHours } from '../format.js'
+import { formatCount, formatHours, formatName } from '../format.js'
+import { SITES, SITES_FIRST, SITES_REST } from '../pages.js'
 
 export const OPEN = 'Open'
 export const CLOSED = 'Closed'
 export const ADDED_BY = 'Added by'
 export const YOU = 'You'
+export const NEW_BUTTON = 'New site'
 
 // SITE_TYPES in candidate_sites/query.py
 export const SITE_TYPES = {
@@ -27,11 +30,15 @@ const CAPACITY = {
 }
 const LOCATION = { fld_nm: 'location', question: 'Location', input_type: POINT }
 
-const FIRST_COLUMNS = [[NAME.question, (site) => site.name], [ADDRESS.question, (site) => site.address]]
+// what a person typed stays as it is, and the names from the source files are written normally
+export const shown = (site, text) => (text && !site.owner ? formatName(text) : text)
+const FIRST_COLUMNS = [
+  [NAME.question, (site) => shown(site, site.name)], [ADDRESS.question, (site) => shown(site, site.address)]]
 // only with an account. nobody sees a site that someone else added, and the loaded
 // ones have no owner
 const OWNER_COLUMN = [ADDED_BY, (site) => (site.owner ? YOU : '')]
-const CAPACITY_COLUMN = [CAPACITY.question, (site) => formatCount(site.capacity)]
+const byText = (what) => (a, b) => (shown(a, a[what]) ?? '').localeCompare(shown(b, b[what]) ?? '')
+const ORDERS = { Name: byText('name'), Address: byText('address') }
 
 // the two kinds of sites, each with its form and table
 export const KINDS = {
@@ -40,15 +47,20 @@ export const KINDS = {
     path: SITES_PATH,
     load: getSites,
     fields: [
-      NAME, ADDRESS, CAPACITY, LOCATION,
+      NAME, ADDRESS, { ...CAPACITY, hint: "Plans don't use this yet." }, LOCATION,
       { fld_nm: 'active', question: OPEN, input_type: YES_NO, default: true },
     ],
-    columns: [
-      ...FIRST_COLUMNS, CAPACITY_COLUMN, ['Status', (site) => (site.active ? OPEN : CLOSED)]],
+    // nothing uses their capacity, so it isn't shown
+    columns: [...FIRST_COLUMNS, ['Status', (site) => (site.active ? OPEN : CLOSED)]],
+    orders: ORDERS,
+    note: 'Every loaded pharmacy counts as open. Nobody has checked each one.',
     texts: {
       add: 'Add vaccination site',
       error: 'Could not load the vaccination sites',
-      none: 'This county has no vaccination sites',
+      none: 'This county has no vaccination sites. Nobody here has access, unless a site across the county line is near.',
+      list: 'Vaccination sites',
+      form: 'New vaccination site',
+      new: NEW_BUTTON,
     },
   },
   candidate: {
@@ -60,17 +72,22 @@ export const KINDS = {
       { fld_nm: 'site_type', question: 'Type', choices: SITE_TYPES },
       CAPACITY, LOCATION,
       {
-        fld_nm: 'availability', question: 'Opening hours, blank if any time',
+        fld_nm: 'availability', question: 'Opening hours', hint: 'Leave them blank if it can host a clinic at any time.',
         input_type: HOURS, optional: true,
       },
     ],
     columns: [
       ...FIRST_COLUMNS, ['Type', (site) => SITE_TYPES[site.site_type] ?? site.site_type],
-      CAPACITY_COLUMN, ['Opening hours', (site) => formatHours(site.availability)]],
+      [CAPACITY.question, (site) => formatCount(site.capacity), 'number'], ['Opening hours', (site) => formatHours(site.availability), 'whole']],
+    orders: { ...ORDERS, Type: (a, b) => (SITE_TYPES[a.site_type] ?? '').localeCompare(SITE_TYPES[b.site_type] ?? '') },
+    note: 'Nobody has asked these places yet. Community centers: © OpenStreetMap contributors.',
     texts: {
       add: 'Add candidate site',
       error: 'Could not load the candidate sites',
-      none: 'This county has no candidate sites',
+      none: 'This county has no candidate sites.',
+      list: 'Candidate sites',
+      form: 'New candidate site',
+      new: NEW_BUTTON,
     },
   },
 }
@@ -84,21 +101,24 @@ function SitesPage({ county, countyPicker }) {
   const account = useAccount()
   const [kind, setKind] = useState('vaccination')
   const [waiting, setWaiting] = useState(false)
-  const { path, load, fields, columns, texts } = KINDS[kind]
+  const { path, load, fields, columns, orders, note, texts } = KINDS[kind]
 
   return (
-    <section>
-      <h2>Sites</h2>
+    <section className="list-page">
+      <Title>{SITES.title}</Title>
+      <p>
+        {`${SITES_FIRST}${account ? ', and those you add' : ''}. ${SITES_REST}`}
+      </p>
       {/* another list would hide why a change was refused */}
-      <fieldset className="plain" disabled={waiting}>
+      <fieldset className="plain list-picks" disabled={waiting}>
         {countyPicker}
-        <p className="tabs">
+        <span className="strip kinds">
           {Object.entries(KINDS).map(([name, { title }]) => (
             <button key={name} type="button" aria-pressed={name === kind} onClick={() => setKind(name)}>
               {title}
             </button>
           ))}
-        </p>
+        </span>
       </fieldset>
       {/* starts fresh for each kind and county */}
       <Records
@@ -110,8 +130,11 @@ function SitesPage({ county, countyPicker }) {
         fixed={{ county_fips: county, state_fips: county.slice(0, STATE_DIGITS) }}
         columns={account ? [...columns, OWNER_COLUMN] : columns}
         texts={texts}
+        orders={orders}
         onWaiting={setWaiting}
-      />
+      >
+        <p className="small">{note}</p>
+      </Records>
     </section>
   )
 }

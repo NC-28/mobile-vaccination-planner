@@ -114,6 +114,13 @@ A route isn't saved with the results. Each request works it out with the units a
 
 **A scenario** reruns the plan with other doses, units, days or radius, or without some of the sites. It's saved next to the campaign, which stays as it is, so they can be compared.
 
+## Frontend
+
+- **One file for each page.** The build writes an HTML file for each public page, such as `map.html` for `/map`, with its title, its description for search engines and shared links, and the page's heading and lead. So a shared link shows its own words, and the first paint has text before the script runs. The private pages share `app.html`, and every other address gets `404.html` with the status 404. `frontend/vercel.json` sends the private addresses to `app.html` and sets the security headers.
+- **The grid.** Every county has squares of the same size for everyone who looks at it, from 1 to 50 km and at most 8 a side, worked out from its areas and places in `src/grid.js`. A square like C4 finds an area or a stop on the map, in the lists and on a printed route sheet.
+- **The example.** The home page and the page Example plan show the sample campaign of `data/bkup/demo.json`, with the areas of Broome County and the route as the API gave them, saved in `src/example/`. They need neither the API nor an account, and don't change when the data does.
+- **What's loaded when.** The first script has what most visits need. The map with Leaflet, the text pages, the example, the route sheets and the account page come in files of their own. A page's file loads its own early, and asks the API for the campaign form while the script loads.
+
 ## Campaign lifecycle
 
 Campaign status is a state table, in `campaigns/lifecycle.py`:

@@ -1,0 +1,263 @@
+/* the results of a plan: the answer with its bar and map, the timetables, the comparison, and the route sheets */
+
+/* the county, the status and the links of a campaign, in one line */
+.campaign-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s8) var(--s24);
+}
+
+/* links that stand by themselves are as easy to hit as a button */
+.campaign-line a,
+.sheets-intro .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+}
+
+/* the answer is the most important thing of the page */
+.plan-answer {
+  margin-bottom: var(--s12);
+  font: 700 var(--t30) var(--title);
+  letter-spacing: var(--tight30);
+  text-wrap: balance;
+}
+
+/* the answer, and from 1200 px the map of its stops beside it */
+.run-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s32) var(--s48);
+  align-items: start;
+  margin-bottom: var(--s32);
+}
+
+@media (min-width: 1200px) {
+  .run-answer:has(> .stop-map) {
+    grid-template-columns: minmax(0, 1fr) 480px;
+  }
+}
+
+.stop-map .key {
+  margin-top: var(--s8);
+}
+
+/* before and after as one bar in the map's colors, with the ruler below it */
+.access-bar {
+  max-width: 640px;
+  margin: var(--s24) 0;
+}
+
+/* each part where it starts on the ruler, with a white line before it if another one is there */
+.share-bar {
+  position: relative;
+  height: 40px;
+}
+
+.share-bar .part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.share-bar .part + .part {
+  border-left: 2px solid var(--paper);
+}
+
+/* the data colors stay */
+@media (forced-colors: active) {
+  .share-bar .part {
+    forced-color-adjust: none;
+  }
+}
+
+.share-bar .part.served {
+  background: var(--served);
+}
+
+.share-bar .part.gains {
+  background: var(--gains);
+}
+
+.share-bar .part.none {
+  background: var(--none);
+}
+
+.ruler {
+  position: relative;
+  height: calc(12px + var(--s24));
+}
+
+.ruler svg {
+  display: block;
+  overflow: visible;
+}
+
+/* in the color of the text, which forced colors change too */
+.ruler path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--thick);
+  vector-effect: non-scaling-stroke;
+}
+
+.ruler span {
+  position: absolute;
+  top: 12px;
+  color: var(--ink-soft);
+  font: 400 var(--t14) var(--text);
+  transform: translateX(-50%);
+}
+
+.ruler span:first-of-type {
+  transform: none;
+}
+
+.ruler span:last-of-type {
+  transform: translateX(-100%);
+}
+
+.access-bar table {
+  border-collapse: collapse;
+}
+
+.access-bar th,
+.access-bar td {
+  padding: var(--s4) var(--s12) var(--s4) 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* a number stays with its word, like 153,676 people. the name of the row wraps instead */
+.access-bar .number {
+  padding-right: 0;
+  padding-left: var(--s12);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.access-bar .swatch {
+  width: 16px;
+  height: 16px;
+  margin-right: var(--s8);
+  vertical-align: -2px;
+}
+
+/* the number of a site of the plan, as on its map */
+.stop-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--s4);
+  border-radius: var(--corner);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 var(--t14) var(--title);
+}
+
+.address {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* one timetable for each mobile unit, two beside each other from 1200 px */
+.timetables {
+  display: grid;
+  gap: var(--s32) var(--s48);
+  margin-bottom: var(--s32);
+}
+
+@media (min-width: 1200px) {
+  .timetables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.timetables :is(h3, h4) {
+  margin-bottom: var(--s4);
+  font: 700 var(--t20) var(--title);
+}
+
+/* after the table of sites, the comparison or the form stands as far from it as the parts above */
+.results-page .table + h2 {
+  margin-top: var(--s32);
+}
+
+/* the box to leave a site out, in a label as high as a control */
+.leave-out {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--control);
+  min-height: var(--control);
+}
+
+/* the run on screen */
+.table tr.shown {
+  background: var(--mark);
+}
+
+.left-out {
+  margin: 0 0 var(--s16);
+}
+
+.left-out label {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  min-height: var(--control);
+}
+
+/* a route sheet on the screen looks like its paper */
+.route-sheet {
+  width: 816px;
+  max-width: 100%;
+  margin-top: var(--s32);
+  padding: var(--s48);
+  border: var(--thick) solid var(--ink);
+}
+
+.route-sheet h2 {
+  margin-bottom: var(--s8);
+}
+
+.route-sheet p {
+  margin-bottom: var(--s8);
+}
+
+.route-sheet .stop-map {
+  margin: var(--s16) 0;
+}
+
+/* on a sheet a stop's day and hours stay in one line: it has no distances */
+.route-sheet td:not(.name) {
+  white-space: nowrap;
+}
+
+/* the stops of other units, as outlines, also in the key */
+.swatch.chosen.other {
+  border: var(--thick) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.stop.other rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: var(--thick);
+}
+
+.stop.other text {
+  fill: var(--ink);
+}
+
+@media (max-width: 719px) {
+  .route-sheet {
+    padding: var(--s16);
+  }
+}

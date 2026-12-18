@@ -1,0 +1,52 @@
+/* what leaflet's own styles do differently. it comes after them */
+
+/* leaflet's layers have a z-index of up to 1000, so they share it only with each other */
+.map {
+  height: 100%;
+  isolation: isolate;
+}
+
+/* the ring is around the frame */
+.map:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.map.leaflet-container {
+  background: var(--land);
+  color: var(--ink);
+  font: 400 var(--t14) var(--text);
+}
+
+/* beside the answer, which would cover it in a low window */
+.map .leaflet-right {
+  right: var(--free-right);
+}
+
+.map .leaflet-control-attribution {
+  padding: var(--s4);
+  background: var(--land);
+  color: var(--ink);
+}
+
+.map .leaflet-control-attribution a {
+  color: var(--ink);
+  text-decoration: underline var(--thick);
+}
+
+.map .leaflet-tooltip {
+  width: max-content;
+  max-width: 240px;
+  padding: var(--s4) var(--s8);
+  border: var(--thick) solid var(--ink);
+  border-radius: unset;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.map .leaflet-tooltip::before {
+  display: none;
+}
