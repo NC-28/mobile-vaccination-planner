@@ -8,30 +8,29 @@ then loads the live database.
 
 ## How to use it
 
-1. Merge the pull request that adds this folder. The run makes its worktree from `master`, so the package has to be
-   there.
+1. Merge the pull request that adds this folder, then run `git pull` in the main folder. The run reads goal.md
+   there, and makes its worktree from `master`.
 2. Read [handoff.md](handoff.md), "Before the run".
-3. In a new session, open [goal.md](goal.md), copy all of it, and paste it. The whole file is the goal, and it starts
-   with `/goal`.
+3. In a new session, in the main folder, type `/goal plans/usa_data/build_package/goal.md`.
 
 ## How a goal works
 
 - `/goal` sets a condition, and the session keeps working until a separate checker finds it met. The checker looks
-  after every turn, and it only sees the conversation: it can't read files or run commands. That's why the run prints
-  each check with its real output, and ends with a final report.
-- The condition is the text after `/goal`, word for word, at most 4,000 characters. A path isn't opened: with
-  `/goal plans/usa_data/build_package/goal.md`, the path itself would be the goal, and the checker would have nothing
-  to judge. That's why goal.md holds the goal text and nothing else, and you paste all of it. The text names the
-  files that the run reads first.
-- Pasted again, goal.md goes on where the run stopped: the run starts with the first round that isn't ticked.
-- The text approves commits and pushes on the run's branch, one pull request, and the downloads of the data plan.
-  It doesn't approve loading the live database: that's for the owner, after the merge ([handoff.md](handoff.md)).
+  after every turn. It sees only the condition and the conversation: it can't read files or run commands.
+- Here the condition is the path of [goal.md](goal.md). The run reads the file, and prints it after reading it and
+  after every summary of the conversation, so the checker sees what it asks. Every turn ends with "Goal: not met yet"
+  and what's left. The final report starts with "Goal: met", and a stop with "Goal: stopped".
+- Tried on 2026-12-18 with a small goal file of two turns, started the same way: the run read the file, the checker
+  kept it going after the first turn, named what was missing, and ended it after the second.
+- Typed again, the same line goes on where the run stopped: the run starts with the first round that isn't ticked.
+- goal.md approves commits and pushes on the run's branch, one pull request, and the downloads of the data plan. It
+  doesn't approve loading the live database: that's for the owner, after the merge ([handoff.md](handoff.md)).
 
 ## What's in it
 
 | File | What's in it | Who reads it |
 | --- | --- | --- |
-| [goal.md](goal.md) | The goal: the whole file is the text to paste, starting with `/goal` | The owner, once |
+| [goal.md](goal.md) | The goal: what to do, what's approved, when it's met, what never happens, and when to stop | The owner starts it, the run follows it |
 | [handoff.md](handoff.md) | What the owner does before, during and after the run | The owner |
 | [workflow.md](workflow.md) | How the run works: start, the loop of every phase, the checks, the tools, the reports, the rules, the end | The run, at its start and after every summary |
 | [phases/](phases) | One file for each phase: its tasks, checks and rounds | The run, one phase at a time |
@@ -75,7 +74,7 @@ a state, the refresh every three months, and Puerto Rico.
 | Plans are timed in the run's own database, not on Vercel | The other states are on only there |
 | OpenStreetMap's places come from Overpass alone, from its second server when the first fails, never from Geofabrik's extracts | Reading those extracts needs a package that isn't installed, and the run installs none. A state that fails on both servers goes without, and is named |
 
-## What the goal text approves
+## What goal.md approves
 
 Commits and pushes on the branch `worktree-usa-data`, one pull request into `master`, and downloading the data that
 [sources.md](../sources.md) names, within the limits of the workflow. Everything else stays as the project's rules say: no

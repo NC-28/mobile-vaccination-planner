@@ -1,7 +1,8 @@
 # Workflow
 
-How the run works. It's one session, started with the goal text in [goal.md](goal.md). It works through the
-eleven files in [phases](phases), and nobody is there to answer. So every rule it needs is here or in a phase file.
+How the run works. It's one session, started with `/goal plans/usa_data/build_package/goal.md`, and [goal.md](goal.md)
+is its goal. It works through the eleven files in [phases](phases), and nobody is there to answer. So every rule it
+needs is here or in a phase file.
 
 "The run" is that session, "the owner" is the owner of the repo.
 
@@ -36,7 +37,7 @@ whole session there.
 
    Then `git rev-parse --show-toplevel` ends with `usa-data`, `git branch --show-current` is
    `worktree-usa-data`, and `plans/usa_data/build_package/workflow.md` is there. If not, stop.
-2. **If `tmp/reports.md` is there,** the goal was pasted again. Run `stop.sh` first. Read the last report and the
+2. **If `tmp/reports.md` is there,** the goal was started again. Run `stop.sh` first. Read the last report and the
    tracker. Changed files in `git status` are this run's unfinished round: keep them, print them, and go on with
    them.
 3. **The push lock holds.** `git push --dry-run origin HEAD:refs/heads/not-allowed` prints "REFUSED". If not,
@@ -199,6 +200,7 @@ Commit: <hash> <message>            or: nothing changed in git
 Pushed: <hash> to origin/worktree-usa-data     only after the last round of a phase
 Database: stopped, port 27128 free
 Next: phase 3, round 3
+Goal: not met yet. Left: ...        the phases and rounds still to do
 ```
 
 ## Rules that always hold
@@ -228,7 +230,8 @@ Next: phase 3, round 3
 
 ## When to stop
 
-Stop, shut down what the run started, and print what was tried and what's left, when:
+Stop, shut down what the run started, and print what was tried and what's left, in a message that starts with
+"Goal: stopped, it can't be met in this run", when:
 
 - the same check still fails after three different fixes
 - a phase still has an important finding after six rounds
@@ -254,7 +257,7 @@ Phase 10 ends the run, in this order:
 6. The final report, which changes nothing in git:
 
 ```text
-The whole USA: data. Final report
+Goal: met. The whole USA: data, final report
 Tracker: all of tmp/tracker.md, as it's ticked
 | Phase | Rounds, at least | Rounds done | What the last further review found |
 | Check | How | Real output | Last run (turn, commit) | Passed |          one row for each check of every phase

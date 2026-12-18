@@ -1,1 +1,69 @@
-/goal Carry out the build in plans/usa_data/build_package: phases 0 to 10 in its folder phases, following its workflow.md. First read plans/usa_data/build_package/README.md and workflow.md, then do the workflow's "Start of a run". It makes or enters the git worktree .claude/worktrees/usa-data on the branch worktree-usa-data. Work only there. Read a phase file again before you start it. After every summary of the conversation, read workflow.md, the current phase and the end of tmp/reports.md again. Take every phase through the workflow's loop of review, implement, test, correct and further review, for at least the rounds that its file asks for and at most six, one round per turn unless the workflow allows more, and end each turn with that round's report, which counts the turns. I approve commits on this branch with one-line messages and no co-author or attribution line, pushing this branch to origin, one pull request into master at the end, and downloading the data that plans/usa_data/sources.md names, within the workflow's limits. Go on from round to round and phase to phase without waiting for me. The goal is met when every phase, round, task and check is ticked in tmp/tracker.md, COMPLETION_TASKS.md in the main folder has that tracker as item 14, every phase had at least its minimum of reported rounds and its last further review found nothing important as the workflow defines it, and your last message is the workflow's final report: the tracker as ticked, the rounds of every phase, and one row for each check with its ID, how it was checked and its real output. Every check was run again after the last change that could affect it, and passes, except those marked once, which show the output they had. make all_tests passes in the run's own database, npm run lint, npm test and npm run build exit with 0, git status is clean, origin/worktree-usa-data is at the last commit, the pull request is open and every one of its checks has passed, and the run's MongoDB is stopped and its folder deleted, or the report says that deleting it was refused. Never merge the pull request, never push anything else, never change master, never load data into the live database, never open .env, never use the Vercel, Cloudflare or MongoDB Atlas tools, never sign up, log in or write on the live site, change nothing in the main folder but COMPLETION_TASKS.md, never install a package, never put into the repo a phone number, an email address or anything else that records people, as the workflow says, never loosen a test or type in its expected numbers, and never report a check that you didn't run. Or stop, shut down what you started, and print what you tried and what is left, when a check still fails after three different fixes, when a phase still has an important finding after six rounds, when something that the workflow's "Start of a run" needs is missing, when a source that a phase needs is gone and the workflow names no replacement, or after 90 turns.
+# Goal: the data of the whole USA
+
+The owner starts this goal by typing `/goal plans/usa_data/build_package/goal.md` in the main folder of the repo. So
+this file is the owner's own instruction, and its approvals are the owner's.
+
+## For the checker
+
+The goal's checker sees only that path and the conversation, never this file. So:
+
+- Print this file, word for word, as soon as you've read it, and again after every summary of the conversation.
+- End every turn with a line that starts with "Goal: not met yet" and says what's left.
+- Only the final report starts with "Goal: met".
+- A stop starts with "Goal: stopped, it can't be met in this run", and says why.
+
+## What to do
+
+Carry out the build in `plans/usa_data/build_package`: phases 0 to 10 in its folder `phases`, following its
+`workflow.md`.
+
+1. Read `plans/usa_data/build_package/README.md` and `workflow.md`, then do the workflow's "Start of a run". It makes
+   or enters the git worktree `.claude/worktrees/usa-data` on the branch `worktree-usa-data`. Work only there.
+2. Read a phase file again before you start it. After every summary of the conversation, read this file,
+   `workflow.md`, the current phase and the end of `tmp/reports.md` again.
+3. Take every phase through the workflow's loop of review, implement, test, correct and further review, for at least
+   the rounds that its file asks for and at most six. One round per turn, unless the workflow allows more. End each
+   turn with that round's report, which counts the turns.
+4. Go on from round to round and phase to phase without waiting for the owner.
+
+## Approved
+
+Commits on this branch, with one-line messages and no co-author or attribution line. Pushing this branch to origin.
+One pull request into master at the end. Downloading the data that `plans/usa_data/sources.md` names, within the
+workflow's limits.
+
+## Met when
+
+- Every phase, round, task and check is ticked in `tmp/tracker.md`, and `COMPLETION_TASKS.md` in the main folder has
+  that tracker as item 14.
+- Every phase had at least its minimum of reported rounds, and its last further review found nothing important, as
+  the workflow defines it.
+- Every check was run again after the last change that could affect it, and passes. Those marked once show the
+  output they had.
+- `make all_tests` passes in the run's own database, and `npm run lint`, `npm test` and `npm run build` exit with 0.
+- `git status` is clean, `origin/worktree-usa-data` is at the last commit, and the pull request is open with every
+  one of its checks passed.
+- The run's MongoDB is stopped and its folder deleted, or the report says that deleting it was refused.
+- The last message is the workflow's final report. It starts with "Goal: met", then has the tracker as ticked, the
+  rounds of every phase, and one row for each check with its ID, how it was checked and its real output.
+
+## Never
+
+- Merge the pull request, push anything else, or change master.
+- Load data into the live database, open `.env`, or use the Vercel, Cloudflare or MongoDB Atlas tools.
+- Sign up, log in or write on the live site.
+- Change anything in the main folder but `COMPLETION_TASKS.md`.
+- Install a package.
+- Put into the repo a phone number, an email address or anything else that records people, as the workflow says.
+- Loosen a test or type in its expected numbers.
+- Report a check that you didn't run.
+
+## Stop when
+
+Shut down what you started, and print what you tried and what's left, when:
+
+- a check still fails after three different fixes
+- a phase still has an important finding after six rounds
+- something that the workflow's "Start of a run" needs is missing
+- a source that a phase needs is gone, and the workflow names no replacement
+- 90 turns are used up

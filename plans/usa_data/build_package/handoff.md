@@ -4,11 +4,11 @@ What the owner does before the run, while it works, and after it.
 
 ## Before the run
 
-1. **Merge the pull request that adds this package.** The run makes its worktree from `master`.
+1. **Merge the pull request that adds this package, then pull.** Run `git pull` in the main folder, or Sync in VS
+   Code. The run reads goal.md there, and makes its worktree from `master`.
 2. **Plug in the laptop and turn off sleep.** The run takes many hours.
-3. **Start a new session in VS Code, as always.** Opus 5.5, your usual effort, and the mode "auto". Open
-   [goal.md](goal.md), copy all of it, and paste it: the whole file is the goal, and it starts with `/goal`. The
-   session stays open.
+3. **Start a new session in VS Code, as always.** Opus 5.5, your usual effort, and the mode "auto". Type
+   `/goal plans/usa_data/build_package/goal.md`. The session stays open.
 
 Nothing else is needed. The run starts its own MongoDB on port 27128 and leaves yours on 27017 alone, so other
 sessions can go on working meanwhile, also with tests.
@@ -21,11 +21,11 @@ stopped before its final report, its last line says why:
 | It says | What to do |
 | --- | --- |
 | "Goal paused", or it waits after a usage limit | Send "go on". This can also come after some rounds, without a fault |
-| "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then paste goal.md again |
-| It stopped by itself and printed what's left | Read what it tried. If you can fix the cause, paste goal.md again |
-| It used up its 90 turns | Paste goal.md again, with the 90 at its end changed to a higher number |
+| "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then type the same `/goal` line again |
+| "Goal: stopped, it can't be met in this run", with what's left | Read what it tried. If you can fix the cause, type the same `/goal` line again |
+| It used up its 90 turns | Type `/goal plans/usa_data/build_package/goal.md, with 150 turns instead of 90` |
 
-Pasted again, it goes on with the first round that isn't ticked, so nothing is done twice. Leave the worktree as it
+Typed again, it goes on with the first round that isn't ticked, so nothing is done twice. Leave the worktree as it
 is: the run goes on with what's there.
 
 ## After the run
