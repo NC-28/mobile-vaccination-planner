@@ -103,7 +103,7 @@ function DataPage() {
         {'Community centers and streets: © OpenStreetMap contributors, available under the '}
         <a href={OSM.url}>Open Database License</a>.
       </p>
-      <p>Typefaces: National Park and Public Sans, both under the SIL Open Font License.</p>
+      <p>Typefaces: Montserrat and Public Sans, both under the SIL Open Font License.</p>
     </article>
   )
 }
