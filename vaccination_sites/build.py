@@ -12,7 +12,8 @@ What it read stays in the cache folder, a whole file at a time: a drug plan
 part, or one of the registry's two files. It stops by itself after
 TIME_LIMIT seconds, and run again, it goes on with the first file not
 read. A file it stopped in is read again from its start, since a stream
-can't go on in the middle without the file being saved.
+can't go on in the middle without the file being saved. So the registry's
+main file, 1.1 GB, needs about 2 MB a second to be read within one run.
 """
 import argparse
 import collections
@@ -32,6 +33,7 @@ import states.query as states_qry
 from states.load import LATER, read_states
 
 TIME_LIMIT = 9 * 60
+STOPPED = 3  # the exit code of a stop, which argparse doesn't use
 CHUNK = 1024 * 1024
 DEFLATED = 8  # the zip method that compresses
 PARTIAL = 206  # the HTTP answer with the bytes asked for
@@ -41,7 +43,7 @@ CATALOG = 'https://data.cms.gov/data.json'
 DRUG_PLANS = ('Monthly Prescription Drug Plan Formulary and Pharmacy Network '
               'Information')
 PART = re.compile(r'^pharmacy networks file .* part (\d+)\.zip$')
-PART_BYTES = 8 * 1024 * 1024  # three times as much added 0.5% more
+PART_BYTES = 8 * 1024 * 1024  # 0.5% more pharmacies than the first 2.5 MB
 PHARMACY_NUMBER = 'PHARMACY_NUMBER'  # '10', then the provider ID
 NUMBER_START = '10'
 PHARMACY_RETAIL = 'PHARMACY_RETAIL'
@@ -342,11 +344,13 @@ def read_registry(url, npis, base):
     with open(rows_path, newline='', encoding='utf-8') as rows_file:
         rows = {row[NPI]: row for row in csv.DictReader(rows_file)}
     with open(names_path, newline='', encoding='utf-8') as names_file:
+        # of names from the same date, the one that sorts last counts
         named = sorted(csv.DictReader(names_file),
-                       key=lambda row: _date(row[CREATED]))
+                       key=lambda row: (_date(row[CREATED]), row[OTHER_NAME]))
     shop_names = collections.defaultdict(list)
     for row in named:
-        shop_names[row[NPI]].append(row[OTHER_NAME])
+        if row[OTHER_NAME].strip():
+            shop_names[row[NPI]].append(row[OTHER_NAME])
     return rows, shop_names
 
 
@@ -371,8 +375,8 @@ def build_list(cache):
     numbers = read_drug_plans(plans, cache)
     npis = {npi for npi in map(npi_of, numbers) if npi}
     print(f'Drug plans: {plans}')
-    print(f'  retail pharmacies read: {len(numbers):,}, of them not "10" '
-          f'and a valid ID: {len(numbers) - len(npis):,}')
+    print(f'  retail pharmacies read: {len(numbers):,}. Of them without "10" '
+          f'and a valid ID after it: {len(numbers) - len(npis):,}')
     registry = newest_registry()
     # rows read for the IDs of this drug plan file
     rows, shop_names = read_registry(registry, npis, os.path.join(
@@ -394,8 +398,8 @@ def build_list(cache):
     print(f'Kept: {len(kept):,}. One for each shop: {len(shops):,} '
           f'({SAME_SHOP}: {len(kept) - len(shops):,})')
     by_state = collections.Counter(shop['state'] for shop in shops)
-    print('By state: ' + ', '.join(f'{state} {by_state[state]:,}'
-                                   for state in sorted(by_state)))
+    print('One for each shop, by state: ' + ', '.join(
+        f'{state} {by_state[state]:,}' for state in sorted(by_state)))
     _write_rows(os.path.join(cache, LIST_FILE), LIST_FIELDS, shops)
 
 
@@ -411,7 +415,7 @@ def main(argv=None):
         build_list(args.cache)
     except OutOfTime:
         print(f'Stopped after {TIME_LIMIT} seconds. Run it again to go on.')
-        return 2
+        return STOPPED
     return 0
 
 

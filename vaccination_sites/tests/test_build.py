@@ -122,21 +122,33 @@ def test_the_registry_rows_of_the_ids_wanted():
          'Provider Other Organization Name': '<UNAVAIL>'}]
 
 
+def shop_name(npi, name, created):
+    return {'NPI': npi, 'Provider Other Organization Name': name,
+            'Created Date': created}
+
+
 def test_shop_names_come_oldest_first(tmp_path):
+    """Of names from one date, the one that sorts last is the newest. An
+    empty name is none."""
     base = tmp_path / 'registry.zip'
     files = {
-        build.ROWS_CACHE: [registry_row()],
+        build.ROWS_CACHE: [registry_row(),
+                           registry_row(values={'NPI': '1003001934'})],
         build.NAMES_CACHE: [
-            {'NPI': '1871581298', 'Provider Other Organization Name': 'Newer',
-             'Created Date': '03/01/2025'},
-            {'NPI': '1871581298', 'Provider Other Organization Name': 'Older',
-             'Created Date': '12/31/2007'}]}
+            shop_name('1871581298', 'Newer', '03/01/2025'),
+            shop_name('1871581298', 'Older', '12/31/2007'),
+            shop_name('1871581298', 'Also newer', '03/01/2025'),
+            shop_name('1003001934', '', '03/01/2025')]}
     for suffix, rows in files.items():
         with open(f'{base}{suffix}', 'w', newline='', encoding='utf-8') as out:
             writer = csv.DictWriter(out, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
     found, shop_names = build.read_registry(
-        'https://example.org/registry.zip', {'1871581298'}, base)
-    assert list(found) == ['1871581298']
-    assert shop_names['1871581298'] == ['Older', 'Newer']
+        'https://example.org/registry.zip', {'1871581298', '1003001934'},
+        base)
+    assert sorted(found) == ['1003001934', '1871581298']
+    assert shop_names['1871581298'] == ['Older', 'Also newer', 'Newer']
+    assert shop_names['1003001934'] == []
+    assert build.pharmacy(found['1003001934'], shop_names['1003001934'])[
+        'name'] == 'MAIN ST DRUGS INC'
