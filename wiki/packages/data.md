@@ -1,6 +1,6 @@
 ---
 sources: data/, geo/
-checked: d925dc2
+checked: 0f15062
 ---
 
 # Data and geo
@@ -18,7 +18,7 @@ checked: d925dc2
   - `load_docs()` makes a collection the same as a list of docs.
   - Names: `SE_DB`, `TEST_DB`, `MONGO_ID`, `LOCATION`, `LOCAL`, `CLOUD`, `MONGO_URI`, `DuplicateError`, and the texts `NO_DOCS`, `SAME_ID`, `NOT_STORABLE`.
 - `data/checks.py`: `check_fields()`, `check_hours()`, `check_date()`, and `DAYS`, `START`, `END`, `WEEK`, `MAX_TEXT`.
-- `data/state_checks.py`: the data checks of each state, numbered as in [checks.md](../../plans/usa_data/checks.md), run by `make check_data` or `python -m data.state_checks [codes]`. `check_state()` runs them for one state, `main()` prints a row for each state, the totals, and what's wrong, and returns 1 if anything is. Check 1 is `areas_add_up()`. It leaves out the states in `LATER` of `states/load.py`: Puerto Rico.
+- `data/state_checks.py`: the data checks of each state, numbered as in [checks.md](../../plans/usa_data/checks.md), run by `make check_data` or `python -m data.state_checks [codes]`. `check_state()` runs them for one state, `main()` prints a row for each state, the totals, and what's wrong, and returns 1 if anything is. Check 1 is `areas_add_up()`. It checks the states of `read_covered_states()` in `states/load.py`, which leaves out Puerto Rico.
 - `geo/points.py`: `make_point(lat, lon)`, `to_lat_lon()`, `validate_point()`, `POINT`.
 - `geo/distance.py`: `distance_km()`, `haversine_km()`, `km_to_meters()`, `EARTH_RADIUS_KM`, `MAX_DISTANCE_KM`.
 - `data/bkup/demo.json` isn't code: it's the sample campaign. See [deployments](deployments.md).
