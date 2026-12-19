@@ -1,0 +1,58 @@
+"""
+Tests for the data checks of each state. Expected values come from the Census
+files: the area files of a few states, TEST_STATES, and the county file.
+make check_data runs the checks on every state.
+"""
+import csv
+import shutil
+
+import pytest
+
+import areas.load as areas_load
+import data.state_checks as checks
+from counties.load import read_counties
+
+
+def counties_of(state_fips):
+    return {county['fips']: county for county in read_counties()
+            if county['state_fips'] == state_fips}
+
+
+def file_rows(path):
+    with open(path, newline='', encoding='utf-8-sig') as tract_file:
+        return list(csv.DictReader(tract_file))
+
+
+@pytest.mark.parametrize('code', areas_load.TEST_STATES)
+def test_every_county_adds_up_in_the_files(code):
+    path = areas_load.tract_file(code)
+    state_fips = file_rows(path)[0]['STATEFP']
+    assert checks.areas_add_up(areas_load.read_areas([path]),
+                               counties_of(state_fips)) == []
+
+
+def test_a_county_with_one_person_less_is_found(tmp_path):
+    rows = file_rows(areas_load.tract_file('NY'))
+    changed = rows[0]
+    changed['POPULATION'] = str(int(changed['POPULATION']) - 1)
+    copy = tmp_path / 'census_tracts_ny.txt'
+    with open(copy, 'w', newline='', encoding='utf-8') as tract_file:
+        writer = csv.DictWriter(tract_file, fieldnames=list(changed))
+        writer.writeheader()
+        writer.writerows(rows)
+    fips = changed['STATEFP'] + changed['COUNTYFP']
+    counties = counties_of(changed['STATEFP'])
+    population = counties[fips]['population']
+    assert checks.areas_add_up(areas_load.read_areas([copy]), counties) == [
+        f'{fips} has {population - 1} people in its areas and '
+        f'{population} in the county file']
+
+
+def test_a_state_without_its_area_file_fails(monkeypatch, tmp_path, capsys):
+    shutil.copy(areas_load.tract_file('NY'), tmp_path)
+    monkeypatch.setattr(areas_load, 'RAW_DATA', str(tmp_path))
+    assert checks.main(['NY', 'CT']) == 1
+    printed = capsys.readouterr().out.splitlines()
+    assert 'NY  1 areas add up: passed' in printed
+    assert 'CT  1 areas add up: FAILED' in printed
+    assert printed[-1] == 'CT 1 areas add up: There is no area file for CT'
