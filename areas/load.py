@@ -10,7 +10,6 @@ states_on.txt are loaded, so that list turns a state on or off.
 Run from the repo root: python -m areas.load
 """
 import csv
-import glob
 import os
 
 import data.db_connect as dbc
@@ -19,8 +18,6 @@ from areas.query import (AREAS_COLLECTION, COUNTY_FIPS, GEOID,
 from geo.points import make_point
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
-# every state's file, for the site loaders and the data checks
-TRACT_FILES = sorted(glob.glob(os.path.join(RAW_DATA, 'census_tracts_*.txt')))
 STATES_ON = os.path.join(os.path.dirname(__file__), 'states_on.txt')
 # the states whose files the tests read, for their special cases: planning
 # regions, very wide counties, a city and a county of one name, one county
