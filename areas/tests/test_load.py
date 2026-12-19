@@ -1,31 +1,49 @@
 """
 Expected values come from the Census files themselves, so these tests check
-the loader against its sources rather than against copied numbers.
+the loader against its sources rather than against copied numbers. They read
+the files of a few states, TEST_STATES: make check_data checks every state.
 """
 import csv
-from collections import defaultdict
 
 import pytest
 
 import areas.load as load
-import counties.load as counties_load
+import areas.query as qry
 import data.db_connect as dbc
 from geo.points import to_lat_lon
 
 
+def file_rows(code):
+    with open(load.tract_file(code), newline='', encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def file_geoids(*codes):
+    return sorted(row['STATEFP'] + row['COUNTYFP'] + row['TRACTCE']
+                  for code in codes for row in file_rows(code))
+
+
+def stored_geoids():
+    return sorted(area[qry.GEOID]
+                  for area in dbc.read(qry.AREAS_COLLECTION, db=dbc.TEST_DB))
+
+
 @pytest.fixture
-def tract_rows():
-    rows = []
-    for path in load.TRACT_FILES:
-        with open(path, newline='', encoding='utf-8-sig') as f:
-            rows.extend(csv.DictReader(f))
-    return rows
+def states_on(monkeypatch, tmp_path):
+    """Turn on the states given, in a list of the test's own."""
+    path = tmp_path / 'states_on.txt'
+    monkeypatch.setattr(load, 'STATES_ON', str(path))
+    yield lambda *codes: path.write_text('\n'.join(codes) + '\n',
+                                         encoding='utf-8')
+    dbc.drop(qry.AREAS_COLLECTION, db=dbc.TEST_DB)
 
 
-def test_every_tract_becomes_an_area(tract_rows):
-    areas = {a['geoid']: a for a in load.read_areas()}
-    assert len(areas) == len(tract_rows)
-    for row in tract_rows:
+@pytest.mark.parametrize('code', load.TEST_STATES)
+def test_reading_a_state_gives_the_rows_of_its_file(code):
+    rows = file_rows(code)
+    areas = {a['geoid']: a for a in load.read_areas([load.tract_file(code)])}
+    assert len(areas) == len(rows)
+    for row in rows:
         county_fips = row['STATEFP'] + row['COUNTYFP']
         area = areas[county_fips + row['TRACTCE']]
         assert area[dbc.MONGO_ID] == area['geoid']
@@ -37,10 +55,22 @@ def test_every_tract_becomes_an_area(tract_rows):
             float(row['LATITUDE']), float(row['LONGITUDE']))
 
 
-def test_tract_populations_add_up_to_their_county():
-    county_population = {c['fips']: c['population']
-                         for c in counties_load.read_counties()}
-    totals = defaultdict(int)
-    for area in load.read_areas():
-        totals[area['county_fips']] += area['population']
-    assert totals == {fips: county_population[fips] for fips in totals}
+def test_only_the_states_that_are_on_are_loaded(states_on):
+    states_on('NY', 'CT')
+    load.load_areas(db=dbc.TEST_DB)
+    assert stored_geoids() == file_geoids('NY', 'CT')
+
+
+def test_turning_a_state_off_deletes_its_areas(states_on):
+    states_on('NY', 'CT')
+    load.load_areas(db=dbc.TEST_DB)
+    states_on('NY')
+    load.load_areas(db=dbc.TEST_DB)
+    assert stored_geoids() == file_geoids('NY')
+
+
+def test_a_code_without_a_file_is_refused(states_on):
+    states_on('NY', 'PR')
+    with pytest.raises(ValueError, match=f'{load.NO_FILE} PR'):
+        load.load_areas(db=dbc.TEST_DB)
+    assert stored_geoids() == []
