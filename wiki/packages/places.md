@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: e09b287
+checked: d925dc2
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -23,6 +23,8 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 
 - Each loader has `read_*()`, which only reads files and returns documents, and `load_*()`, which writes them. Tests and other loaders call `read_*()` to get the loaded data without a database.
 - `areas/raw_data/` has the tract file of every state and DC, but `areas/states_on.txt` says which are loaded, one code on each line. `read_areas()` with no files reads only those states. A caller that needs another state passes its file, `tract_file(code)`. A code without a file raises `ValueError` (`NO_FILE`).
+- `vaccination_sites/build.py` is a build step, not a loader: `python -m vaccination_sites.build --cache <folder>` reads Medicare's drug plan networks and the provider registry from the web, as streams with HTTP ranges, applies the rules of [pharmacies.md](../../plans/usa_data/pharmacies.md), and writes the list of open pharmacies into the cache folder. What it read stays there, named after the source file, so a second run reads nothing again. It stops by itself after `TIME_LIMIT` and goes on where it stopped. It needs the internet, so `make load_data` never runs it, and the loader doesn't read its list yet.
+- `LATER` in `states/load.py` holds the states outside the data of the 50 states and DC: Puerto Rico. The build step and `data/state_checks.py` leave them out.
 - States are the rows of `states/raw_data/states.csv`, each with its FIPS from `states/raw_data/census_states.txt`, joined by name in `states/load.py`, never by editing a file.
 - `candidate_sites/raw_data/extract_community_centres.py` is the only script in a raw_data/ folder. It made `candidate_sites/raw_data/osm_community_centres.geojson`, keeping only `KEPT_TAGS`, since the other tags held emails and phone numbers. It needs osmium, which the app doesn't use.
 
@@ -48,11 +50,15 @@ Each package's tests/conftest.py loads into the test database and drops it after
 
 - States, counties and areas: their tests compare the documents with the Census rows read from raw_data/ (every row, FIPS matched), and the queries with the same files and the contract in `docs/access_contract.md`. `areas/tests/test_load.py` reads the files of `TEST_STATES` only (New York, Connecticut, Nevada, Maryland and DC), and turns states on and off in a list of its own, not in `areas/states_on.txt`. Whether every county's areas add up is check 1 of `data/state_checks.py`, which `make check_data` runs for every state.
 - `vaccination_sites/tests/test_load.py`: the expected sites and skips come from the raw listing. Location and border skips are checked with MongoDB's own distances. `test_listing_counties_match_census_counties` catches a county name that matches nothing.
+- `vaccination_sites/tests/test_build.py`: each rule on rows typed in with the registry's real column names, the check digit, the name and address, one for each shop, and the order of shop names. Nothing in it reads the web.
 - `vaccination_sites/tests/test_query.py`: `get_access_providers()` against MongoDB's radius query, `get_nearest_provider()` against `distance_km()`, own sites by owner, the limit, the cache clearing, and edits made at the same moment, with a `meanwhile` fixture.
 - `candidate_sites/tests/test_load.py`: every .geojson file in raw_data/ must be one the loader names, and the community centers file may hold only the tags the loader reads, from `KEPT_TAGS` in the script, which the test reads but doesn't run.
 - `data/tests/test_loaders.py` checks that loading twice changes nothing.
 
 ## Traps
+
+- A pharmacy can have several shop names in the registry, and old ones stay. Its name is the newest, by `Created Date`. Stores that Walgreens took over from Rite Aid still list "Rite Aid" names, so a name of `CLOSED_CHAIN` gives way to the legal name.
+- The build step finds the registry's rows by the ID at the start of each line, before it parses them as CSV, which keeps reading 10 million rows quick. A file whose lines don't start with the quoted ID would match nothing.
 
 - The counts are typed in `README.md`, in `SOURCES` in `frontend/src/pages/DataPage.jsx`, and in `frontend/src/pages/DataPage.test.jsx`, which checks that they agree. Nothing compares them with the raw files, so new data with old counts fails nothing. `candidate_sites/README.md` types counts too.
 - Two loaded pharmacies can be the same in every stored field. Sites have no `_id` in the loaded docs, so `load_docs()` counts copies instead of comparing sets. Don't remove copies by content.
