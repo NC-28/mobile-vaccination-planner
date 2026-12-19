@@ -18,6 +18,8 @@ from states.query import CODE, FIPS, STATES_COLLECTION
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 STATES_CSV = os.path.join(RAW_DATA, 'states.csv')
 CENSUS_STATES = os.path.join(RAW_DATA, 'census_states.txt')
+# not in the data of the 50 states and DC: Puerto Rico comes later
+LATER = ('PR',)
 
 
 def read_census_fips(file_path=CENSUS_STATES):

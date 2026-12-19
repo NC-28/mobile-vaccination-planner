@@ -16,9 +16,7 @@ import areas.query as areas_qry
 import counties.query as counties_qry
 import states.query as states_qry
 from counties.load import read_counties
-from states.load import read_states
-
-LATER = ('PR',)  # Puerto Rico comes later, with the rest of its data
+from states.load import LATER, read_states
 
 AREAS_ADD_UP = '1 areas add up'
 PASSED = 'passed'
