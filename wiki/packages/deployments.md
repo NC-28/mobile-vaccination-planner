@@ -1,6 +1,6 @@
 ---
 sources: deployments/, server/deployment_endpoints.py, data/bkup/demo.json, makefile
-checked: e8827bd
+checked: 05c5c0f
 ---
 
 # Deployments

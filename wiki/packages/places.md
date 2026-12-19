@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: e8827bd
+checked: 05c5c0f
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -17,11 +17,12 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 | --- | --- | --- | --- |
 | `states/` | `states`, FIPS | `read_states()`, `load_states()` | `get_states()` |
 | `counties/` | `counties`, 5-digit FIPS | `read_counties()`, `load_counties()` | `get_counties(state_fips)`, and `MAX_KM_FROM_COUNTY` |
-| `areas/` | `areas`, tract GEOID | `read_areas()`, `load_areas()`, `tract_name()` | `get_areas()`, `get_access_areas()`, `get_access_area()` |
+| `areas/` | `areas`, tract GEOID | `read_areas()`, `load_areas()`, `tract_name()`, `read_states_on()`, `tract_file()`, `TRACT_FILES` | `get_areas()`, `get_access_areas()`, `get_access_area()` |
 | `vaccination_sites/` | `vaccination_sites`, made by MongoDB | `read_sites()`, `load_sites()`, `county_key()` | add, update, delete, `check_site()`, `get_access_providers()`, `get_providers_within()`, `get_nearest_provider()` |
 | `candidate_sites/` | `candidate_sites`, made by MongoDB | `read_buildings()`, `read_candidates()`, `load_candidates()` | add, update, delete, `get_hours()`, `get_access_candidates()` |
 
 - Each loader has `read_*()`, which only reads files and returns documents, and `load_*()`, which writes them. Tests and other loaders call `read_*()` to get the loaded data without a database.
+- `areas/raw_data/` has the tract file of every state and DC, but `areas/states_on.txt` says which are loaded, one code on each line. `read_areas()` with no files reads only those states. A caller that needs every state passes `TRACT_FILES`, and one state's file is `tract_file(code)`. A code without a file raises `ValueError` (`NO_FILE`).
 - States are the rows of `states/raw_data/states.csv`, each with its FIPS from `states/raw_data/census_states.txt`, joined by name in `states/load.py`, never by editing a file.
 - `candidate_sites/raw_data/extract_community_centres.py` is the only script in a raw_data/ folder. It made `candidate_sites/raw_data/osm_community_centres.geojson`, keeping only `KEPT_TAGS`, since the other tags held emails and phone numbers. It needs osmium, which the app doesn't use.
 
@@ -45,7 +46,7 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 
 Each package's tests/conftest.py loads into the test database and drops it after. See [testing](../testing.md).
 
-- States, counties and areas: their tests compare the documents with the Census rows read from raw_data/ (every row, FIPS matched, tract populations adding up to their county), and the queries with the same files and the contract in `docs/access_contract.md`.
+- States, counties and areas: their tests compare the documents with the Census rows read from raw_data/ (every row, FIPS matched), and the queries with the same files and the contract in `docs/access_contract.md`. `areas/tests/test_load.py` reads the files of `TEST_STATES` only (New York, Connecticut, Nevada, Maryland and DC), and turns states on and off in a list of its own, not in `areas/states_on.txt`. Whether every county's areas add up is check 1 of `data/state_checks.py`, which `make check_data` runs for every state.
 - `vaccination_sites/tests/test_load.py`: the expected sites and skips come from the raw listing. Location and border skips are checked with MongoDB's own distances. `test_listing_counties_match_census_counties` catches a county name that matches nothing.
 - `vaccination_sites/tests/test_query.py`: `get_access_providers()` against MongoDB's radius query, `get_nearest_provider()` against `distance_km()`, own sites by owner, the limit, the cache clearing, and edits made at the same moment, with a `meanwhile` fixture.
 - `candidate_sites/tests/test_load.py`: every .geojson file in raw_data/ must be one the loader names, and the community centers file may hold only the tags the loader reads, from `KEPT_TAGS` in the script, which the test reads but doesn't run.
@@ -60,13 +61,15 @@ Each package's tests/conftest.py loads into the test database and drops it after
 - `get_access_providers()` returns more than the radius needs, since it searches around the county. The access code does the exact check.
 - `get_nearest_provider()` ignores the radius and inactive sites. `get_providers_within()` includes inactive ones.
 - `get_hours()` leaves out sites with no hours or no such id, so callers use `.get()`.
-- A new state's tract file also changes which out-of-state pharmacies are near an area, so the pharmacy load changes too.
+- Turning a state on also changes which out-of-state pharmacies are near an area, so the pharmacy load changes too.
+- `read_areas()` with no files means the states that are on, and the other loaders and many tests call it that way. Only `data/state_checks.py` reads every state.
 - `TEXT_FIELDS` is in `vaccination_sites/query.py`, and `check_site()` applies it to candidate sites too. A text field only candidate sites have can't go there, since the vaccination site checks would raise `KeyError`.
 - The two query.py files hold separate copies of `update_site()`, `delete_site()`, `get_sites()` and `get_site()`. A fix in one goes in the other.
 - `frontend/src/limits.test.js` reads the lines that set `MAX_OWN_SITES` and `DEFAULT_CAPACITY` with a pattern, so keep each a plain assignment.
 
 ## To change it
 
+- Turning a state on or off: its code in `areas/states_on.txt`, then `make load_data`. Off deletes its areas, so campaigns in its counties can't be planned anymore. Run `make check_data` before turning one on.
 - New or changed raw data: put the file in the package's raw_data/ as downloaded, with its source and date in the package's README. For a candidate site file, add its name to `NYSED_FILES`, `USGS_TOWN_HALLS` or `OSM_COMMUNITY_CENTRES`. Then update the typed counts and run the loaders.
 - A new site field: its constant, `FIELDS`, the check in `_check()`, the loader, the models in `server/site_endpoints.py`, `docs/data/geospatial_design.md` and the frontend form. For candidate sites, `OPTIONAL_FIELDS` if it may be missing.
 - A new site type: `SITE_TYPES` in `candidate_sites/query.py`, which the API's enum reads, the loader, and the labels in `SITE_TYPES` in `frontend/src/pages/SitesPage.jsx`.

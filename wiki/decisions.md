@@ -1,6 +1,6 @@
 ---
 sources: requirements.txt, wsgi.py, makefile, server/endpoints.py, server/campaign_endpoints.py, campaigns/query.py, data/checks.py, data/db_connect.py, access/baseline.py, security/accounts.py, security/captcha.py, deployments/query.py, deployments/route.py, deployments/demo.py, frontend/package.json, frontend/src/App.jsx, frontend/src/components/AccountForm.jsx, frontend/src/components/FieldsForm.jsx, frontend/vite.config.js, frontend/src/styles/values.css
-checked: e8827bd
+checked: 05c5c0f
 ---
 
 # Decisions
@@ -54,6 +54,7 @@ Choices about the code, when they were made, and what was turned down. Where a d
 | Date | Decision | Turned down |
 | --- | --- | --- |
 | 2026-12-16 | `make load_data` writes only what differs, so ids stay and people's own sites stay. See [Data](../ARCHITECTURE.md#data) | dropping each collection and loading it again, as before, which gave every loaded site a new id |
+| 2026-12-17 | The area files of every state are in the repo, and `areas/states_on.txt` says which states are loaded. The checks of every state's data are `make check_data`, run at each refresh, and the tests read a few states. See the [USA data plan](../plans/usa_data/README.md#decisions) | loading every area file that's there; checking every state on each push |
 | 2026-12-16 | `make save_demo` saves one account's sample without its owner, and refuses a plan that uses a site only that account sees, since the repo is public | backing up everyone's data |
 
 ## The frontend
