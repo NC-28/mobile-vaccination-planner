@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: 05c5c0f
+checked: e09b287
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -17,12 +17,12 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 | --- | --- | --- | --- |
 | `states/` | `states`, FIPS | `read_states()`, `load_states()` | `get_states()` |
 | `counties/` | `counties`, 5-digit FIPS | `read_counties()`, `load_counties()` | `get_counties(state_fips)`, and `MAX_KM_FROM_COUNTY` |
-| `areas/` | `areas`, tract GEOID | `read_areas()`, `load_areas()`, `tract_name()`, `read_states_on()`, `tract_file()`, `TRACT_FILES` | `get_areas()`, `get_access_areas()`, `get_access_area()` |
+| `areas/` | `areas`, tract GEOID | `read_areas()`, `load_areas()`, `tract_name()`, `read_states_on()`, `tract_file()` | `get_areas()`, `get_access_areas()`, `get_access_area()` |
 | `vaccination_sites/` | `vaccination_sites`, made by MongoDB | `read_sites()`, `load_sites()`, `county_key()` | add, update, delete, `check_site()`, `get_access_providers()`, `get_providers_within()`, `get_nearest_provider()` |
 | `candidate_sites/` | `candidate_sites`, made by MongoDB | `read_buildings()`, `read_candidates()`, `load_candidates()` | add, update, delete, `get_hours()`, `get_access_candidates()` |
 
 - Each loader has `read_*()`, which only reads files and returns documents, and `load_*()`, which writes them. Tests and other loaders call `read_*()` to get the loaded data without a database.
-- `areas/raw_data/` has the tract file of every state and DC, but `areas/states_on.txt` says which are loaded, one code on each line. `read_areas()` with no files reads only those states. A caller that needs every state passes `TRACT_FILES`, and one state's file is `tract_file(code)`. A code without a file raises `ValueError` (`NO_FILE`).
+- `areas/raw_data/` has the tract file of every state and DC, but `areas/states_on.txt` says which are loaded, one code on each line. `read_areas()` with no files reads only those states. A caller that needs another state passes its file, `tract_file(code)`. A code without a file raises `ValueError` (`NO_FILE`).
 - States are the rows of `states/raw_data/states.csv`, each with its FIPS from `states/raw_data/census_states.txt`, joined by name in `states/load.py`, never by editing a file.
 - `candidate_sites/raw_data/extract_community_centres.py` is the only script in a raw_data/ folder. It made `candidate_sites/raw_data/osm_community_centres.geojson`, keeping only `KEPT_TAGS`, since the other tags held emails and phone numbers. It needs osmium, which the app doesn't use.
 
