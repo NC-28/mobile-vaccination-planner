@@ -8,7 +8,7 @@ this says what has to be true afterwards, not how to write it.
 
 | | Today | Why it breaks | Afterwards |
 | --- | --- | --- | --- |
-| 1 | `areas/load.py` loads every area file it finds | All 52 files will be there, also of states that aren't ready | It loads the areas of the states that are on |
+| 1 | `areas/load.py` loads every area file it finds | All 51 files will be there, also of states that aren't ready | It loads the areas of the states that are on |
 | 2 | `vaccination_sites/load.py` reads New York's Medicaid list, and keeps pharmacies of other states within 10 km | Only New York has this list | It reads the national file, for all states at once. The 10 km rule goes |
 | 3 | `candidate_sites/load.py` reads New York's education files | The same | It reads the five national files, with the rules in [candidate_sites.md](candidate_sites.md) |
 | 4 | A pharmacy has to be within 100 km of its county's center (`vaccination_sites/load.py` and `query.py`) | It would refuse 27 real pharmacies in very wide counties, such as 6 in Clark County, Nevada | Within 100 km of its county's center, or of any area of its county. That refuses none |
@@ -25,7 +25,8 @@ In number 5, checking every area for each new unit is 84,414 distances. Looking 
 nearest area in the database is quicker: it already has an index on their location.
 
 Number 7 also makes today's county picker usable for other states, without touching the
-frontend.
+frontend. Numbers 7 and 8 only matter once other states are on, so they wait for the
+frontend that picks a state.
 
 ## Stays as it is
 
@@ -66,7 +67,8 @@ areas, so measure this one again.
 
 The data files grow from 3.5 to about 50 MB. The API never reads them, so leave the
 `raw_data` folders out of what's deployed. Even with them it would fit: the limit for a
-Python function is 500 MB.
+Python function is 500 MB. Leaving them out changes what Vercel deploys, so that's the
+owner's to decide, and the build leaves them in.
 
 ## Tests
 
