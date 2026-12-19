@@ -90,7 +90,7 @@ Columns used from `npidata_pfile_*.csv`:
 | `NPI` | The ID that joins the two files |
 | `Entity Type Code` | `2` is an organization, `1` a person |
 | `Provider Organization Name (Legal Business Name)` | The name, if there's no shop name |
-| `Provider First Line Business Practice Location Address`, the second line, and the city, state and postal code of the same address | Where it is. The mailing address is often the chain's head office: never use that one |
+| `Provider First Line Business Practice Location Address`, and the city, state and postal code of the same address | Where it is. The mailing address is often the chain's head office: never use that one. The second line, such as a suite, isn't used: the street is one field, and the lookups go by the first line |
 | `Healthcare Provider Taxonomy Code_1` to `_15`, with `Healthcare Provider Primary Taxonomy Switch_1` to `_15` | What kind of pharmacy it is |
 | `NPI Deactivation Date`, `NPI Reactivation Date` | Leave out the deactivated ones |
 

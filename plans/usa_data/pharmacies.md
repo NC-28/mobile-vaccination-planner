@@ -41,7 +41,8 @@ Look each ID up in the registry's monthly file. All 67,848 were in it.
   legal name is often a company nobody knows: "Wal-Mart Stores East LP" is "Walmart
   Pharmacy 10-5087". 55,802 have one. The others go by their legal name.
   Of several shop names, the newest counts, by the date the registry gives
-  it: the old ones stay in the registry. Found while building: 11 stores
+  it: the old ones stay in the registry. Of names from the same date, the
+  one that sorts last, and an empty name is none. Found while building: 11 stores
   that Walgreens took over from Rite Aid still had their "Rite Aid" name
   first, and 2 had no other. A shop name that starts with "Rite Aid" gives
   way to the legal name, since that chain closed all its stores in 2025.
