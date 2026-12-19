@@ -12,10 +12,8 @@ and counted. The sites that people added stay as they are.
 
 Run from the repo root: python -m candidate_sites.load
 """
-import bisect
 import collections
 import json
-import math
 import os
 
 import areas.query as areas_qry
@@ -25,8 +23,8 @@ import data.db_connect as dbc
 import states.query as states_qry
 from areas.load import read_areas
 from counties.load import read_counties
-from geo.distance import distance_km, haversine_km
-from geo.points import make_point, to_lat_lon
+from geo.distance import latitude, nearest, within_km
+from geo.points import make_point
 from counties.query import MAX_KM_FROM_COUNTY
 from security.owners import owned_by
 from states.load import read_states
@@ -146,7 +144,9 @@ def read_candidates():
     counties = {c[dbc.MONGO_ID]: c for c in read_counties()}
     by_name = {(c[counties_qry.STATE_FIPS], county_key(c[counties_qry.NAME])):
                c for c in counties.values()}
-    tracts = sorted(read_areas(), key=_latitude)
+    tracts = sorted(read_areas(), key=lambda tract: latitude(
+        tract[dbc.LOCATION]))
+    tract_points = [tract[dbc.LOCATION] for tract in tracts]
     area_points = collections.defaultdict(list)  # county FIPS -> points
     for tract in tracts:
         area_points[tract[areas_qry.COUNTY_FIPS]].append(tract[dbc.LOCATION])
@@ -162,9 +162,10 @@ def read_candidates():
             if key not in by_name:
                 raise ValueError(f'No Census county for {building}')
             county = by_name[key]
-        if not county or not _in_reach(building.location,
-                                       area_points[county[dbc.MONGO_ID]]):
-            county = counties[_nearest_tract(building.location, tracts)
+        if not county or not within_km(building.location,
+                                       area_points[county[dbc.MONGO_ID]],
+                                       MAX_KM_FROM_COUNTY):
+            county = counties[tracts[nearest(building.location, tract_points)]
                               [areas_qry.COUNTY_FIPS]]
         sites.append({
             qry.NAME: building.name,
@@ -176,34 +177,6 @@ def read_candidates():
             qry.CAPACITY: qry.DEFAULT_CAPACITY,
         })
     return sites, skipped
-
-
-def _in_reach(location, points):
-    """Whether location is within MAX_KM_FROM_COUNTY of one of points."""
-    return any(distance_km(location, point) <= MAX_KM_FROM_COUNTY
-               for point in points)
-
-
-def _nearest_tract(location, tracts):
-    """
-    tracts are sorted by latitude. Search outwards from location's, and stop
-    once the latitude alone is further away than the nearest found.
-    """
-    lat, lon = to_lat_lon(location)
-    middle = bisect.bisect(tracts, lat, key=_latitude)
-    nearest, nearest_km = None, math.inf
-    for side in (tracts[middle:], reversed(tracts[:middle])):
-        for tract in side:
-            if haversine_km(lat, lon, _latitude(tract), lon) > nearest_km:
-                break
-            km = distance_km(location, tract[dbc.LOCATION])
-            if km < nearest_km:
-                nearest, nearest_km = tract, km
-    return nearest
-
-
-def _latitude(tract):
-    return to_lat_lon(tract[dbc.LOCATION])[0]
 
 
 def load_candidates(db=dbc.SE_DB):
