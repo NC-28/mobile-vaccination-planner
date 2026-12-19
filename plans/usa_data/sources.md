@@ -95,7 +95,8 @@ Columns used from `npidata_pfile_*.csv`:
 | `NPI Deactivation Date`, `NPI Reactivation Date` | Leave out the deactivated ones |
 
 The shop names are in `othername_pfile_*.csv` in the same zip (`NPI`,
-`Provider Other Organization Name`, `Provider Other Organization Name Type Code`).
+`Provider Other Organization Name`, `Provider Other Organization Name Type Code`, and
+`Created Date`, which says which shop name is the newest).
 In the main file, that column only says `<UNAVAIL>`.
 
 **Don't use its lookup service for this.** `npiregistry.cms.hhs.gov/api` is fine for
