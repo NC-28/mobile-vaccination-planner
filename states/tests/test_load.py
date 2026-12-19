@@ -21,6 +21,11 @@ def csv_rows():
     return read_rows(load.STATES_CSV)
 
 
+def test_the_covered_states_are_all_but_puerto_rico(csv_rows):
+    assert sorted(d['code'] for d in load.read_covered_states()) == sorted(
+        row['Abbrev'] for row in csv_rows if row['State'] != 'Puerto Rico')
+
+
 def test_every_state_gets_its_census_fips(csv_rows):
     census = read_rows(load.CENSUS_STATES, encoding='utf-8-sig')
     census_fips = {row['STNAME']: row['STATEFP'] for row in census}

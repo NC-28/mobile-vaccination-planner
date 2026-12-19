@@ -16,7 +16,7 @@ import areas.query as areas_qry
 import counties.query as counties_qry
 import states.query as states_qry
 from counties.load import read_counties
-from states.load import LATER, read_states
+from states.load import read_covered_states
 
 AREAS_ADD_UP = '1 areas add up'
 PASSED = 'passed'
@@ -55,8 +55,8 @@ def check_state(code, counties):
 
 def main(codes):
     """Check these states, or all of them, print it, and return 0 or 1."""
-    states = {state[states_qry.CODE]: state for state in read_states()
-              if state[states_qry.CODE] not in LATER}
+    states = {state[states_qry.CODE]: state
+              for state in read_covered_states()}
     unknown = [code for code in codes if code not in states]
     if unknown:
         print(f'{", ".join(unknown)} {NOT_A_STATE}')

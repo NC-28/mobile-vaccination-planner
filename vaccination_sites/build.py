@@ -30,7 +30,7 @@ import zlib
 from datetime import datetime
 
 import states.query as states_qry
-from states.load import LATER, read_states
+from states.load import read_covered_states
 
 TIME_LIMIT = 9 * 60
 STOPPED = 3  # the exit code of a stop, which argparse doesn't use
@@ -102,6 +102,8 @@ NOT_PUBLIC = ('3 a hospital, institution, mail, home infusion, nuclear or '
               'military pharmacy')
 ONLY_LONG_TERM_CARE = '4 long-term care'
 NOT_OPEN_TYPE = '6 none of its types is retail, pharmacy, pharmacist or tribal'
+RULES = (PERSON_OR_DEACTIVATED, OUTSIDE, NOT_PUBLIC, ONLY_LONG_TERM_CARE,
+         NOT_OPEN_TYPE)
 SAME_SHOP = 'the same name at the same address'
 
 # The list, sorted by ID
@@ -383,8 +385,7 @@ def build_list(cache):
         cache, f'{os.path.basename(registry)}_for_{os.path.basename(plans)}'))
     print(f'Registry: {registry}')
     print(f'  found: {len(rows):,}')
-    states = {state[states_qry.CODE] for state in read_states()
-              if state[states_qry.CODE] not in LATER}
+    states = {state[states_qry.CODE] for state in read_covered_states()}
     left_out, kept = collections.Counter(), []
     for npi in sorted(rows):
         rule = left_out_by(rows[npi], shop_names[npi], states)
@@ -393,7 +394,7 @@ def build_list(cache):
         else:
             kept.append(pharmacy(rows[npi], shop_names[npi]))
     shops = one_per_shop(kept)
-    for rule in sorted(left_out):
+    for rule in RULES:
         print(f'  left out by {rule}: {left_out[rule]:,}')
     print(f'Kept: {len(kept):,}. One for each shop: {len(shops):,} '
           f'({SAME_SHOP}: {len(kept) - len(shops):,})')

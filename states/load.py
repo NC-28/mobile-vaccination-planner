@@ -46,6 +46,11 @@ def read_states(file_path=STATES_CSV, census_path=CENSUS_STATES):
     return states
 
 
+def read_covered_states():
+    """Return the 50 states and DC: every state but those of LATER."""
+    return [state for state in read_states() if state[CODE] not in LATER]
+
+
 def _to_doc(row, fips_by_name):
     fips = fips_by_name[row['State']]
     return {

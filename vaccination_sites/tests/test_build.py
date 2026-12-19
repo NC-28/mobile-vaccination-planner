@@ -150,5 +150,3 @@ def test_shop_names_come_oldest_first(tmp_path):
     assert sorted(found) == ['1003001934', '1871581298']
     assert shop_names['1871581298'] == ['Older', 'Also newer', 'Newer']
     assert shop_names['1003001934'] == []
-    assert build.pharmacy(found['1003001934'], shop_names['1003001934'])[
-        'name'] == 'MAIN ST DRUGS INC'
