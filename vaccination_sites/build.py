@@ -8,8 +8,11 @@ the rules of plans/usa_data/pharmacies.md. Both sources are read as streams,
 with HTTP ranges, and never saved whole. Standard library only.
 
 Run from the repo root: python -m vaccination_sites.build --cache <folder>
-What it read stays in the cache folder. It stops by itself after
-TIME_LIMIT seconds, and run again, it goes on where it stopped.
+What it read stays in the cache folder, a whole file at a time: a drug plan
+part, or one of the registry's two files. It stops by itself after
+TIME_LIMIT seconds, and run again, it goes on with the first file not
+read. A file it stopped in is read again from its start, since a stream
+can't go on in the middle without the file being saved.
 """
 import argparse
 import collections
@@ -20,17 +23,18 @@ import re
 import struct
 import sys
 import time
+import urllib.parse
 import urllib.request
 import zlib
 from datetime import datetime
 
 import states.query as states_qry
 from states.load import LATER, read_states
-from vaccination_sites.load import CLOSED_CHAIN
 
 TIME_LIMIT = 9 * 60
 CHUNK = 1024 * 1024
 DEFLATED = 8  # the zip method that compresses
+PARTIAL = 206  # the HTTP answer with the bytes asked for
 
 # Medicare's drug plan networks: the newest file in CMS's catalog
 CATALOG = 'https://data.cms.gov/data.json'
@@ -85,6 +89,10 @@ ONLY_INSTITUTIONS = ('GENOA HEALTHCARE', 'HEALTHDIRECT', 'PHARMERICA',
                      'PHARMACY CORPORATION OF AMERICA', 'OMNICARE',
                      'POLARIS')
 
+# A chain that closed all its stores in 2025. Walgreens took some over, and
+# the registry still has their old shop name
+CLOSED_CHAIN = 'RITE AID'
+
 # Why a pharmacy is left out, in the order of the rules
 PERSON_OR_DEACTIVATED = '1 a person, or a deactivated ID'
 OUTSIDE = '2 outside the 50 states and DC'
@@ -97,6 +105,9 @@ SAME_SHOP = 'the same name at the same address'
 # The list, sorted by ID
 LIST_FIELDS = ('npi', 'name', 'street', 'city', 'state', 'zip')
 LIST_FILE = 'pharmacy_list.csv'
+# the ends of the names of the registry's two files in the cache
+ROWS_CACHE = '_rows.csv'
+NAMES_CACHE = '_shop_names.csv'
 
 stop_at = None  # when it stops by itself
 
@@ -170,7 +181,7 @@ def pharmacy(row, shop_names):
     stores of that chain are open under another company now.
     """
     name = shop_names[-1] if shop_names else row[LEGAL_NAME]
-    if CLOSED_CHAIN in name.upper():
+    if name.upper().startswith(CLOSED_CHAIN):
         name = row[LEGAL_NAME]
     return dict(zip(LIST_FIELDS, (row[NPI], name, row[STREET], row[CITY],
                                   row[STATE], row[ZIP][:5])))
@@ -183,13 +194,17 @@ def one_per_shop(pharmacies):
         shop = tuple(' '.join(found[field].upper().split())
                      for field in LIST_FIELDS[1:])
         shops.setdefault(shop, found)
-    return sorted(shops.values(), key=lambda p: p['npi'])
+    return list(shops.values())
 
 
 def _open(url, byte_range=None):
     headers = {'Range': f'bytes={byte_range}'} if byte_range else {}
-    return urllib.request.urlopen(
+    answer = urllib.request.urlopen(
         urllib.request.Request(url, headers=headers), timeout=120)
+    if byte_range and answer.status != PARTIAL:
+        answer.close()
+        raise ValueError(f'{url} sent all of it, not bytes {byte_range}')
+    return answer
 
 
 def _read(url, byte_range=None):
@@ -253,11 +268,12 @@ def part_numbers(url, method, start):
 def read_drug_plans(url, cache):
     """The retail PHARMACY_NUMBERs of every part, each part cached."""
     members = zip_members(url)
-    numbers = set()
+    numbers, parts = set(), 0
     for name, (method, _, start) in sorted(members.items()):
         part = PART.match(name)
         if not part:
             continue
+        parts += 1
         path = os.path.join(cache, f'{os.path.basename(url)}_part'
                                    f'{part.group(1)}.txt')
         if not os.path.exists(path):
@@ -265,14 +281,16 @@ def read_drug_plans(url, cache):
             _write_lines(path, sorted(part_numbers(url, method, start)))
         with open(path, encoding='utf-8') as part_file:
             numbers.update(part_file.read().split())
+    if not parts:
+        raise ValueError(f'{url} has no pharmacy networks file')
     return numbers
 
 
 def newest_registry():
     """The address of the registry's newest monthly file."""
     page = _read(REGISTRY_PAGE).decode('latin-1')
-    return urllib.request.urljoin(REGISTRY_PAGE,
-                                  REGISTRY_FILE.search(page).group(0))
+    return urllib.parse.urljoin(REGISTRY_PAGE,
+                                REGISTRY_FILE.search(page).group(0))
 
 
 def member_lines(url, method, packed, start):
@@ -300,14 +318,13 @@ def _rows(lines, npis):
             yield dict(zip(header, next(csv.reader([line.decode().rstrip()]))))
 
 
-def read_registry(url, npis, cache):
+def read_registry(url, npis, base):
     """
     Return ({NPI: row}, {NPI: shop names, the oldest first}) for these IDs,
     from the main file and the file of other names, each cached with only
-    the columns used.
+    the columns used, in files whose names start with base.
     """
-    base = os.path.join(cache, os.path.basename(url))
-    rows_path, names_path = f'{base}_rows.csv', f'{base}_shop_names.csv'
+    rows_path, names_path = f'{base}{ROWS_CACHE}', f'{base}{NAMES_CACHE}'
     if not (os.path.exists(rows_path) and os.path.exists(names_path)):
         members = zip_members(url)
     if not os.path.exists(rows_path):
@@ -357,7 +374,9 @@ def build_list(cache):
     print(f'  retail pharmacies read: {len(numbers):,}, of them not "10" '
           f'and a valid ID: {len(numbers) - len(npis):,}')
     registry = newest_registry()
-    rows, shop_names = read_registry(registry, npis, cache)
+    # rows read for the IDs of this drug plan file
+    rows, shop_names = read_registry(registry, npis, os.path.join(
+        cache, f'{os.path.basename(registry)}_for_{os.path.basename(plans)}'))
     print(f'Registry: {registry}')
     print(f'  found: {len(rows):,}')
     states = {state[states_qry.CODE] for state in read_states()

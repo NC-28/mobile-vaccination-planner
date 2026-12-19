@@ -10,6 +10,10 @@ import pytest
 import vaccination_sites.build as build
 
 STATES = {'NY', 'NJ', 'DC'}
+CITY = 'Provider Business Practice Location Address City Name'
+STATE = 'Provider Business Practice Location Address State Name'
+ZIP = 'Provider Business Practice Location Address Postal Code'
+IN_PUERTO_RICO = {STATE: 'PR'}
 RETAIL = '3336C0003X'
 LONG_TERM_CARE = '3336L0003X'
 LEGAL_NAME = 'Provider Organization Name (Legal Business Name)'
@@ -25,9 +29,8 @@ def registry_row(*types, values=None):
         'NPI': '1871581298', 'Entity Type Code': '2',
         LEGAL_NAME: 'MAIN ST DRUGS INC',
         'Provider First Line Business Practice Location Address': '1 MAIN ST',
-        'Provider Business Practice Location Address City Name': 'BINGHAMTON',
-        'Provider Business Practice Location Address State Name': 'NY',
-        'Provider Business Practice Location Address Postal Code': '139011234'})
+        CITY: 'BINGHAMTON',
+        STATE: 'NY', ZIP: '139011234'})
     for n, code in enumerate(types or (RETAIL,), start=1):
         row[f'Healthcare Provider Taxonomy Code_{n}'] = code
         row[f'Healthcare Provider Primary Taxonomy Switch_{n}'] = (
@@ -52,9 +55,11 @@ def test_the_check_digit():
      build.PERSON_OR_DEACTIVATED),
     (registry_row(values={'NPI Deactivation Date': '05/01/2025',
                           'NPI Reactivation Date': '06/02/2025'}), [], None),
-    (registry_row(values={
-        'Provider Business Practice Location Address State Name': 'PR'}),
-     [], build.OUTSIDE),
+    (registry_row(values=IN_PUERTO_RICO), [], build.OUTSIDE),
+    (registry_row(values=dict(IN_PUERTO_RICO, **{'Entity Type Code': '1'})),
+     [], build.PERSON_OR_DEACTIVATED),
+    (registry_row('282N00000X', RETAIL, values=IN_PUERTO_RICO), [],
+     build.OUTSIDE),
     (registry_row('282N00000X', RETAIL), [], build.NOT_PUBLIC),
     (registry_row('3336M0002X', RETAIL), [], build.NOT_PUBLIC),
     (registry_row(LONG_TERM_CARE, RETAIL), [], None),
@@ -68,7 +73,8 @@ def test_the_check_digit():
     (registry_row('332800000X'), [], None),
     (registry_row('207Q00000X'), [], build.NOT_OPEN_TYPE),
 ], ids=['a retail pharmacy', 'a person', 'a deactivated ID',
-        'deactivated and reactivated', 'in Puerto Rico', 'a hospital',
+        'deactivated and reactivated', 'in Puerto Rico',
+        'a person in Puerto Rico', 'a hospital in Puerto Rico', 'a hospital',
         'by mail', 'a nursing home pharmacy that also says retail',
         'a nursing home pharmacy', 'the same from Genoa',
         'the same with Genoa as its shop name', "a pharmacist's shop",
@@ -119,8 +125,8 @@ def test_the_registry_rows_of_the_ids_wanted():
 def test_shop_names_come_oldest_first(tmp_path):
     base = tmp_path / 'registry.zip'
     files = {
-        '_rows.csv': [dict(registry_row(), NPI='1871581298')],
-        '_shop_names.csv': [
+        build.ROWS_CACHE: [registry_row()],
+        build.NAMES_CACHE: [
             {'NPI': '1871581298', 'Provider Other Organization Name': 'Newer',
              'Created Date': '03/01/2025'},
             {'NPI': '1871581298', 'Provider Other Organization Name': 'Older',
@@ -131,6 +137,6 @@ def test_shop_names_come_oldest_first(tmp_path):
             writer.writeheader()
             writer.writerows(rows)
     found, shop_names = build.read_registry(
-        'https://example.org/registry.zip', {'1871581298'}, tmp_path)
+        'https://example.org/registry.zip', {'1871581298'}, base)
     assert list(found) == ['1871581298']
     assert shop_names['1871581298'] == ['Older', 'Newer']

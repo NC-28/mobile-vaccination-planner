@@ -24,6 +24,7 @@ from geo.distance import distance_km
 from geo.points import make_point
 from security.owners import owned_by
 from states.load import read_states
+from vaccination_sites.build import CLOSED_CHAIN
 
 MEDICAID_PHARMACIES = os.path.join(os.path.dirname(__file__), 'raw_data',
                                    'medicaid_pharmacies.csv')
@@ -32,7 +33,6 @@ DEFAULT_CAPACITY = 100  # the optimizer doesn't use it
 BORDER_KM = 10  # out-of-state sites this close to an area are kept
 
 # Values in the listing
-CLOSED_CHAIN = 'RITE AID'  # closed all its stores in 2025
 OUT_OF_STATE = 'OUT OF STATE'  # the county given outside New York
 
 # Why a row is skipped
