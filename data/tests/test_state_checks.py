@@ -8,6 +8,9 @@ import csv
 import pytest
 
 import areas.load as areas_load
+import candidate_sites.query as candidates_qry
+import counties.query as counties_qry
+import data.db_connect as dbc
 import data.state_checks as checks
 import vaccination_sites.build as build
 from counties.load import read_counties
@@ -89,3 +92,41 @@ def test_each_pharmacy_check_finds_its_fault():
         checks.NO_CLOSED_CHAIN: [
             f'1003007386 {build.CLOSED_CHAIN.title()} #1',
             f'1003010208 {checks.ECKERD} #10825']}
+
+
+def candidate(kind, county):
+    """A candidate site of this kind at the center of this county."""
+    return {candidates_qry.SITE_TYPE: kind,
+            candidates_qry.COUNTY_FIPS: county[counties_qry.FIPS],
+            candidates_qry.NAME: 'Example Hall', candidates_qry.ADDRESS: '',
+            dbc.LOCATION: county[dbc.LOCATION]}
+
+
+def test_checks_9_and_10_find_their_faults(monkeypatch):
+    """
+    On Delaware's three counties: one with a school, one with only a
+    community center, which check 9 doesn't count, and one with a library
+    placed in another county, over MAX_KM_FROM_COUNTY from every area of its
+    own. A county of WITHOUT_SITE is let pass.
+    """
+    counties = counties_of('10')
+    first, second, third = (counties[fips] for fips in sorted(counties))
+    far = next(county for county in read_counties()
+               if county[counties_qry.STATE_FIPS] != '10'
+               and county[counties_qry.STATE_FIPS] != '24')
+    sites = [candidate(candidates_qry.SCHOOL, first),
+             candidate(candidates_qry.COMMUNITY_CENTER, second),
+             {**candidate(candidates_qry.LIBRARY, third),
+              dbc.LOCATION: far[dbc.LOCATION]}]
+    areas = areas_load.read_areas([areas_load.tract_file('DE')])
+    found = checks.candidate_checks(sites, counties, areas)
+    assert found == {
+        checks.SITES_BY_COUNTY: [
+            f'{second[counties_qry.FIPS]} {second[counties_qry.NAME]} '
+            'has none'],
+        checks.SITES_NEAR: [
+            f'Example Hall, , is over {checks.MAX_KM_FROM_COUNTY} km from '
+            f'every area of {third[counties_qry.FIPS]}']}
+    monkeypatch.setattr(checks, 'WITHOUT_SITE', (second[counties_qry.FIPS],))
+    assert checks.candidate_checks(sites, counties, areas)[
+        checks.SITES_BY_COUNTY] == []

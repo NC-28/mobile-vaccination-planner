@@ -5,7 +5,6 @@ expected values come from those files, the Census files and MongoDB.
 """
 import collections
 import csv
-import glob
 import json
 import os
 
@@ -31,18 +30,17 @@ from security.security import OWNER
 DIRECTORY = {
     '100001': {build.DEGREES: '1', build.SECTOR: '1', build.ACTIVE: '1'},
     '100002': {build.DEGREES: '2', build.SECTOR: '1', build.ACTIVE: '1'}}
-CONNECTICUT_FIPS = '09'
 # Radii to search for a site's nearest area, smallest first: the first one
 # that finds any area finds the nearest.
-SEARCH_KM = (1, 10, 100)
+SEARCH_KM = (1, 10, 100, 1000)
 
 
 def school(name, school_id='010000500870'):
-    return {build.SCHOOL_ID: school_id, build.SCHOOL_NAME: name}
+    return {build.SCHOOL_ID: school_id, build.NCES_NAME: name}
 
 
 def college(unit, name='Example College'):
-    return {build.COLLEGE_ID: unit, load.NAME: name}
+    return {build.COLLEGE_ID: unit, build.NCES_NAME: name}
 
 
 def library(kind, status='00'):
@@ -124,43 +122,49 @@ def read_result():
 @pytest.fixture(scope='module')
 def source_places():
     """
-    (kind, state, name or None, lon, lat, the county the source names or
-    None) of every place in the files of TEST_STATES, read directly.
+    {(kind, name or None, lon, lat): (the state its source names, the county
+    it names or None, why its rule leaves it out or None)} of every place in
+    the files of TEST_STATES, read directly, and its count.
     """
-    places = []
+    places = collections.Counter()
+    online = {row[build.SCHOOL_ID] for row in load._rows(build.ONLINE_SCHOOLS)}
+    directory = {row[build.COLLEGE_ID]: row
+                 for row in load._rows(build.COLLEGE_TYPES)}
 
-    def add(kind, state, name, lon, lat, county=None):
+    def add(kind, state, name, lon, lat, county=None, reason=None):
         if state in areas_load.TEST_STATES:
-            places.append((kind, state, name or None, float(lon), float(lat),
-                           county))
+            places[(kind, name or None, float(lon), float(lat)),
+                   (state, county, reason or (None if name else load.NO_NAME))
+                   ] += 1
 
     for row in build.school_rows():
-        add(qry.SCHOOL, row['STATE'], row[build.SCHOOL_NAME], row['LON'],
-            row['LAT'], row['CNTY'])
-    with open(load.COLLEGES, newline='', encoding=build.NCES_ENCODING) as f:
-        for values in csv.reader(f, delimiter=build.NCES_DELIMITER):
-            row = dict(zip(load.COLLEGE_COLUMNS, values))
-            add(qry.COLLEGE, row['STATE'], row['NAME'], row['LON'],
-                row['LAT'], row['CNTY'])
-    with open(build.LIBRARIES, newline='', encoding=build.ENCODING) as f:
-        for row in csv.DictReader(f):
-            add(qry.LIBRARY, row[build.STATE], row[build.LIBRARY_NAME],
-                row[build.LONGITUDE], row[build.LATITUDE],
-                row[build.TRACT][:5])
-    for path in glob.glob(load.TOWN_HALLS.format('*')):
-        with open(path, encoding=build.ENCODING) as f:
-            for feature in json.load(f)[build.FEATURES]:
-                props = feature[build.PROPERTIES]
-                add(qry.TOWN_HALL, props[load.USGS_STATE],
-                    props[load.USGS_NAME],
-                    *feature[build.GEOMETRY][build.COORDINATES])
-    with open(build.COMMUNITY_CENTRES, encoding=build.ENCODING) as f:
-        for feature in json.load(f)[build.FEATURES]:
+        add(qry.SCHOOL, row[build.NCES_STATE], row[build.NCES_NAME],
+            row[build.NCES_LON], row[build.NCES_LAT], row[build.NCES_COUNTY],
+            load.school_reason(row, online))
+    for row in build.nces_rows(build.COLLEGES, build.COLLEGE_COLUMNS):
+        add(qry.COLLEGE, row[build.NCES_STATE], row[build.NCES_NAME],
+            row[build.NCES_LON], row[build.NCES_LAT], row[build.NCES_COUNTY],
+            load.college_reason(row, directory))
+    for row in load._rows(build.LIBRARIES):
+        add(qry.LIBRARY, row[build.STATE], row[build.LIBRARY_NAME],
+            row[build.LONGITUDE], row[build.LATITUDE],
+            row[build.TRACT][:load.TRACT_COUNTY], load.library_reason(row))
+    for page in range(1, load.TOWN_HALL_PAGES + 1):
+        for feature in features(load.TOWN_HALLS.format(page)):
             props = feature[build.PROPERTIES]
-            add(qry.COMMUNITY_CENTER, props[build.FOUND_IN],
-                props[build.TAGS].get(build.NAME_TAG),
+            add(qry.TOWN_HALL, props[load.USGS_STATE], props[load.USGS_NAME],
                 *feature[build.GEOMETRY][build.COORDINATES])
+    for feature in features(build.COMMUNITY_CENTRES):
+        props = feature[build.PROPERTIES]
+        add(qry.COMMUNITY_CENTER, props[build.FOUND_IN],
+            props[build.TAGS].get(build.NAME_TAG),
+            *feature[build.GEOMETRY][build.COORDINATES])
     return places
+
+
+def features(path):
+    with open(path, encoding=build.ENCODING) as f:
+        return json.load(f)[build.FEATURES]
 
 
 def place_key(kind, name, location):
@@ -168,18 +172,26 @@ def place_key(kind, name, location):
     return kind, name or None, lon, lat
 
 
-def test_every_place_of_the_states_is_a_site_or_skipped(
-        source_places, read_result):
-    """Each of its own kind, with its own name and point."""
+def test_each_place_is_kept_or_left_out_by_its_rule(source_places,
+                                                    read_result):
+    """
+    Each of its own kind, with its own name and point. A place that its
+    rule keeps is a site, or refused for its state, which another test
+    tries.
+    """
     sites, skipped = read_result
     found = collections.Counter(
         place_key(site[qry.SITE_TYPE], site[qry.NAME], site[dbc.LOCATION])
-        for site in sites)
-    found.update(place_key(place.site_type, place.name, place.location)
-                 for _, place in skipped
-                 if place.state in areas_load.TEST_STATES)
-    assert found == collections.Counter(
-        place[:1] + place[2:5] for place in source_places)
+        + (None,) for site in sites)
+    found.update(
+        place_key(place.site_type, place.name, place.location)
+        + (None if reason == load.OTHER_STATE else reason,)
+        for reason, place in skipped
+        if place.state in areas_load.TEST_STATES)
+    expected = collections.Counter()
+    for (key, (_, _, reason)), n in source_places.items():
+        expected[key + (reason,)] += n
+    assert found == expected
 
 
 def test_only_places_outside_the_states_are_left_out_for_it(read_result):
@@ -188,62 +200,63 @@ def test_only_places_outside_the_states_are_left_out_for_it(read_result):
                for reason, place in read_result[1])
 
 
-@pytest.fixture(scope='module')
-def county_areas():
-    """County FIPS -> the points of its areas, of TEST_STATES."""
-    points = collections.defaultdict(list)
-    for area in areas_load.read_areas(
-            [areas_load.tract_file(code) for code in areas_load.TEST_STATES]):
-        points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
-    return points
+@pytest.fixture
+def test_states_areas():
+    """The areas of TEST_STATES in the test database, dropped after."""
+    areas = areas_load.read_areas(
+        [areas_load.tract_file(code) for code in areas_load.TEST_STATES])
+    dbc.load_docs(areas_qry.AREAS_COLLECTION, areas, db=dbc.TEST_DB)
+    yield areas_load.points_by_county(areas)
+    dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
 
 
-def test_a_source_county_near_the_place_is_kept(source_places, read_result,
-                                                county_areas):
-    """Outside Connecticut, where the 2020 Census has it."""
-    named = {place[:1] + place[2:5]: place[5] for place in source_places}
-    kept = 0
-    for site in read_result[0]:
-        county = named[place_key(site[qry.SITE_TYPE], site[qry.NAME],
-                                 site[dbc.LOCATION])]
-        if (site[qry.STATE_FIPS] != CONNECTICUT_FIPS
-                and within_km(site[dbc.LOCATION], county_areas[county],
-                              MAX_KM_FROM_COUNTY)):
-            assert site[qry.COUNTY_FIPS] == county
-            kept += 1
-    assert kept
-
-
-def nearest_area(point):
+def nearest_area(point, state_fips):
+    """MongoDB's nearest area of a state to point."""
     for km in SEARCH_KM:
         near = dbc.read_within(areas_qry.AREAS_COLLECTION, point, km,
-                               db=dbc.TEST_DB)
+                               db=dbc.TEST_DB,
+                               filt={counties_qry.STATE_FIPS: state_fips})
         if near:
             return near[0]
 
 
-@pytest.fixture
-def test_states_areas():
-    """The areas of TEST_STATES in the test database, dropped after."""
-    dbc.load_docs(areas_qry.AREAS_COLLECTION, areas_load.read_areas(
-        [areas_load.tract_file(code) for code in areas_load.TEST_STATES]),
-        db=dbc.TEST_DB)
-    yield
-    dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
+def test_each_site_has_its_source_county_or_the_nearest_areas(
+        test_states_areas, source_places, read_result):
+    """
+    The county its source names, outside Connecticut, where the 2020 Census
+    has it and an area of it is within MAX_KM_FROM_COUNTY. Else the county
+    of the nearest area of its source's state, as MongoDB finds it, not the
+    loader's distance code.
+    """
+    state_fips = {state[states_qry.CODE]: state[states_qry.FIPS]
+                  for state in load.read_covered_states()}
+    named = {key: (state, county) for (key, (state, county, _))
+             in source_places}
+    kept = nearest = 0
+    for site in read_result[0]:
+        state, county = named[place_key(site[qry.SITE_TYPE], site[qry.NAME],
+                                        site[dbc.LOCATION])]
+        if state != load.CONNECTICUT and within_km(
+                site[dbc.LOCATION], test_states_areas.get(county, []),
+                MAX_KM_FROM_COUNTY):
+            assert site[qry.COUNTY_FIPS] == county
+            kept += 1
+        else:
+            assert site[qry.COUNTY_FIPS] == nearest_area(
+                site[dbc.LOCATION], state_fips[state])[areas_qry.COUNTY_FIPS]
+            nearest += 1
+    assert kept and nearest
 
 
-def test_the_other_sites_get_the_nearest_areas_county(test_states_areas,
-                                                      read_result):
-    """
-    MongoDB, not the loader's distance code, finds the nearest area of
-    every town hall and community centre, which name no county.
-    """
-    others = [site for site in read_result[0] if site[qry.SITE_TYPE] in (
-        qry.TOWN_HALL, qry.COMMUNITY_CENTER)]
-    assert others
-    for site in others:
-        assert site[qry.COUNTY_FIPS] == nearest_area(site[dbc.LOCATION])[
-            areas_qry.COUNTY_FIPS]
+def test_a_place_in_a_county_of_another_state_is_refused(monkeypatch):
+    """A New York school that names Bergen County, NJ, at its center."""
+    bergen = next(county for county in counties_load.read_counties()
+                  if county[counties_qry.FIPS] == '34003')
+    school = load.Building(qry.SCHOOL, 'Example School', '', 'NY', '34003',
+                           bergen[dbc.LOCATION])
+    monkeypatch.setattr(load, 'read_buildings', lambda codes: ([school], []))
+    assert load.read_candidates(['NY', 'NJ']) == (
+        [], [(load.OTHER_STATE, school)])
 
 
 def test_each_site_is_in_its_countys_state(read_result):
@@ -264,19 +277,23 @@ def test_every_site_has_fields_that_fit(read_result):
 
 
 def test_the_town_halls_are_every_answer_of_the_service():
-    """Numbered from 1 without a gap, so none is missed."""
-    pages = sorted(int(path.rsplit('_', 1)[1].split('.')[0])
-                   for path in glob.glob(load.TOWN_HALLS.format('*')))
-    assert pages == list(range(1, len(pages) + 1))
+    """
+    Each answer but the last is full, so none is missed, and raw_data holds
+    only NCES's two files and these answers.
+    """
+    sizes = [len(features(load.TOWN_HALLS.format(page)))
+             for page in range(1, load.TOWN_HALL_PAGES + 1)]
+    assert set(sizes[:-1]) == {sizes[0]} and sizes[-1] < sizes[0]
     assert sorted(os.listdir(build.RAW_DATA)) == sorted(
-        [os.path.basename(build.SCHOOLS), os.path.basename(load.COLLEGES)]
-        + [os.path.basename(load.TOWN_HALLS.format(page)) for page in pages])
+        [os.path.basename(build.SCHOOLS), os.path.basename(build.COLLEGES)]
+        + [os.path.basename(load.TOWN_HALLS.format(page))
+           for page in range(1, load.TOWN_HALL_PAGES + 1)])
 
 
 def test_the_built_files_keep_only_what_the_loader_reads():
     """The sources also have phone numbers, emails and people's names."""
     for path, columns in ((build.LIBRARIES, build.LIBRARY_COLUMNS),
-                          (build.COLLEGE_TYPES, build.COLLEGE_COLUMNS),
+                          (build.COLLEGE_TYPES, build.COLLEGE_TYPE_COLUMNS),
                           (build.ONLINE_SCHOOLS, (build.SCHOOL_ID,))):
         with open(path, newline='', encoding=build.ENCODING) as f:
             assert tuple(next(csv.reader(f))) == columns

@@ -11,16 +11,15 @@ plans/usa_data/candidate_sites.md.
 
 A site's county is the one its source names, if the 2020 Census has it and
 one of its areas is within MAX_KM_FROM_COUNTY of the place. Otherwise, and
-always in Connecticut, it's the county of the nearest area. A place whose
-county is in another state than the one its source names is refused. Places
-that can't be used are skipped and counted by reason. The sites that people
-added stay as they are.
+always in Connecticut, it's the county of the nearest area of the state that
+its source names. A place whose county is then in another state is refused.
+Places that can't be used are skipped and counted by reason. The sites that
+people added stay as they are.
 
 Run from the repo root: python -m candidate_sites.load
 """
 import collections
 import csv
-import glob
 import json
 import os
 import re
@@ -39,14 +38,11 @@ from geo.points import make_point
 from security.owners import owned_by
 from states.load import read_covered_states
 
-COLLEGES = os.path.join(build.RAW_DATA, 'nces_colleges.txt')
+# The service's answers, 2,000 places each, by name: a missing one is an
+# error, since the load would delete its sites otherwise
 TOWN_HALLS = os.path.join(build.RAW_DATA, 'usgs_townhalls_{}.geojson')
+TOWN_HALL_PAGES = 11
 
-# NCES's file of colleges, as its file of schools
-COLLEGE_COLUMNS = (build.COLLEGE_ID, 'NAME', 'STREET', 'CITY', 'STATE', 'ZIP',
-                   'STFIP', 'CNTY', 'NMCNTY', 'LOCALE', 'LAT', 'LON')
-NAME, STREET, CITY, STATE, ZIP, COUNTY, LAT, LON = (
-    'NAME', 'STREET', 'CITY', 'STATE', 'ZIP', 'CNTY', 'LAT', 'LON')
 YES = '1'  # in the colleges' directory
 OFFICE = '0'  # the SECTOR of an office that isn't a college
 MAIN_ID = 6  # the digits of a college's ID that a branch shares
@@ -115,16 +111,13 @@ def read_buildings(codes):
     return buildings, skipped
 
 
-def _college_rows():
-    with open(COLLEGES, newline='', encoding=build.NCES_ENCODING) as listed:
-        for row in csv.reader(listed, delimiter=build.NCES_DELIMITER):
-            yield dict(zip(COLLEGE_COLUMNS, row))
-
-
 def _nces_building(row):
-    return Building(None, row[NAME],
-                    _address(row[STREET], row[CITY], row[STATE], row[ZIP]),
-                    row[STATE], row[COUNTY], make_point(row[LAT], row[LON]))
+    return Building(
+        None, row[build.NCES_NAME],
+        _address(row[build.NCES_STREET], row[build.NCES_CITY],
+                 row[build.NCES_STATE], row[build.NCES_ZIP]),
+        row[build.NCES_STATE], row[build.NCES_COUNTY],
+        make_point(row[build.NCES_LAT], row[build.NCES_LON]))
 
 
 def school_reason(row, online):
@@ -134,7 +127,7 @@ def school_reason(row, online):
     """
     if row[build.SCHOOL_ID] in online:
         return ONLINE
-    if DETENTION_WORDS.search(row[NAME]):
+    if DETENTION_WORDS.search(row[build.NCES_NAME]):
         return DETENTION
     return None
 
@@ -157,7 +150,8 @@ def college_reason(row, directory):
         reason = None if gives_degrees(main) else BRANCH_OF_NO_DEGREES
     else:
         reason = NO_DIRECTORY
-    return reason or (PRISON if PRISON_WORDS.search(row[NAME]) else None)
+    return reason or (
+        PRISON if PRISON_WORDS.search(row[build.NCES_NAME]) else None)
 
 
 def library_reason(row):
@@ -180,7 +174,7 @@ def _colleges():
     """(Building, why it's left out or None) for each college."""
     directory = {row[build.COLLEGE_ID]: row
                  for row in _rows(build.COLLEGE_TYPES)}
-    for row in _college_rows():
+    for row in build.nces_rows(build.COLLEGES, build.COLLEGE_COLUMNS):
         yield _nces_building(row), college_reason(row, directory)
 
 
@@ -204,8 +198,7 @@ def _rows(path):
 
 def _town_halls():
     """(Building, None) for each town hall, in all the service's answers."""
-    pages = len(glob.glob(TOWN_HALLS.format('*')))
-    for page in range(1, pages + 1):
+    for page in range(1, TOWN_HALL_PAGES + 1):
         for props, location in _features(TOWN_HALLS.format(page)):
             yield Building(
                 None, props[USGS_NAME],
@@ -252,18 +245,17 @@ def read_candidates(codes=None):
     codes = set(states if codes is None else codes)
     counties = {county[counties_qry.FIPS]: county
                 for county in read_counties()}
-    areas = sorted(areas_load.read_areas(
-        [areas_load.tract_file(code) for code in sorted(codes)]),
-        key=lambda area: latitude(area[dbc.LOCATION]))
-    area_points = [area[dbc.LOCATION] for area in areas]
-    county_points = collections.defaultdict(list)  # county FIPS -> points
-    for area in areas:
-        county_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    state_areas, county_points = {}, {}
+    for code in codes:
+        areas = sorted(areas_load.read_areas([areas_load.tract_file(code)]),
+                       key=lambda area: latitude(area[dbc.LOCATION]))
+        state_areas[code] = areas, [area[dbc.LOCATION] for area in areas]
+        county_points.update(areas_load.points_by_county(areas))
 
     buildings, skipped = read_buildings(codes)
     sites = []
     for building in buildings:
-        fips = county_of(building, counties, areas, area_points,
+        fips = county_of(building, counties, *state_areas[building.state],
                          county_points)
         county = counties[fips]
         if county[counties_qry.STATE_FIPS] != states[building.state]:
@@ -286,7 +278,8 @@ def county_of(building, counties, areas, area_points, county_points):
     The FIPS code of a building's county: the one its source names, if it's
     in counties, by FIPS, and one of its county_points is within
     MAX_KM_FROM_COUNTY. Otherwise, and always in Connecticut, the county of
-    the nearest of areas, whose points area_points are, sorted by latitude.
+    the nearest of areas, those of the building's state, whose points
+    area_points are, sorted by latitude.
     """
     fips = building.county
     if (building.state != CONNECTICUT and fips in counties

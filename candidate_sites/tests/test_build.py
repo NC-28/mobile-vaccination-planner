@@ -31,10 +31,10 @@ def test_the_online_schools(monkeypatch, tmp_path):
     a school in them, their word counts, whatever its name.
     """
     schools = [
-        {build.SCHOOL_ID: '1', build.SCHOOL_NAME: 'Lincoln Elementary'},
-        {build.SCHOOL_ID: '2', build.SCHOOL_NAME: 'Ohio Virtual Academy'},
-        {build.SCHOOL_ID: '3', build.SCHOOL_NAME: 'Online Learning Center'},
-        {build.SCHOOL_ID: '4', build.SCHOOL_NAME: 'Washington Middle'}]
+        {build.SCHOOL_ID: '1', build.NCES_NAME: 'Lincoln Elementary'},
+        {build.SCHOOL_ID: '2', build.NCES_NAME: 'Ohio Virtual Academy'},
+        {build.SCHOOL_ID: '3', build.NCES_NAME: 'Online Learning Center'},
+        {build.SCHOOL_ID: '4', build.NCES_NAME: 'Washington Middle'}]
     monkeypatch.setattr(build, 'school_rows', lambda: iter(schools))
     monkeypatch.setattr(build, '_characteristics', fake_characteristics)
     monkeypatch.setattr(build, 'ONLINE_SCHOOLS', tmp_path / 'online.csv')
