@@ -19,10 +19,10 @@ Built data:
     as of 2026-12-14. https://download.cms.gov/nppes/NPI_Files.html
 - Positions come from the Census Geocoder, else Medicare's supplier list
   (dataset ct36-nrcq), else OpenStreetMap's search, and a few by hand from
-  `data/corrections.csv`. Where the Census and the supplier list are over 1 km
-  apart, the one with a pharmacy mapped on OpenStreetMap next to it wins. The
-  column `located_by` says which. A pharmacy that none of them could place has
-  no position, and isn't loaded.
+  [`data/corrections.csv`](../data/corrections.csv). Where the Census and
+  the supplier list are over 1 km apart, the one with a pharmacy mapped on
+  OpenStreetMap next to it wins. The column `located_by` says which. A
+  pharmacy that none of them could place has no position, and isn't loaded.
 - The two sources are 2.3 and 1.1 GB, and the registry lists people too, so
   the file keeps only the pharmacies and the columns used, as
   [decided](../plans/usa_data/README.md#decisions). How it's built:
