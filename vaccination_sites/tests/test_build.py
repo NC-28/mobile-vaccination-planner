@@ -4,10 +4,16 @@ are typed in, with the real column names of the registry's two files, so the
 rules are checked one by one, in the order of plans/usa_data/pharmacies.md.
 """
 import csv
+import math
+import time
 
 import pytest
 
+import data.db_connect as dbc
 import vaccination_sites.build as build
+from areas.load import read_areas
+from geo.distance import latitude
+from geo.points import make_point, to_lat_lon
 
 STATES = {'NY', 'NJ', 'DC'}
 CITY = 'Provider Business Practice Location Address City Name'
@@ -150,3 +156,166 @@ def test_shop_names_come_oldest_first(tmp_path):
     assert sorted(found) == ['1003001934', '1871581298']
     assert shop_names['1871581298'] == ['Older', 'Also newer', 'Newer']
     assert shop_names['1003001934'] == []
+
+
+# Where each pharmacy is. Points are typed in as inputs; what's expected comes
+# from the rules' constants.
+HOME = make_point(42.1, -75.9)
+
+
+def east(km, point=HOME):
+    """A point km east of point."""
+    lat, lon = to_lat_lon(point)
+    return make_point(lat, lon + km / (111.32 * math.cos(math.radians(lat))))
+
+
+@pytest.mark.parametrize('apart, mapped_near, found_by, unsure', [
+    (0.9, [], build.FOUND_BY_CENSUS, ''),
+    (3, [], build.FOUND_BY_CENSUS, build.SET),
+    (3, ['supplier'], build.FOUND_BY_SUPPLIERS, ''),
+    (3, ['census'], build.FOUND_BY_CENSUS, ''),
+    (3, ['census', 'supplier'], build.FOUND_BY_CENSUS, build.SET),
+], ids=['close', 'nothing decides', 'a mapped pharmacy at the supplier '
+        "list's", "a mapped pharmacy at the Census's", 'mapped at both'])
+def test_when_the_two_disagree(apart, mapped_near, found_by, unsure):
+    census, supplier = HOME, east(apart)
+    mapped = sorted((east(0.1, {'census': census, 'supplier': supplier}[at])
+                     for at in mapped_near), key=latitude)
+    point, by, marked = build.settle(census, supplier, mapped)
+    assert (by, marked) == (found_by, unsure)
+    assert point == (supplier if by == build.FOUND_BY_SUPPLIERS else census)
+
+
+def search_answer(rank, postcode, town, state='US-NY'):
+    return {'lat': '42.1', 'lon': '-75.9', 'place_rank': rank, 'address': {
+        'town': town, 'postcode': postcode, 'ISO3166-2-lvl4': state}}
+
+
+@pytest.mark.parametrize('answer, taken', [
+    ([search_answer(30, '13901', 'Binghamton')], True),
+    ([search_answer(26, '13905', 'Binghamton')], True),
+    ([search_answer(30, '13901', 'Elsewhere')], True),
+    ([search_answer(16, '13901', 'Binghamton')], False),
+    ([search_answer(30, '14850', 'Ithaca')], False),
+    ([search_answer(30, '13901', 'Binghamton', 'US-PA')], False),
+    ([search_answer(16, '13901', 'Binghamton'),
+      search_answer(30, '13901', 'Binghamton')], True),
+], ids=['a house', 'the street in the town', 'a house in the ZIP code',
+        'the town itself', 'another town and ZIP code', 'another state',
+        'the second answer'])
+def test_which_answers_of_the_search_count(answer, taken):
+    pharmacy = build.pharmacy(registry_row(), [])
+    assert (build.osm_point(answer, pharmacy) is not None) == taken
+
+
+def test_a_census_answer_counts_only_in_its_state():
+    answer = ['1 MAIN ST, BINGHAMTON, NY, 13901', '1871581298', '1 MAIN ST',
+              'Match', 'Exact', '1 MAIN ST', '-75.9,42.1', '1', 'L', '36',
+              '007', '000100', '1000']
+    assert build.census_found(answer, '36') == (
+        make_point('42.1', '-75.9'), '36007')
+    assert build.census_found(answer, '42') is None
+    assert build.census_found(answer[:4], '36') is None
+
+
+def test_the_same_address_needs_the_same_street():
+    key = build.address_key('1 MAIN ST', '139011234')
+    assert key == build.address_key('1  Main Street', '13901')
+    assert key != build.address_key('1 MAPLE ST', '13901')
+    assert key != build.address_key('1 MAIN ST', '13905')
+    assert build.address_key('MAIN ST', '13901') is None
+
+
+def test_an_address_without_an_answer_is_sent_again(monkeypatch, tmp_path):
+    shops = [dict(build.pharmacy(registry_row(), []), npi=npi)
+             for npi in ('1871581298', '1003001934')]
+    sent = []
+
+    def answer_all_but_the_second(url, fields, content):
+        rows = list(csv.reader(content.splitlines()))
+        sent.append([row[0] for row in rows])
+        return '\n'.join(f'"{row[0]}","{", ".join(row[1:])}","No_Match"'
+                         for row in rows if row[0] != '1003001934').encode()
+    monkeypatch.setattr(build, '_post_file', answer_all_but_the_second)
+    assert list(build.census_answers(shops, tmp_path)) == ['1871581298']
+    build.census_answers(shops, tmp_path)
+    assert sent == [['1871581298', '1003001934'], ['1003001934']]
+
+
+def test_corrections_are_applied():
+    rows = {npi: dict(build.pharmacy(registry_row(), []), npi=npi, **{
+        build.LATITUDE: '42.1', build.LONGITUDE: '-75.9',
+        build.LOCATED_BY: build.FOUND_BY_CENSUS, build.UNSURE: build.SET})
+        for npi in ('1871581298', '1003001934')}
+    missing = build.correct(rows, {
+        '1871581298': {build.CHANGE: build.MOVE, build.LATITUDE: '42.2',
+                       build.LONGITUDE: '-75.8'},
+        '1003001934': {build.CHANGE: build.LEAVE_OUT},
+        '1003002254': {build.CHANGE: build.MOVE}})
+    assert missing == ['1003002254']
+    assert list(rows) == ['1871581298']
+    assert {field: rows['1871581298'][field] for field in (
+        build.LATITUDE, build.LONGITUDE, build.LOCATED_BY, build.UNSURE)} == {
+        build.LATITUDE: '42.2', build.LONGITUDE: '-75.8',
+        build.LOCATED_BY: build.FOUND_BY_HAND, build.UNSURE: ''}
+
+
+def test_the_county():
+    areas = sorted(read_areas(), key=lambda area: latitude(
+        area[dbc.LOCATION]))
+    points = [area[dbc.LOCATION] for area in areas]
+    an_area = areas[len(areas) // 2]
+    county_at = {}.get  # the Census's answer for a point: none here
+    assert build.county_of(an_area[dbc.LOCATION], '', areas, points,
+                           an_area['state_fips'], county_at) == (
+        an_area['county_fips'])
+    assert build.county_of(an_area[dbc.LOCATION], '36007', areas, points,
+                           '36', county_at) == '36007'
+    assert build.county_of(an_area[dbc.LOCATION], '', areas, points, '42',
+                           lambda point: '42015') == '42015'
+
+
+def test_every_row_of_the_file():
+    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
+        reader = csv.DictReader(built)
+        rows = list(reader)
+    assert tuple(reader.fieldnames) == build.FILE_FIELDS
+    assert all(build.valid_npi(row[build.ID]) for row in rows)
+    assert [row[build.ID] for row in rows] == sorted(
+        row[build.ID] for row in rows)
+    assert all(bool(row[build.LATITUDE]) == bool(row[build.LONGITUDE])
+               == bool(row[build.COUNTY]) for row in rows)
+
+
+def test_every_correction_has_its_source_and_is_in_the_file():
+    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
+        rows = {row[build.ID]: row for row in csv.DictReader(built)}
+    for npi, correction in build.read_corrections().items():
+        assert correction[build.WHY].startswith('http')
+        if correction[build.CHANGE] == build.MOVE:
+            assert (rows[npi][build.LATITUDE], rows[npi][build.LONGITUDE]) == (
+                correction[build.LATITUDE], correction[build.LONGITUDE])
+        else:
+            assert npi not in rows
+
+
+def test_requests_to_a_service_wait(monkeypatch):
+    """OpenStreetMap's search gets one request a second at most."""
+    asked = []
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self):
+            return b'[]'
+    monkeypatch.setattr(build.urllib.request, 'urlopen',
+                        lambda request, timeout: asked.append(
+                            time.monotonic()) or Answer())
+    for _ in range(3):
+        build._ask('https://example.org/search', service=build.NOMINATIM)
+    assert all(later - earlier >= build.PAUSE[build.NOMINATIM]
+               for earlier, later in zip(asked, asked[1:]))

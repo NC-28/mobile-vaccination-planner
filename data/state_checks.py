@@ -8,6 +8,7 @@ Without codes, it checks the 50 states and DC. It prints a row for each state,
 then what's wrong, and exits with 1 if anything is.
 """
 import collections
+import csv
 import os
 import sys
 
@@ -15,10 +16,22 @@ import areas.load as areas_load
 import areas.query as areas_qry
 import counties.query as counties_qry
 import states.query as states_qry
+import vaccination_sites.build as build
 from counties.load import read_counties
 from states.load import read_covered_states
 
 AREAS_ADD_UP = '1 areas add up'
+PHARMACY_COUNT = '2 pharmacies for the people'
+LOCATED = '3 pharmacies with coordinates'
+RIGHT_STATE = '5 pharmacies in their state'
+DECIDED = '6 positions decided'
+NO_CLOSED_CHAIN = '7 no closed chain'
+WITHOUT_PHARMACY = '11 counties without a pharmacy'
+
+PER_PEOPLE = 100_000
+FEWEST, MOST = 10, 27  # pharmacies for PER_PEOPLE: 11.5 to 25.3 measured
+LOCATED_SHARE = 0.95
+DECIDE_KM = 5  # where two tools put a pharmacy further apart, it's decided
 PASSED = 'passed'
 FAILED = 'FAILED'
 NOT_A_STATE = 'is not one of the 50 states and DC'
@@ -41,16 +54,58 @@ def areas_add_up(areas, counties):
                     for fips in people if fips not in counties]
 
 
-def check_state(code, counties):
+def pharmacy_checks(pharmacies, state_fips, people):
     """
-    Return ({check: what's wrong}, areas) for the state with this code, whose
-    counties these are, by FIPS.
+    Checks 2, 3, 5, 6 and 7 of a state's pharmacies, the rows of the pharmacy
+    file, with the state's FIPS and its people. Returns {check: what's
+    wrong}.
+    """
+    per_people = len(pharmacies) * PER_PEOPLE / people
+    located = [p for p in pharmacies if p[build.LATITUDE]]
+    return {
+        PHARMACY_COUNT: [] if FEWEST <= per_people <= MOST else [
+            f'{per_people:.1f} for {PER_PEOPLE:,} people, not {FEWEST} '
+            f'to {MOST}'],
+        LOCATED: [] if len(located) >= LOCATED_SHARE * len(pharmacies) else [
+            f'{len(located):,} of {len(pharmacies):,}, under '
+            f'{LOCATED_SHARE:.0%}'],
+        RIGHT_STATE: [f'{p[build.ID]} is in county {p[build.COUNTY]}'
+                      for p in located
+                      if not p[build.COUNTY].startswith(state_fips)],
+        DECIDED: [f'{p[build.ID]} is unsure, {p[build.APART_KM]} km apart'
+                  for p in pharmacies if p[build.UNSURE]
+                  and float(p[build.APART_KM]) > DECIDE_KM],
+        NO_CLOSED_CHAIN: [f'{p[build.ID]} {p[build.NAME]}' for p in pharmacies
+                          if p[build.NAME].upper().startswith(
+                              build.CLOSED_CHAIN)],
+    }
+
+
+def read_pharmacies(path=build.BUILT_FILE):
+    """The rows of the pharmacy file, by the state of their address."""
+    by_state = collections.defaultdict(list)
+    with open(path, newline='', encoding='utf-8') as built:
+        for row in csv.DictReader(built):
+            by_state[row[build.STATE_CODE]].append(row)
+    return by_state
+
+
+def check_state(code, state_fips, counties, pharmacies):
+    """
+    Return ({check: what's wrong}, areas, counties without a pharmacy) for
+    the state with this code and FIPS, whose counties these are, by FIPS,
+    and whose pharmacies these are.
     """
     path = areas_load.tract_file(code)
-    if not os.path.isfile(path):
-        return {AREAS_ADD_UP: [f'{areas_load.NO_FILE} {code}']}, []
-    areas = areas_load.read_areas([path])
-    return {AREAS_ADD_UP: areas_add_up(areas, counties)}, areas
+    areas = areas_load.read_areas([path]) if os.path.isfile(path) else []
+    results = {AREAS_ADD_UP: areas_add_up(areas, counties) if areas else [
+        f'{areas_load.NO_FILE} {code}']}
+    results.update(pharmacy_checks(pharmacies, state_fips, sum(
+        county[counties_qry.POPULATION] for county in counties.values())))
+    served = {p[build.COUNTY] for p in pharmacies}
+    return results, areas, [f'{fips} {county[counties_qry.NAME]}'
+                            for fips, county in sorted(counties.items())
+                            if fips not in served]
 
 
 def main(codes):
@@ -65,21 +120,26 @@ def main(codes):
     for county in read_counties():
         counties[county[counties_qry.STATE_FIPS]][
             county[counties_qry.FIPS]] = county
+    pharmacies = read_pharmacies()
     codes = codes or sorted(states)
-    wrong, area_count, people = [], 0, 0
+    wrong, notes, area_count, people = [], [], 0, 0
     for code in codes:
-        results, areas = check_state(
-            code, counties[states[code][states_qry.FIPS]])
+        fips = states[code][states_qry.FIPS]
+        results, areas, without = check_state(code, fips, counties[fips],
+                                              pharmacies[code])
         print(f'{code:<4}' + '  '.join(
             f'{check}: {FAILED if found else PASSED}'
             for check, found in results.items()))
         wrong += [f'{code} {check}: {sentence}'
                   for check, found in results.items() for sentence in found]
+        if without:
+            notes.append(f'{code} {WITHOUT_PHARMACY}: {", ".join(without)}')
         area_count += len(areas)
         people += sum(area[areas_qry.POPULATION] for area in areas)
     print(f'In all: {len(codes)} states, {area_count:,} areas, '
-          f'{people:,} people')
-    for sentence in wrong:
+          f'{people:,} people, '
+          f'{sum(len(pharmacies[code]) for code in codes):,} pharmacies')
+    for sentence in wrong + notes:
         print(sentence)
     return 1 if wrong else 0
 

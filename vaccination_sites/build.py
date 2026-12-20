@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """
-Build the list of open retail pharmacies of the 50 states and DC.
+Build built_data/pharmacies.csv: the open retail pharmacies of the 50 states
+and DC, and where each one is.
 
 Which pharmacies are open comes from Medicare's drug plan networks, and their
 names, addresses and kinds from the federal provider registry (NPPES), with
 the rules of plans/usa_data/pharmacies.md. Both sources are read as streams,
-with HTTP ranges, and never saved whole. Standard library only.
+with HTTP ranges, and never saved whole. Where each one is comes from the
+Census Geocoder, then Medicare's supplier list, then OpenStreetMap's search,
+with the rules of plans/usa_data/coordinates.md, and the corrections by hand
+in data/corrections.csv last. Standard library only.
 
 Run from the repo root: python -m vaccination_sites.build --cache <folder>
 What it read stays in the cache folder, a whole file at a time: a drug plan
-part, or one of the registry's two files. It stops by itself after
-TIME_LIMIT seconds, and run again, it goes on with the first file not
-read. A file it stopped in is read again from its start, since a stream
-can't go on in the middle without the file being saved. So the registry's
-main file, 1.1 GB, needs about 2 MB a second to be read within one run.
+part, one of the registry's two files, a batch of addresses, a page or an
+answer. It stops by itself after TIME_LIMIT seconds, and run again, it goes
+on with the first one not read. A file it stopped in is read again from its
+start, since a stream can't go on in the middle without the file being
+saved. So the registry's main file, 1.1 GB, needs about 2 MB a second to be
+read within one run.
 """
 import argparse
 import collections
 import csv
+import io
 import json
 import os
 import re
@@ -29,7 +35,13 @@ import urllib.request
 import zlib
 from datetime import datetime
 
+import areas.load as areas_load
+import areas.query as areas_qry
+import data.db_connect as dbc
 import states.query as states_qry
+from counties.query import MAX_KM_FROM_COUNTY
+from geo.distance import distance_km, latitude, nearest, within_km
+from geo.points import make_point, to_lat_lon
 from states.load import read_covered_states
 
 TIME_LIMIT = 9 * 60
@@ -106,12 +118,83 @@ RULES = (PERSON_OR_DEACTIVATED, OUTSIDE, NOT_PUBLIC, ONLY_LONG_TERM_CARE,
          NOT_OPEN_TYPE)
 SAME_SHOP = 'the same name at the same address'
 
-# The list, sorted by ID
-LIST_FIELDS = ('npi', 'name', 'street', 'city', 'state', 'zip')
+# The columns of the list, and of the file, which adds where each one is
+ID = 'npi'
+NAME = 'name'
+STREET_NAME = 'street'
+TOWN = 'city'
+STATE_CODE = 'state'
+ZIP_CODE = 'zip'
+ADDRESS = (STREET_NAME, TOWN, STATE_CODE, ZIP_CODE)
+COUNTY = 'county_fips'
+LATITUDE = 'latitude'
+LONGITUDE = 'longitude'
+LOCATED_BY = 'located_by'
+UNSURE = 'unsure'
+APART_KM = 'apart_km'
+LIST_FIELDS = (ID, NAME) + ADDRESS
+FILE_FIELDS = LIST_FIELDS + (COUNTY, LATITUDE, LONGITUDE, LOCATED_BY, UNSURE,
+                             APART_KM)
 LIST_FILE = 'pharmacy_list.csv'
 # the ends of the names of the registry's two files in the cache
 ROWS_CACHE = '_rows.csv'
 NAMES_CACHE = '_shop_names.csv'
+
+# Where each pharmacy is: the tools in their order, and what each found
+CENSUS = ('https://geocoding.geo.census.gov/geocoder/geographies/'
+          'addressbatch')
+# the 2020 Census's counties, which the app uses
+# which county a point is in, by the Census's own lines
+CENSUS_POINT = ('https://geocoding.geo.census.gov/geocoder/geographies/'
+                'coordinates')
+CENSUS_FORM = {'benchmark': 'Public_AR_Current',
+               'vintage': 'Census2020_Current'}
+CENSUS_BATCH = 5000  # addresses in one request; the most is 10,000
+CENSUS_SECONDS = 420  # what one request may take
+MATCH = 'Match'
+SUPPLIERS = ('https://data.cms.gov/provider-data/api/1/datastore/query/'
+             'ct36-nrcq/0')
+SUPPLIER_PAGE = 1000  # rows in one request; the most it sends
+PHARMACY = 'Pharmacy'  # in the supplier list's specialitieslist
+OVERPASS = ('https://overpass-api.de/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter')
+OVERPASS_TRIES = 4  # on each server
+OVERPASS_SECONDS = 120  # what one request may take
+OVERPASS_QUERY = ('[out:json][timeout:110];'
+                  'area["ISO3166-2"="US-{}"][admin_level=4]->.state;'
+                  'nwr["amenity"="pharmacy"](area.state);out center;')
+NOMINATIM = 'https://nominatim.openstreetmap.org/search'
+NOMINATIM_MOST = 3000  # searches in all, answers kept included
+STREET_RANK = 26  # Nominatim's place_rank of a street; a house is higher
+# a suite or unit at the end of a street, which the search doesn't find
+UNIT = re.compile(r'\s+(#|(STE|SUITE|UNIT|APT|BLDG|SPC|RM)\b\.?)\s*.*$', re.I)
+OSM_AGENT = 'usa-data-build/1.0'  # OpenStreetMap's services ask for one
+OSM_STATE = 'ISO3166-2-lvl4'  # the state of a search's answer, as US-NY
+PAUSE = {OVERPASS: 30, NOMINATIM: 1}  # seconds between two requests
+SAME_KM = 1  # up to this far apart, the Census's position counts
+MAPPED_KM = 0.2  # a mapped pharmacy this close to a position confirms it
+FOUND_BY_CENSUS = 'census'
+FOUND_BY_SUPPLIERS = 'supplier_list'
+FOUND_BY_OSM = 'openstreetmap'
+FOUND_BY_HAND = 'by_hand'
+SET = 'yes'  # in UNSURE
+CENSUS_CACHE = 'census.csv'
+NOMINATIM_CACHE = 'nominatim.jsonl'
+CENSUS_POINT_CACHE = 'census_points.jsonl'
+
+# The file in the repo, and the corrections by hand that it applies last
+BUILT_FILE = os.path.join(os.path.dirname(__file__), 'built_data',
+                          'pharmacies.csv')
+CORRECTIONS = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                           'data', 'corrections.csv')
+SOURCE = 'source'
+SOURCE_ID = 'source_id'
+CHANGE = 'change'
+WHY = 'why'
+CORRECTION_FIELDS = (SOURCE, SOURCE_ID, CHANGE, LATITUDE, LONGITUDE, WHY,
+                     'date')
+MOVE = 'move'
+LEAVE_OUT = 'leave out'
 
 stop_at = None  # when it stops by itself
 
@@ -120,8 +203,9 @@ class OutOfTime(Exception):
     """TIME_LIMIT has passed."""
 
 
-def check_time():
-    if stop_at is not None and time.monotonic() > stop_at:
+def check_time(seconds=0):
+    """Stop unless there's time for a step of these seconds."""
+    if stop_at is not None and time.monotonic() + seconds > stop_at:
         raise OutOfTime
 
 
@@ -194,7 +278,7 @@ def pharmacy(row, shop_names):
 def one_per_shop(pharmacies):
     """Keep the lowest ID of each name at each address, sorted by ID."""
     shops = {}
-    for found in sorted(pharmacies, key=lambda p: p['npi']):
+    for found in sorted(pharmacies, key=lambda p: p[ID]):
         shop = tuple(' '.join(found[field].upper().split())
                      for field in LIST_FIELDS[1:])
         shops.setdefault(shop, found)
@@ -398,10 +482,399 @@ def build_list(cache):
         print(f'  left out by {rule}: {left_out[rule]:,}')
     print(f'Kept: {len(kept):,}. One for each shop: {len(shops):,} '
           f'({SAME_SHOP}: {len(kept) - len(shops):,})')
-    by_state = collections.Counter(shop['state'] for shop in shops)
+    by_state = collections.Counter(shop[STATE_CODE] for shop in shops)
     print('One for each shop, by state: ' + ', '.join(
         f'{state} {by_state[state]:,}' for state in sorted(by_state)))
     _write_rows(os.path.join(cache, LIST_FILE), LIST_FIELDS, shops)
+    return shops
+
+
+def _ask(url, data=None, headers=None, service=None, timeout=120):
+    """
+    The answer to a request. For a service of PAUSE, it waits until its
+    seconds have passed since the last answer of that service came in.
+    """
+    if service:
+        time.sleep(max(0, _asked.get(service, 0) + PAUSE[service]
+                       - time.monotonic()))
+    request = urllib.request.Request(url, data=data, headers=headers or {})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            return answer.read()
+    finally:
+        if service:
+            _asked[service] = time.monotonic()
+
+
+_asked = {}  # service -> when its last answer came in
+
+
+def census_answers(pharmacies, cache):
+    """
+    Return {ID: answer} of the Census Geocoder for these pharmacies. Every
+    answer is kept in the cache, with the address sent first, and an address
+    is sent only once.
+    """
+    path = os.path.join(cache, CENSUS_CACHE)
+    answers = {}
+    if os.path.exists(path):
+        with open(path, newline='', encoding='utf-8') as cached:
+            answers = {row[1]: row for row in csv.reader(cached)}
+    sent = {p[ID]: ', '.join(p[field] for field in ADDRESS)
+            for p in pharmacies}
+    waiting = [p for p in pharmacies
+               if answers.get(p[ID], [None])[0] != sent[p[ID]]]
+    for start in range(0, len(waiting), CENSUS_BATCH):
+        check_time(CENSUS_SECONDS)
+        batch = waiting[start:start + CENSUS_BATCH]
+        lines = io.StringIO()
+        csv.writer(lines).writerows([p[ID]] + [p[f] for f in ADDRESS]
+                                    for p in batch)
+        answer = _post_file(CENSUS, CENSUS_FORM, lines.getvalue())
+        rows = [[sent[row[0]]] + row for row in csv.reader(
+            answer.decode('utf-8', 'replace').splitlines())
+            if row and row[0] in sent]
+        with open(path, 'a', newline='', encoding='utf-8') as cached:
+            csv.writer(cached, lineterminator='\n').writerows(rows)
+        answers.update((row[1], row) for row in rows)
+    return {npi: answers[npi] for npi in sent if npi in answers}
+
+
+def _post_file(url, fields, content):
+    """Send a form with these fields and the file addressFile."""
+    boundary = 'usa-data-build'
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; '
+             f'name="{name}"\r\n\r\n{value}\r\n'
+             for name, value in fields.items()]
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; '
+                 'name="addressFile"; filename="addresses.csv"\r\n'
+                 f'Content-Type: text/csv\r\n\r\n{content}\r\n'
+                 f'--{boundary}--\r\n')
+    return _ask(url, ''.join(parts).encode(), {
+        'Content-Type': f'multipart/form-data; boundary={boundary}'},
+        timeout=CENSUS_SECONDS)
+
+
+def census_found(answer, state_fips):
+    """
+    The (point, county FIPS) of a Census answer, a row of its file after
+    the address sent, or None if it didn't match in the address's state.
+    """
+    if len(answer) < 11 or answer[3] != MATCH or answer[9] != state_fips:
+        return None
+    lon, lat = answer[6].split(',')
+    return make_point(lat, lon), answer[9] + answer[10]
+
+
+def address_key(street, zip_code):
+    """
+    The same address: the house number, the ZIP code, and the first word of
+    the street after the number, in small letters. None without a number.
+    """
+    words = street.lower().split()
+    if len(words) < 2 or not words[0][0].isdigit():
+        return None
+    return words[0], zip_code[:5], words[1]
+
+
+def supplier_positions(cache):
+    """
+    Return {address key: point} of the pharmacies in Medicare's supplier
+    list, read SUPPLIER_PAGE rows at a time, each page cached.
+    """
+    total = json.loads(_ask(f'{SUPPLIERS}?count=true&results=false'))['count']
+    positions = {}
+    for offset in range(0, total, SUPPLIER_PAGE):
+        path = os.path.join(cache, f'supplier_list_{offset}.csv')
+        if not os.path.exists(path):
+            check_time()
+            page = json.loads(_ask(
+                f'{SUPPLIERS}?limit={SUPPLIER_PAGE}&offset={offset}'))
+            _write_rows(path, ('street', 'zip', LATITUDE, LONGITUDE), (
+                {'street': row['practiceaddress1'],
+                 'zip': row['practicezip9code'],
+                 LATITUDE: row['latitude'], LONGITUDE: row['longitude']}
+                for row in page['results']
+                if PHARMACY in row['specialitieslist']))
+        with open(path, newline='', encoding='utf-8') as page_file:
+            for row in csv.DictReader(page_file):
+                key = address_key(row['street'], row['zip'])
+                if key and row[LATITUDE] and row[LONGITUDE]:
+                    positions.setdefault(key, make_point(row[LATITUDE],
+                                                         row[LONGITUDE]))
+    return positions
+
+
+def mapped_pharmacies(codes, cache):
+    """
+    Return {state code: points sorted by latitude} of the pharmacies mapped
+    on OpenStreetMap, each state cached. A state that fails on both servers
+    is left out.
+    """
+    mapped = {}
+    for code in codes:
+        path = os.path.join(cache, f'osm_pharmacies_{code}.json')
+        if not os.path.exists(path):
+            answer = _overpass(OVERPASS_QUERY.format(code))
+            if answer is None:
+                print(f'  {code}: no answer from either Overpass server')
+                continue
+            with open(f'{path}.part', 'w', encoding='utf-8') as out:
+                json.dump([[e.get('lat', e.get('center', {}).get('lat')),
+                            e.get('lon', e.get('center', {}).get('lon'))]
+                           for e in answer['elements']], out)
+            os.replace(f'{path}.part', path)
+        with open(path, encoding='utf-8') as cached:
+            mapped[code] = sorted((make_point(lat, lon)
+                                   for lat, lon in json.load(cached)),
+                                  key=latitude)
+    return mapped
+
+
+def _overpass(query):
+    """Its answer: OVERPASS_TRIES on each server, in turn. Else None."""
+    for server in OVERPASS:
+        for _ in range(OVERPASS_TRIES):
+            check_time(OVERPASS_SECONDS)
+            try:
+                return json.loads(_ask(
+                    server, urllib.parse.urlencode({'data': query}).encode(),
+                    {'User-Agent': OSM_AGENT}, OVERPASS,
+                    OVERPASS_SECONDS))
+            except (OSError, ValueError) as err:
+                print(f'  {server}: {err}')
+    return None
+
+
+def settle(census, supplier, mapped):
+    """
+    Return (point, found by, unsure) for a pharmacy both tools found, by the
+    rule of plans/usa_data/coordinates.md: up to SAME_KM apart the Census;
+    further, the one of the two with a mapped pharmacy within MAPPED_KM, if
+    only one has; else the Census, unsure. mapped are sorted by latitude.
+    """
+    if distance_km(census, supplier) <= SAME_KM:
+        return census, FOUND_BY_CENSUS, ''
+    census_mapped, supplier_mapped = (
+        bool(mapped) and distance_km(
+            point, mapped[nearest(point, mapped)]) <= MAPPED_KM
+        for point in (census, supplier))
+    if supplier_mapped and not census_mapped:
+        return supplier, FOUND_BY_SUPPLIERS, ''
+    decided = census_mapped and not supplier_mapped
+    return census, FOUND_BY_CENSUS, '' if decided else SET
+
+
+def osm_point(answer, pharmacy):
+    """
+    The point of the first place in an answer of OpenStreetMap's search that
+    is a building, a house number or the street, in the pharmacy's state,
+    and in its ZIP code or town. Else None.
+    """
+    for place in answer:
+        address = place.get('address', {})
+        towns = {address.get(kind, '').upper() for kind in (
+            'city', 'town', 'village', 'hamlet', 'municipality')}
+        if (place.get('place_rank', 0) >= STREET_RANK
+                and address.get(OSM_STATE) == f'US-{pharmacy[STATE_CODE]}'
+                and (address.get('postcode', '')[:5] == pharmacy[ZIP_CODE]
+                     or pharmacy[TOWN].upper() in towns)):
+            return make_point(place['lat'], place['lon'])
+    return None
+
+
+def osm_search(pharmacies, cache):
+    """
+    Return {ID: point} found by OpenStreetMap's search, one request a
+    second and NOMINATIM_MOST in all. Every answer is kept in the cache.
+    """
+    path = os.path.join(cache, NOMINATIM_CACHE)
+    answers = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as cached:
+            answers = dict(json.loads(line) for line in cached)
+    found = {}
+    for p in pharmacies:
+        query = dict(street=UNIT.sub('', p[STREET_NAME]), city=p[TOWN],
+                     state=p[STATE_CODE], postalcode=p[ZIP_CODE],
+                     countrycodes='us', format='jsonv2', addressdetails=1)
+        key = urllib.parse.urlencode(query)
+        if key not in answers:
+            if len(answers) >= NOMINATIM_MOST:
+                break
+            check_time()
+            answers[key] = json.loads(_ask(f'{NOMINATIM}?{key}', None, {
+                'User-Agent': OSM_AGENT}, NOMINATIM))
+            with open(path, 'a', encoding='utf-8') as cached:
+                cached.write(json.dumps([key, answers[key]]) + '\n')
+        point = osm_point(answers[key], p)
+        if point:
+            found[p[ID]] = point
+    return found
+
+
+def read_corrections(path=CORRECTIONS):
+    """The corrections by hand, by the ID they're for."""
+    with open(path, newline='', encoding='utf-8') as corrections:
+        return {row[SOURCE_ID]: row for row in csv.DictReader(corrections)}
+
+
+def correct(rows, corrections):
+    """
+    Apply the corrections to the file's rows, {ID: row}, and return the IDs
+    of those that aren't there.
+    """
+    missing = sorted(set(corrections) - set(rows))
+    for npi, correction in corrections.items():
+        if npi not in rows:
+            continue
+        if correction[CHANGE] == LEAVE_OUT:
+            del rows[npi]
+        else:
+            rows[npi].update({LATITUDE: correction[LATITUDE],
+                              LONGITUDE: correction[LONGITUDE],
+                              LOCATED_BY: FOUND_BY_HAND, UNSURE: ''})
+    return missing
+
+
+def county_of(point, census_county, areas, area_points, state_fips,
+              county_at):
+    """
+    The county of a pharmacy at point: the Census's for its address, else
+    that of the nearest area. If that's in another state than state_fips,
+    the address's, as near a state line, county_at(point) gives the county
+    the point is in. areas and their area_points are sorted by latitude.
+    """
+    county = census_county or areas[nearest(point, area_points)][
+        areas_qry.COUNTY_FIPS]
+    if not county.startswith(state_fips):
+        county = county_at(point) or county
+    return county
+
+
+def census_county(point, cache):
+    """
+    The county that the Census puts point in, or None. Every answer is kept
+    in the cache.
+    """
+    lat, lon = to_lat_lon(point)
+    key = f'{lat},{lon}'
+    path = os.path.join(cache, CENSUS_POINT_CACHE)
+    answers = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as cached:
+            answers = dict(json.loads(line) for line in cached)
+    if key not in answers:
+        check_time()
+        query = urllib.parse.urlencode(dict(
+            CENSUS_FORM, x=lon, y=lat, layers='Counties', format='json'))
+        found = json.loads(_ask(f'{CENSUS_POINT}?{query}'))['result'][
+            'geographies'].get('Counties', [])
+        answers[key] = found[0]['GEOID'] if found else None
+        with open(path, 'a', encoding='utf-8') as cached:
+            cached.write(json.dumps([key, answers[key]]) + '\n')
+    return answers[key]
+
+
+def _number(value, places):
+    return f'{float(value):.{places}f}'
+
+
+def build_file(cache):
+    """Find where each pharmacy is, write BUILT_FILE, and print the counts."""
+    pharmacies = build_list(cache)
+    states = read_covered_states()
+    state_fips = {s[states_qry.CODE]: s[states_qry.FIPS] for s in states}
+    print('Census Geocoder:')
+    answers = census_answers(pharmacies, cache)
+    census = {p[ID]: found for p in pharmacies if p[ID] in answers and (
+        found := census_found(answers[p[ID]], state_fips[p[STATE_CODE]]))}
+    _share('  found', len(census), len(pharmacies))
+    print('Supplier list:')
+    suppliers = supplier_positions(cache)
+    supplier = {p[ID]: suppliers[key] for p in pharmacies if (
+        key := address_key(p[STREET_NAME], p[ZIP_CODE])) in suppliers}
+    _share('  with the Census, found', len(set(census) | set(supplier)),
+           len(pharmacies))
+    print('Mapped pharmacies:')
+    mapped = mapped_pharmacies(sorted(state_fips), cache)
+    rows = locate(pharmacies, census, supplier, mapped)
+    print('OpenStreetMap\'s search:')
+    for npi, point in osm_search(
+            [p for p in pharmacies if not rows[p[ID]][LATITUDE]],
+            cache).items():
+        rows[npi].update(_lat_lon(point), **{LOCATED_BY: FOUND_BY_OSM})
+    missing = correct(rows, read_corrections())
+    if missing:
+        print(f'Corrections for IDs not in the list: {", ".join(missing)}')
+    add_counties(rows, census, states, cache)
+    _share('With coordinates', sum(bool(row[LATITUDE])
+                                   for row in rows.values()), len(rows))
+    _write_rows(BUILT_FILE, FILE_FIELDS, (rows[npi] for npi in sorted(rows)))
+    print(f'Written: {BUILT_FILE}')
+
+
+def locate(pharmacies, census, supplier, mapped):
+    """
+    The file's rows, {ID: row}, with the positions that the Census and the
+    supplier list found, and how far apart they are, without a county yet.
+    """
+    rows, apart = {}, []
+    for p in pharmacies:
+        npi, point, by, unsure, km = p[ID], None, '', '', ''
+        if npi in census and npi in supplier:
+            apart.append(distance_km(census[npi][0], supplier[npi]))
+            km = _number(apart[-1], 1)
+            point, by, unsure = settle(census[npi][0], supplier[npi],
+                                       mapped.get(p[STATE_CODE], []))
+        elif npi in census:
+            point, by = census[npi][0], FOUND_BY_CENSUS
+        elif npi in supplier:
+            point, by = supplier[npi], FOUND_BY_SUPPLIERS
+        rows[npi] = dict(p, **_lat_lon(point), **{
+            COUNTY: '', LOCATED_BY: by, UNSURE: unsure, APART_KM: km})
+    _share('  over 1 km apart, of those both found',
+           sum(km > SAME_KM for km in apart), len(apart))
+    _share('  over 5 km apart', sum(km > 5 for km in apart), len(apart))
+    return rows
+
+
+def add_counties(rows, census, states, cache):
+    """
+    Give each row with a position its county, and leave out by name one
+    that's over MAX_KM_FROM_COUNTY from every area of it.
+    """
+    state_fips = {s[states_qry.CODE]: s[states_qry.FIPS] for s in states}
+    areas = sorted((area for state in states for area in areas_load.read_areas(
+        [areas_load.tract_file(state[states_qry.CODE])])),
+        key=lambda area: latitude(area[dbc.LOCATION]))
+    area_points = [area[dbc.LOCATION] for area in areas]
+    county_points = collections.defaultdict(list)
+    for area in areas:
+        county_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    for npi, row in list(rows.items()):
+        if row[LATITUDE]:
+            point = make_point(row[LATITUDE], row[LONGITUDE])
+            row[COUNTY] = county_of(
+                point, census.get(npi, (None, ''))[1], areas, area_points,
+                state_fips[row[STATE_CODE]],
+                lambda point: census_county(point, cache))
+            if not within_km(point, county_points[row[COUNTY]],
+                             MAX_KM_FROM_COUNTY):
+                print(f'Left out, too far from its county: {row[NAME]}, '
+                      f'{", ".join(row[field] for field in ADDRESS)}')
+                del rows[npi]
+
+
+def _lat_lon(point):
+    if point is None:
+        return {LATITUDE: '', LONGITUDE: ''}
+    lat, lon = to_lat_lon(point)
+    return {LATITUDE: _number(lat, 6), LONGITUDE: _number(lon, 6)}
+
+
+def _share(what, part, whole):
+    print(f'{what}: {part:,} of {whole:,}, {100 * part / whole:.1f}%')
 
 
 def main(argv=None):
@@ -413,7 +886,7 @@ def main(argv=None):
     global stop_at
     stop_at = time.monotonic() + TIME_LIMIT
     try:
-        build_list(args.cache)
+        build_file(args.cache)
     except OutOfTime:
         print(f'Stopped after {TIME_LIMIT} seconds. Run it again to go on.')
         return STOPPED
