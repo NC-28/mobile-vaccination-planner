@@ -76,7 +76,7 @@ Each package's tests/conftest.py loads into the test database and drops it after
 - `get_access_providers()` returns more than the radius needs, since it searches around the county. The access code does the exact check.
 - `get_nearest_provider()` ignores the radius and inactive sites. `get_providers_within()` includes inactive ones.
 - `get_hours()` leaves out sites with no hours or no such id, so callers use `.get()`.
-- `read_areas()` with no files means the states that are on, and the other loaders and many tests call it that way. Only `data/state_checks.py` reads every state's file, and `vaccination_sites/load.py` those of the states its file has, every one for `BUILT_FILE`.
+- `read_areas()` with no files means the states that are on, and the other loaders and many tests call it that way. Only `data/state_checks.py` and `add_counties()` in `vaccination_sites/build.py` read every state's file, and `vaccination_sites/load.py` those of the states its file has, every one for `BUILT_FILE`.
 - `TEXT_FIELDS` is in `vaccination_sites/query.py`, and `check_site()` applies it to candidate sites too. A text field only candidate sites have can't go there, since the vaccination site checks would raise `KeyError`.
 - The two query.py files hold separate copies of `update_site()`, `delete_site()`, `get_sites()` and `get_site()`. A fix in one goes in the other.
 - `frontend/src/limits.test.js` reads the lines that set `MAX_OWN_SITES` and `DEFAULT_CAPACITY` with a pattern, so keep each a plain assignment.

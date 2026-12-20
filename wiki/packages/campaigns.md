@@ -1,6 +1,6 @@
 ---
 sources: campaigns/, mobile_units/, examples/
-checked: 01ae8dd
+checked: be6c53f
 ---
 
 # Campaigns, mobile units and the form helpers
