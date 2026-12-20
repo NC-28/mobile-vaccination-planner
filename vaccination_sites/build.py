@@ -173,8 +173,11 @@ NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 # refresh that keeps the answers has fewer left
 NOMINATIM_MOST = 3000
 STREET_RANK = 26  # Nominatim's place_rank of a street; a house is higher
-DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH',
-              'EAST', 'WEST'}
+# a direction's letters, and the word that the search writes for them
+DIRECTION_WORDS = {'N': 'NORTH', 'S': 'SOUTH', 'E': 'EAST', 'W': 'WEST',
+                   'NE': 'NORTHEAST', 'NW': 'NORTHWEST', 'SE': 'SOUTHEAST',
+                   'SW': 'SOUTHWEST'}
+DIRECTIONS = {*DIRECTION_WORDS, 'NORTH', 'SOUTH', 'EAST', 'WEST'}
 STREET_TYPES = {
     'ST', 'STREET', 'RD', 'ROAD', 'AVE', 'AVENUE', 'DR', 'DRIVE', 'LN', 'LANE',
     'BLVD', 'BOULEVARD', 'HWY', 'HIGHWAY', 'PKWY', 'PARKWAY', 'CT', 'COURT',
@@ -749,12 +752,16 @@ def same_street(street, road):
     """
     Whether road shares a word of street's name, after its number and
     without a unit. A street of only NOT_NAMES, such as State St or East
-    Blvd, has to have the same words as road, but for STREET_TYPES.
+    Blvd, has to have the same words as road, but for STREET_TYPES, with a
+    direction's letters read as its word: S State St is South State Street.
     """
     words, road_words = set(_street_words(street)), set(_words(road))
     if words - NOT_NAMES:
         return bool((words - NOT_NAMES) & road_words)
-    return bool(words) and words - STREET_TYPES == road_words - STREET_TYPES
+    street_name, road_name = (
+        {DIRECTION_WORDS.get(word, word) for word in found - STREET_TYPES}
+        for found in (words, road_words))
+    return bool(words) and street_name == road_name
 
 
 def osm_search(pharmacies, cache):

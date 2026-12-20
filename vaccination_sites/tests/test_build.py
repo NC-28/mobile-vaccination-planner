@@ -260,6 +260,9 @@ def test_two_places_with_one_key_give_no_position():
     ('100 STATE ST', 'State Street', True),
     ('600 EAST BLVD', 'East Boulevard', True),
     ('600 EAST BLVD', 'East Main Street', False),
+    ('112 S STATE ST', 'South State Street', True),
+    ('112 S STATE ST', 'North State Street', False),
+    ('9 NW STATE ST', 'Northwest State Street', True),
     ('24224 SOUTHWEST FWY', 'Southwest Freeway Frontage Road', True),
 ])
 def test_the_same_street(street, road, same):
