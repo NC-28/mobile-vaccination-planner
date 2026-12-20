@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 30
+Turns: 31
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -121,7 +121,7 @@ Start: 2a63c55
   - [ ] C4.9 Independent review (once)
   - [ ] C4.10 The numbers (once)
   - [x] Round 1: It works
-  - [ ] Round 2: It holds (independent)
+  - [x] Round 2: It holds (independent)
   - [ ] Round 3: New York is right (independent)
 - [ ] Phase 5: Candidate sites
   - [ ] T5.1 The downloads
