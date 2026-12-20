@@ -1,6 +1,6 @@
 ---
 sources: data/, geo/
-checked: 0f15062
+checked: 1932349
 ---
 
 # Data and geo
@@ -20,14 +20,15 @@ checked: 0f15062
 - `data/checks.py`: `check_fields()`, `check_hours()`, `check_date()`, and `DAYS`, `START`, `END`, `WEEK`, `MAX_TEXT`.
 - `data/state_checks.py`: the data checks of each state, numbered as in [checks.md](../../plans/usa_data/checks.md), run by `make check_data` or `python -m data.state_checks [codes]`. `check_state()` runs them for one state, `main()` prints a row for each state, the totals, and what's wrong, and returns 1 if anything is. Check 1 is `areas_add_up()`. It checks the states of `read_covered_states()` in `states/load.py`, which leaves out Puerto Rico.
 - `geo/points.py`: `make_point(lat, lon)`, `to_lat_lon()`, `validate_point()`, `POINT`.
-- `geo/distance.py`: `distance_km()`, `haversine_km()`, `km_to_meters()`, `EARTH_RADIUS_KM`, `MAX_DISTANCE_KM`.
+- `geo/distance.py`: `distance_km()`, `haversine_km()`, `km_to_meters()`, `EARTH_RADIUS_KM`, `MAX_DISTANCE_KM`, and for many points: `nearest()`, which wants them sorted by `latitude()`, and `within_km()`.
+- `data/corrections.csv` isn't code: the positions of pharmacies corrected by hand, each with the page it comes from, which the pharmacy build step applies last. See [places](places.md).
 - `data/bkup/demo.json` isn't code: it's the sample campaign. See [deployments](deployments.md).
 
 ## How it connects
 
 - Callers import it as `dbc`: the query.py and load.py of the packages, `security/accounts.py`, `security/owners.py`, `campaigns/form.py`, `deployments/optimize.py`, `deployments/route.py` and `deployments/demo.py`. `server/` uses only `dbc.LOCATION`, and `routing/unit_assignment.py` imports `LOCATION`.
 - `read_within()` and `read_nearest()` are called only by `vaccination_sites/query.py`. `load_docs()` is called by the five loaders: see [data load flow](../flows/data-load.md).
-- `data/state_checks.py` reads files only, through `read_states()`, `read_counties()`, `tract_file()` and `read_areas()`, and never the database.
+- `data/state_checks.py` reads files only, through `read_covered_states()`, `read_counties()`, `tract_file()`, `read_areas()` and the pharmacy file `BUILT_FILE` of `vaccination_sites/build.py`, whose column names it imports, and never the database. Checks 2, 3, 5, 6 and 7 are `pharmacy_checks()`. The counties without a pharmacy, for check 11, are printed after what's wrong, but don't fail a state.
 - `data/checks.py` is used where the checks run, in the query.py of `campaigns/`, `vaccination_sites/`, `candidate_sites/` and `mobile_units/`, and by `deployments/optimize.py`, `routing/schedule.py` and the endpoint files.
 - `geo/` imports nothing from the app. `access/`, `routing/`, `deployments/`, `mobile_units/`, the site packages, the loaders and `server/` use it.
 - Every collection function takes `db`, which is `SE_DB` unless a test passes `TEST_DB`.
@@ -49,8 +50,8 @@ checked: 0f15062
 - `data/tests/test_db_connect.py`, on `TEST_DB`: cloud mode with a patched client, connecting on first read, the read and write functions, `id_filter()`, values MongoDB can't store, and `load_docs()` (writes only what differs, ids stay, the index, copies, a load that breaks off, no docs, one `_id` twice, and a reader never missing a doc that stays). Expected values for the geo reads come from `geo/distance.py`.
 - `data/tests/test_loaders.py` loads the real raw files with the five loaders, and expects what each `read_*()` returns. Loading twice changes nothing, and ids stay, since results and opening hours go by them.
 - `data/tests/test_checks.py`: text length, `WEEK` against Python's calendar, every set of days, every minute of the day, and bad formats.
-- `data/tests/test_state_checks.py`: check 1 on the area files of `TEST_STATES` and the county file, on a copy with one person less, and a state without its file. The checks of every state run in `make check_data`, not in the tests.
-- `geo/tests/test_distance.py` compares `geo/distance.py` with MongoDB's own `$geoNear`. `geo/tests/test_points.py` covers the point functions.
+- `data/tests/test_state_checks.py`: check 1 on the area files of `TEST_STATES` and the county file, on a copy with one person less, and a state without its file; checks 2 to 7 on rows typed in, each with one fault. The checks of every state run in `make check_data`, not in the tests.
+- `geo/tests/test_distance.py` compares `geo/distance.py` with MongoDB's own `$geoNear`, and `nearest()` with measuring every point. `geo/tests/test_points.py` covers the point functions.
 
 ## Traps
 
