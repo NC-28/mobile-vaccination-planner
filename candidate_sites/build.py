@@ -35,13 +35,13 @@ LIBRARIES = os.path.join(BUILT_DATA, 'imls_libraries.csv')
 COMMUNITY_CENTRES = os.path.join(BUILT_DATA, 'osm_community_centres.geojson')
 ONLINE_SCHOOLS = os.path.join(BUILT_DATA, 'nces_online_schools.csv')
 COLLEGE_TYPES = os.path.join(BUILT_DATA, 'nces_college_types.csv')
-ENCODING = 'utf-8'  # of the built files
+ENCODING = pharmacy_build.ENCODING  # of the built files
 
 # The library survey's outlet file, one row for each library building
 LIBRARY_SURVEY = ('https://www.imls.gov/sites/default/files/2026-06/'
                   'pls_fy2024_csv.zip')
 OUTLETS = 'pls_fy24_outlet_pud24i.csv'
-OUTLETS_ENCODING = 'latin-1'
+OUTLETS_ENCODING = 'cp1252'  # Windows': its dashes aren't Latin-1's
 STATE = 'STABR'
 LIBRARY_NAME = 'LIBNAME'
 STREET = 'ADDRESS'

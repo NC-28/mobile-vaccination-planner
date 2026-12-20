@@ -29,5 +29,5 @@ Built data:
   [pharmacies.md](../plans/usa_data/pharmacies.md) and
   [coordinates.md](../plans/usa_data/coordinates.md).
 
-To build: the command above, again until it says that it's done, since it
+To build: the command above, again while it says that it stopped, since it
 stops after 9 minutes. To load: `python -m vaccination_sites.load`

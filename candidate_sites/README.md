@@ -4,7 +4,7 @@ This directory contains the code and data for candidate sites: buildings
 that could host a mobile vaccination clinic, in the 50 states and DC.
 
 To build `built_data/`: `python -m candidate_sites.build --cache <folder>`,
-again until it says that it's done, since it stops after 9 minutes. To load:
+again while it says that it stopped, since it stops after 9 minutes. To load:
 `python -m candidate_sites.load`
 
 ## Loading
@@ -19,8 +19,8 @@ how many places each rule leaves out.
   areas is within 100 km of the place. Otherwise the county of the nearest
   census tract of the state that the source names: so for town halls and
   community centres, which name no county, and always in Connecticut, whose
-  sources name planning regions. A place whose county is then in another
-  state is refused, and listed.
+  sources name planning regions. A place whose source names a county of
+  another state is refused, and listed.
 - Capacity: 250 doses for every site, the "approximately 250 vaccinations/day
   capacity" FEMA's Community Vaccination Centers Playbook (April 23, 2021,
   Appendix A) gives a Type 5 (mobile) clinic:

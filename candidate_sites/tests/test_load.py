@@ -315,3 +315,13 @@ def test_loading_again_keeps_peoples_own_sites(read_result):
     assert after == before
     assert [site[dbc.MONGO_ID] for site in after
             if site.get(OWNER)] == list(map(str, ids))
+
+
+def test_loading_some_states_keeps_the_others():
+    """With their ids."""
+    load.load_candidates(db=dbc.TEST_DB, codes=areas_load.TEST_STATES)
+    before = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_candidates(db=dbc.TEST_DB, codes=['DC'])
+    after = dbc.read(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.drop(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
+    assert after == before

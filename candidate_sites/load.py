@@ -294,13 +294,18 @@ def county_of(building, counties, areas, area_points, county_points):
 
 def load_candidates(db=dbc.SE_DB, codes=None):
     """
-    Make the sites in the candidate_sites collection that nobody owns the
-    same as the usable places of the states with these codes, by default
-    the 50 states and DC.
+    Make the sites in the candidate_sites collection that nobody owns, of the
+    states with these codes, by default the 50 states and DC, the same as
+    their usable places. Other states' sites stay as they are.
     Returns the skipped (reason, place) pairs.
     """
+    states = {state[states_qry.CODE]: state[states_qry.FIPS]
+              for state in read_covered_states()}
     sites, skipped = read_candidates(codes)
-    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, owned_by(None), db=db)
+    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, {
+        **owned_by(None), qry.STATE_FIPS: {'$in': [
+            states[code] for code in (states if codes is None else codes)]}},
+        db=db)
     return skipped
 
 

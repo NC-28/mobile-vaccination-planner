@@ -49,6 +49,7 @@ from geo.points import make_point, to_lat_lon
 from states.load import read_covered_states
 
 TIME_LIMIT = 9 * 60
+ENCODING = 'utf-8'  # of the files it writes
 STOPPED = 3  # the exit code of a stop, which argparse doesn't use
 CHUNK = 1024 * 1024
 DEFLATED = 8  # the zip method that compresses
@@ -462,14 +463,14 @@ def read_registry(url, npis, base):
 
 
 def _write_lines(path, lines):
-    with open(f'{path}.part', 'w', encoding='utf-8') as out:
+    with open(f'{path}.part', 'w', encoding=ENCODING) as out:
         out.writelines(f'{line}\n' for line in lines)
     os.replace(f'{path}.part', path)
 
 
 def write_rows(path, fields, rows):
     """Write a CSV file whole, or not at all if this stops on the way."""
-    with open(f'{path}.part', 'w', newline='', encoding='utf-8') as out:
+    with open(f'{path}.part', 'w', newline='', encoding=ENCODING) as out:
         writer = csv.DictWriter(out, fieldnames=fields, lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
