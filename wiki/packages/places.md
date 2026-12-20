@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: af406e7
+checked: 4b8b0a2
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -64,9 +64,10 @@ Each package's tests/conftest.py loads into the test database and drops it after
 - OpenStreetMap's search finds no street with a suite or unit in it, so `UNIT` is cut off what it's sent. The answer is kept under what was sent.
 - `data/state_checks.py` reads the file's columns by the names in `vaccination_sites/build.py`, such as `COUNTY` and `UNSURE`, and `DECIDE_KM` from there too.
 - The county comes from the Census's answer only where the position is the Census's too, as `located_by` says. A supplier list's or a correction's position gets the county of its nearest area.
-- An answer of OpenStreetMap's search counts only on the address's street: `same_street()` wants a word of the street's name, outside `NOT_NAMES`, in the answer's road. And `address_key()` skips a direction, so "1200 N Dearborn St" and "1200 N Larrabee St" aren't the same address.
+- An answer of OpenStreetMap's search counts only on the address's street: `same_street()` wants a word of the street's name, without its unit and outside `NOT_NAMES`, in the answer's road. And `address_key()` skips a direction, unless it's the name, so "1200 N Dearborn St" and "1200 N Larrabee St" aren't the same address, and "South St" and "North St" aren't either.
+- Overpass answers a query that ran out of time with a `remark` and what it had found so far. The build takes that as a failure, not as the state's mapped pharmacies.
 - A correction whose `why` is a page of OpenStreetMap is `located_by` `openstreetmap`, for its license, and any other `by_hand`. So `why` names where the position comes from. A `change` other than `move` or `leave out` stops the build.
-- In a city, a mapped pharmacy is near almost any point, so the rule for disagreements can take a wrong supplier position there. Three were corrected by hand. See the weak spots in [coordinates.md](../../plans/usa_data/coordinates.md#when-two-tools-disagree).
+- Where the supplier list's point lands in another town that has a mapped pharmacy, the rule for disagreements takes it, in a city or not. Five such positions, where the Census had matched the address exactly, were corrected by hand. See [coordinates.md](../../plans/usa_data/coordinates.md#when-two-tools-disagree).
 - `candidate_sites/load.py` finds a building's nearest area with `nearest()` of `geo/distance.py`, as the build step does.
 - The counts are typed in `README.md`, in `SOURCES` in `frontend/src/pages/DataPage.jsx`, and in `frontend/src/pages/DataPage.test.jsx`, which checks that they agree. Nothing compares them with the raw files, so new data with old counts fails nothing. `candidate_sites/README.md` types counts too.
 - Two loaded pharmacies can be the same in every stored field. Sites have no `_id` in the loaded docs, so `load_docs()` counts copies instead of comparing sets. Don't remove copies by content.
