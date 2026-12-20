@@ -50,8 +50,9 @@ whole session there.
    prints "ready", `node --version` works, and `gh auth status` says logged in. Port 27128 is free, or it's this
    run's MongoDB. If not, stop.
 5. **It still works.** If the goal was started again: `db.sh`, `up.sh`, `tests.sh` with the folders that the last
-   round changed, `stop.sh`, and `npm test` in `frontend/`. Something may have changed between sessions, such as the
-   main folder's packages. If a check fails, finding why comes before the next round, and the report says so.
+   round changed, and `npm test` in `frontend/`. Something may have changed between sessions, such as the main
+   folder's packages. The results go into the report of the turn's round, and the database stays up if the round
+   needs it. If a check fails, finding why comes before the next round.
 6. **Go on.** Without `state/tracker.md`, start with phase 0. Otherwise with the first round that isn't ticked, and
    the turns go on counting from the tracker's line "Turns".
 
@@ -89,14 +90,19 @@ or how tests and files are made. Everything else is minor. A minor finding may s
   `(from 3f2a1bc)`. S4 and S6 compare with it.
 - **Commits.** Every round that changed something in git ends with a commit, once its checks pass. One line, plain
   English, and no co-author or attribution line. `git add` with the names of the files, never `-A` or `.`. Use git on
-  Windows, in the Bash tool. If nothing changed, the report says so. The phase files suggest messages.
-- **The state.** At the end of every turn, after its report: add the round's row to `history.md` once its report is
-  written, bring `open_items.md` up to date, add to `lessons.md` what a new trap taught, and commit `state/` on its
-  own with the message `Record phase <n>, round <m>`, and push. So `git status` is clean between turns. What goes into
+  Windows, in the Bash tool. If nothing changed, the report says so. The phase files suggest messages. A change to code
+  brings the wiki up to date, as the main folder's `CLAUDE.md` says: `python wiki/check.py`, then the code's commit,
+  then the wiki's, with `checked` set to the code's commit.
+- **The state.** At the end of every turn, once its report is written into `reports.md` and before it's printed: add
+  the round's row to `history.md` when the round ends, bring `open_items.md` up to date, add to `lessons.md` what a
+  new trap taught, and commit `state/` on its own, with a message that starts with `Record`, such as
+  `Record phase 4, round 1`. Then push, and print the report, whose last line is the turn's "Goal:" line. So
+  `git status` is clean between turns. What goes into
   `state/` follows the rules of the repo: no phone number, no email address, and no path outside the worktree.
 - **Pushes.** `git push origin worktree-usa-data`, at the end of every turn, with the state.
-- **The tracker** is `state/tracker.md`. Tick a round when its report is printed, and a task or check when it's done
-  and has passed. Boxes are only ticked or added, never reworded or taken out. The line "Turns" counts every turn.
+- **The tracker** is `state/tracker.md`. Tick a round when its report is written, and a task or check when it's done
+  and has passed. Boxes are only ticked or added, and a phase's box gets its start commit: none is reworded or taken
+  out. The line "Turns" goes up by one at the start of every turn.
 - **The reports** go word for word to the end of `state/reports.md`, and are then printed. The final report is put
   together from that file, never from memory.
 - **"Once"** behind a check means that the final run-through doesn't repeat it: it has to be done at build time, or
