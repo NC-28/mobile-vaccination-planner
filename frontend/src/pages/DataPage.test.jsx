@@ -19,9 +19,9 @@ const year = (text) => text.slice(0, 4)
 const ROWS = {
   'Areas and their people': { readme: ['5,411 census tracts'], page: ['5,411 areas'], asOf: '2020 Census' },
   'Vaccination sites': {
-    readme: ['4,208 pharmacies, 22 of them just across the state line'],
-    page: ['4,208 pharmacies, 22 of them just across the state line'],
-    asOf: day(SITES.match(/dataset last updated (\d{4}-\d\d-\d\d)/)[1]),
+    readme: ['4,674 pharmacies in New York, and those of the other states'],
+    page: ['4,674 pharmacies in New York, and those of the other states'],
+    asOf: `${day(SITES.match(/networks as of (\d{4}-\d\d-\d\d)/)[1])} for the networks, ${day(SITES.match(/registry as of (\d{4}-\d\d-\d\d)/)[1])} for the registry`,
   },
   'Public schools, libraries and colleges': {
     readme: ['4,391 public schools', '762 libraries', '332 colleges'],
@@ -56,9 +56,8 @@ test('every source with its date, its numbers and its link, as the docs have the
       expect(count).toContain(phrase)
     }
   }
-  // the page of the medicaid list is /d/, its file in the README /resource/
   for (const link of within(screen.getByRole('table')).getAllByRole('link')) {
-    expect(DOCS).toContain(link.getAttribute('href').replace('/d/', '/resource/'))
+    expect(DOCS).toContain(link.getAttribute('href'))
   }
   expect(container.textContent).toContain('Every loaded candidate site counts as big enough for 250 doses a day.')
   expect(screen.getByRole('link', { name: 'Open Database License' }).getAttribute('href')).toBe('https://www.openstreetmap.org/copyright')

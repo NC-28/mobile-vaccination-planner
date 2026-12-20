@@ -26,8 +26,8 @@ account.
 
 - **New York State:** all 62 counties, as 5,411 census tracts. Other states aren't
   loaded.
-- **Existing vaccination sites:** 4,208 pharmacies, 22 of them just across the
-  state line, since they count for people on this side.
+- **Existing vaccination sites:** 4,674 pharmacies in New York, and those of the
+  other states, since one across the state line counts for people on this side.
 - **Where a clinic could go:** 7,240 places: 4,391 public schools, 1,220 town halls,
   762 libraries, 535 community centers and 332 colleges.
 

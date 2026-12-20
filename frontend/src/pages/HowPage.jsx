@@ -23,7 +23,7 @@ const WHEN = `${LONG.format(first)} and ${last.getUTCDate()}, ${last.getUTCFullY
 const WORDS = [
   ['Area', 'a census tract, counted as one point.'],
   ['Access', 'a vaccination site is within the radius, in a straight line.'],
-  ['Vaccination site', "a pharmacy on the state's Medicaid list, or one you added."],
+  ['Vaccination site', "a pharmacy in Medicare's drug plan networks, or one you added."],
   ['Candidate site', 'a place that could host a clinic for a day.'],
   ['Mobile unit', 'a vehicle and its team, with a base, working hours and doses.'],
   ['Campaign', 'a county, some days, a number of doses and the mobile units that go.'],

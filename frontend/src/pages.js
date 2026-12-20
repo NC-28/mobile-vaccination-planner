@@ -24,7 +24,7 @@ export const MAP = {
   title: 'Map',
 }
 // the two sentences that open the page Sites
-export const SITES_FIRST = "Vaccination sites are the pharmacies on the state's Medicaid list"
+export const SITES_FIRST = "Vaccination sites are the pharmacies in Medicare's drug plan networks"
 export const SITES_REST = 'Candidate sites are places that could host a clinic for a day.'
 export const SITES = {
   path: '/sites',
