@@ -18,9 +18,10 @@ answer. It stops by itself after TIME_LIMIT seconds, and run again, it goes
 on with the first one not read. A file it stopped in is read again from its
 start, since a stream can't go on in the middle without the file being
 saved. So the registry's main file, 1.1 GB, needs about 2 MB a second to be
-read within one run. A refresh starts with an empty cache folder: the pages
-of the supplier list and the mapped pharmacies have no version in their
-names.
+read within one run. For a refresh, delete the supplier list's pages and
+the mapped pharmacies from the cache, since they have no version in their
+names. The answers of the Census and of the search stay: they're kept by
+what was sent, so only what's new is asked.
 """
 import argparse
 import collections
@@ -169,14 +170,18 @@ OVERPASS_QUERY = ('[out:json][timeout:110];'
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 NOMINATIM_MOST = 3000  # searches in all, answers kept included
 STREET_RANK = 26  # Nominatim's place_rank of a street; a house is higher
-DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH',
-              'EAST', 'WEST'}
-# words of a street that aren't its name
-NOT_NAMES = DIRECTIONS | {
+DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'}
+# a direction written out, in the letters that _words() gives it
+LONG_DIRECTIONS = {'NORTH': 'N', 'SOUTH': 'S', 'EAST': 'E', 'WEST': 'W',
+                   'NORTHEAST': 'NE', 'NORTHWEST': 'NW', 'SOUTHEAST': 'SE',
+                   'SOUTHWEST': 'SW'}
+STREET_TYPES = {
     'ST', 'STREET', 'RD', 'ROAD', 'AVE', 'AVENUE', 'DR', 'DRIVE', 'LN', 'LANE',
     'BLVD', 'BOULEVARD', 'HWY', 'HIGHWAY', 'PKWY', 'PARKWAY', 'CT', 'COURT',
-    'PL', 'PLACE', 'WAY', 'CIR', 'CIRCLE', 'TRL', 'TRAIL', 'US', 'STATE',
-    'ROUTE', 'RTE', 'RT', 'SR', 'CR', 'COUNTY'}
+    'PL', 'PLACE', 'WAY', 'CIR', 'CIRCLE', 'TRL', 'TRAIL'}
+# words of a street that aren't its name
+NOT_NAMES = DIRECTIONS | STREET_TYPES | {
+    'US', 'STATE', 'ROUTE', 'RTE', 'RT', 'SR', 'CR', 'COUNTY'}
 # a suite or unit at the end of a street, which the search doesn't find
 UNIT = re.compile(r'^(\S+\s+\S+.*?)\s+(#|(STE|SUITE|UNIT|APT|BLDG|SPC)\b).*$',
                   re.I)
@@ -584,13 +589,25 @@ def address_key(street, zip_code):
     the street's name after the number and any direction, in small letters.
     None without a number or a name.
     """
-    words = street.upper().split()
-    name = words[1:]
-    if name[1:] and name[0] in DIRECTIONS and set(name[1:]) - NOT_NAMES:
+    number = street.split()[0] if street.split() else ''
+    name = _street_words(street)
+    if name[1:] and name[0] in DIRECTIONS and name[1] not in STREET_TYPES:
         name = name[1:]  # a direction, unless it's the name, as South St
-    if not name or not words[0][0].isdigit():
+    if not name or not number[0].isdigit():
         return None
-    return words[0].lower(), zip_code[:5], name[0].lower()
+    return number.lower(), zip_code[:5], name[0].lower()
+
+
+def _words(text):
+    """The words of text in capitals, without stops, a direction in letters."""
+    return [LONG_DIRECTIONS.get(word, word)
+            for word in re.findall(r'[A-Z0-9]+', text.upper())]
+
+
+def _street_words(street):
+    """The words of a street after its house number, without a unit."""
+    parts = UNIT.sub(r'\1', street).split(maxsplit=1)
+    return _words(parts[1]) if len(parts) == 2 else []
 
 
 def supplier_positions(cache):
@@ -631,7 +648,7 @@ def mapped_pharmacies(codes, cache):
     for code in codes:
         path = os.path.join(cache, f'osm_pharmacies_{code}.json')
         if not os.path.exists(path):
-            answer = _overpass(OVERPASS_QUERY.format(code))
+            answer = _overpass(OVERPASS_QUERY.format(code), f'{path}.tries')
             if answer is None:
                 print(f'  {code}: no answer from either Overpass server')
                 continue
@@ -647,22 +664,31 @@ def mapped_pharmacies(codes, cache):
     return mapped
 
 
-def _overpass(query):
-    """Its answer: OVERPASS_TRIES on each server, in turn. Else None."""
-    for server in OVERPASS:
-        for _ in range(OVERPASS_TRIES):
-            check_time(OVERPASS_SECONDS)
-            try:
-                answer = json.loads(_ask(
-                    server, urllib.parse.urlencode({'data': query}).encode(),
-                    {'User-Agent': OSM_AGENT}, OVERPASS,
-                    OVERPASS_SECONDS))
-            except (OSError, ValueError) as err:
-                print(f'  {server}: {err}')
-                continue
+def _overpass(query, tries_path):
+    """
+    Its answer: OVERPASS_TRIES on each server, in turn. Else None. The tries
+    that failed are counted in the file tries_path, so that the next run
+    goes on with the next try.
+    """
+    tries = 0
+    if os.path.exists(tries_path):
+        with open(tries_path, encoding='utf-8') as counted:
+            tries = int(counted.read())
+    while tries < OVERPASS_TRIES * len(OVERPASS):
+        server = OVERPASS[tries // OVERPASS_TRIES]
+        check_time(OVERPASS_SECONDS)
+        try:
+            answer = json.loads(_ask(
+                server, urllib.parse.urlencode({'data': query}).encode(),
+                {'User-Agent': OSM_AGENT}, OVERPASS, OVERPASS_SECONDS))
             if OVERPASS_REMARK not in answer:  # a remark says it broke off
                 return answer
             print(f'  {server}: {answer[OVERPASS_REMARK]}')
+        except (OSError, ValueError) as err:
+            print(f'  {server}: {err}')
+        tries += 1
+        with open(tries_path, 'w', encoding='utf-8') as counted:
+            counted.write(str(tries))
     return None
 
 
@@ -707,12 +733,13 @@ def osm_point(answer, pharmacy):
 def same_street(street, road):
     """
     Whether road shares a word of street's name, after its number and
-    without a unit. A street of only NOT_NAMES, such as State St, is named
-    by its longer words.
+    without a unit. A street of only NOT_NAMES, such as State St or East
+    Blvd, has to have the same words as road, but for STREET_TYPES.
     """
-    words = re.findall(r'[A-Z0-9]+', UNIT.sub(r'\1', street).upper())[1:]
-    name = (set(words) - NOT_NAMES) or {w for w in words if len(w) > 2}
-    return bool(name & set(re.findall(r'[A-Z0-9]+', road.upper())))
+    words, road_words = set(_street_words(street)), set(_words(road))
+    if words - NOT_NAMES:
+        return bool((words - NOT_NAMES) & road_words)
+    return bool(words) and words - STREET_TYPES == road_words - STREET_TYPES
 
 
 def osm_search(pharmacies, cache):
@@ -725,7 +752,7 @@ def osm_search(pharmacies, cache):
     if os.path.exists(path):
         with open(path, encoding='utf-8') as cached:
             answers = dict(json.loads(line) for line in cached)
-    found = {}
+    found, not_asked = {}, 0
     for p in pharmacies:
         query = dict(street=UNIT.sub(r'\1', p[STREET_NAME]), city=p[TOWN],
                      state=p[STATE_CODE], postalcode=p[ZIP_CODE],
@@ -733,9 +760,8 @@ def osm_search(pharmacies, cache):
         key = urllib.parse.urlencode(query)
         if key not in answers:
             if len(answers) >= NOMINATIM_MOST:
-                print(f'  not searched, after {NOMINATIM_MOST} searches: '
-                      f'{len(pharmacies) - pharmacies.index(p)}')
-                break
+                not_asked += 1
+                continue
             check_time()
             answers[key] = json.loads(_ask(f'{NOMINATIM}?{key}', None, {
                 'User-Agent': OSM_AGENT}, NOMINATIM))
@@ -744,6 +770,8 @@ def osm_search(pharmacies, cache):
         point = osm_point(answers[key], p)
         if point:
             found[p[ID]] = point
+    if not_asked:
+        print(f'  not searched, after {NOMINATIM_MOST} searches: {not_asked}')
     return found
 
 

@@ -192,7 +192,7 @@ def test_when_the_two_disagree(apart, mapped_near, found_by, unsure):
 def search_answer(rank, postcode, town, state='US-NY', road='Main Street'):
     return {'lat': '42.1', 'lon': '-75.9', 'place_rank': rank, 'address': {
         'road': road, 'town': town, 'postcode': postcode,
-        'ISO3166-2-lvl4': state}}
+        build.OSM_STATE: state}}
 
 
 @pytest.mark.parametrize('answer, taken', [
@@ -233,6 +233,9 @@ def test_the_same_address_needs_the_same_street():
         build.address_key('1 N LARRABEE ST', '13901'))
     assert build.address_key('6510 SOUTH ST', '13901') != (
         build.address_key('6510 NORTH ST', '13901'))
+    assert key == build.address_key('1 N. MAIN', '13901')
+    assert build.address_key('1 N STATE ST', '13901') == (
+        build.address_key('1 NORTH STATE ST', '13901'))
     assert build.address_key('MAIN ST', '13901') is None
 
 
@@ -242,6 +245,8 @@ def test_the_same_address_needs_the_same_street():
     ('1102 US HIGHWAY 271 N', 'US 271', True),
     ('5 MAIN ST STE 101', 'US 101', False),
     ('100 STATE ST', 'State Street', True),
+    ('600 EAST BLVD', 'East Boulevard', True),
+    ('600 EAST BLVD', 'East Main Street', False),
 ])
 def test_the_same_street(street, road, same):
     assert build.same_street(street, road) == same
@@ -381,3 +386,33 @@ def test_requests_to_a_service_wait(monkeypatch):
         build._ask('https://example.org/search', service=build.NOMINATIM)
     assert all(later - earlier >= build.PAUSE[build.NOMINATIM]
                for earlier, later in zip(asked, asked[1:]))
+
+
+def test_overpass_goes_on_with_the_next_try(monkeypatch, tmp_path):
+    """A run that finds the first server's tries used goes to the second."""
+    tries = tmp_path / 'osm_pharmacies_NY.json.tries'
+    tries.write_text(str(build.OVERPASS_TRIES), encoding='utf-8')
+    asked = []
+
+    def answer(url, *_):
+        asked.append(url)
+        return b'{"elements": []}'
+    monkeypatch.setattr(build, '_ask', answer)
+    assert build._overpass('query', tries) == {'elements': []}
+    assert asked == [build.OVERPASS[1]]
+
+
+def test_a_state_goes_without_after_every_try(monkeypatch, tmp_path):
+    """An answer with a remark broke off, and counts as a failed try."""
+    tries = tmp_path / 'osm_pharmacies_NY.json.tries'
+    asked = []
+
+    def broke_off(url, *_):
+        asked.append(url)
+        return b'{"remark": "runtime error: Query timed out", "elements": []}'
+    monkeypatch.setattr(build, '_ask', broke_off)
+    assert build._overpass('query', tries) is None
+    assert asked == [server for server in build.OVERPASS
+                     for _ in range(build.OVERPASS_TRIES)]
+    assert build._overpass('query', tries) is None
+    assert len(asked) == build.OVERPASS_TRIES * len(build.OVERPASS)

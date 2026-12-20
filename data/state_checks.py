@@ -28,6 +28,8 @@ DECIDED = '6 positions decided'
 NO_CLOSED_CHAIN = '7 no closed chain'
 WITHOUT_PHARMACY = '11 counties without a pharmacy'
 
+# the legal name of the closed chain's Eckerd stores
+ECKERD = 'ECKERD CORPORATION'
 PER_PEOPLE = 100_000
 FEWEST, MOST = 10, 27  # pharmacies for PER_PEOPLE: 11.5 to 25.3 measured
 LOCATED_SHARE = 0.95
@@ -76,7 +78,8 @@ def pharmacy_checks(pharmacies, state_fips, people):
                   and float(p[build.APART_KM]) > build.DECIDE_KM],
         NO_CLOSED_CHAIN: [f'{p[build.ID]} {p[build.NAME]}' for p in pharmacies
                           if p[build.NAME].upper().startswith(
-                              build.CLOSED_CHAIN)],
+                              build.CLOSED_CHAIN)
+                          or p[build.NAME].upper() == ECKERD],
     }
 
 

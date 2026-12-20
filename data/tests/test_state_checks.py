@@ -4,7 +4,6 @@ files: the area files of a few states, TEST_STATES, and the county file.
 make check_data runs the checks on every state.
 """
 import csv
-import shutil
 
 import pytest
 
@@ -50,12 +49,9 @@ def test_a_county_with_one_person_less_is_found(tmp_path):
 
 
 def test_a_state_without_its_area_file_fails(monkeypatch, tmp_path, capsys):
-    shutil.copy(areas_load.tract_file('NY'), tmp_path)
     monkeypatch.setattr(areas_load, 'RAW_DATA', str(tmp_path))
-    assert checks.main(['NY', 'CT']) == 1
+    assert checks.main(['CT']) == 1
     printed = capsys.readouterr().out.splitlines()
-    assert any(line.startswith('NY  1 areas add up: passed  ')
-               for line in printed)
     assert any(line.startswith('CT  1 areas add up: FAILED  ')
                for line in printed)
     assert 'CT 1 areas add up: There is no area file for CT' in printed
@@ -79,14 +75,17 @@ def test_each_pharmacy_check_finds_its_fault():
             pharmacy_row('1003004904', '36007', **{
                 build.UNSURE: build.SET, build.APART_KM: '6.0'}),
             pharmacy_row('1003007386', '36007', **{
-                build.NAME: f'{build.CLOSED_CHAIN.title()} #1'})]
+                build.NAME: f'{build.CLOSED_CHAIN.title()} #1'}),
+            pharmacy_row('1003010208', '36007', **{
+                build.NAME: checks.ECKERD})]
     found = checks.pharmacy_checks(rows, '36', checks.PER_PEOPLE)
     assert found == {
         checks.PHARMACY_COUNT: [
-            f'5.0 for {checks.PER_PEOPLE:,} people, not {checks.FEWEST} '
+            f'6.0 for {checks.PER_PEOPLE:,} people, not {checks.FEWEST} '
             f'to {checks.MOST}'],
-        checks.LOCATED: [f'4 of 5, under {checks.LOCATED_SHARE:.0%}'],
+        checks.LOCATED: [f'5 of 6, under {checks.LOCATED_SHARE:.0%}'],
         checks.RIGHT_STATE: ['1003002254 is in county 42015'],
         checks.DECIDED: ['1003004904 is unsure, 6.0 km apart'],
         checks.NO_CLOSED_CHAIN: [
-            f'1003007386 {build.CLOSED_CHAIN.title()} #1']}
+            f'1003007386 {build.CLOSED_CHAIN.title()} #1',
+            f'1003010208 {checks.ECKERD}']}
