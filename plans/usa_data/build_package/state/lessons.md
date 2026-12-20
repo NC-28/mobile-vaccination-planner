@@ -1,7 +1,7 @@
 # Lessons
 
-What the run learned about this computer, its tools and its sources, each with what to do instead. Read it before the
-first command of a session. Add a line when a new trap costs a try; change a line when it's no longer true.
+What the run learned about this computer, its tools and its sources, each with what to do instead. Read it at the start
+of a session, as `README.md` says. Add a line when a new trap costs a try; change a line when it's no longer true.
 
 ## The session and the shells
 
@@ -21,14 +21,16 @@ first command of a session. Add a line when a new trap costs a try; change a lin
 
 ## The checks
 
-- The skill `code-review` with `medium <commit>` reviews that commit itself, not the diff since it. So S4 is a new
-  subagent with the workflow's first prompt, unless the phase starts at `master`'s head.
+- The skill `code-review` with `medium <commit>` reviews that commit itself, not the diff since it. So for S4 it
+  counts as a skill that can't be used, and S4 is the workflow's fallback: a new subagent with its first prompt.
 - A reviewer may call a finding minor and still name a project rule, or the other way round. The workflow's definition
   of "important" decides, and the report says why.
 - Python, `make` and the tests only through `tmp/tools`. The venv adds the main folder to `sys.path`, and
   `sitecustomize.py` takes it out again and pins MongoDB to port 27128. Without it, a test once wrote to port 27017.
 - `tests.sh` without folders takes about 4 minutes. Two sessions that run it at once disturb each other.
 - S3 exits with 1 while check 6 fails in 38 states. That's known: read the lines for checks 1, 2, 3, 5 and 7.
+- A number in brackets after a check's range, such as "(46)" in C4.3, is what the plan found when it was written. The
+  range is what passes.
 
 ## The sources
 
@@ -45,5 +47,9 @@ first command of a session. Add a line when a new trap costs a try; change a lin
 - `tmp/cache` (37 MB) holds every answer the build looked up, among them 2,711 of the 3,000 searches that
   OpenStreetMap allows, and `tmp/before` holds phase 0's numbers, which phase 4 compares with. Neither is in git.
   Keep the worktree until the pull request is merged: `.claude/builds.mjs` deletes it only then.
-- `tmp/tools` is a copy of the package's `tools/`. If it's missing, phase 0's command in T0.2 copies it again.
+- `tmp/tools` is no longer the package's `tools/`. Phase 0, round 2 fixed `settings.sh` and `up.sh`, phase 1, round 2
+  fixed `clean.sh`, `county_numbers.py` and `pilot.py`, and four are the run's own (`sitecustomize.py`,
+  `by_hand.py`, `official_lists.py`, `people_near.py`). Phase 0's copy would bring back a `settings.sh` that doesn't
+  load `sitecustomize.py`, and so the guard for port 27017 would be gone. Never copy them again: if `tmp/tools` is
+  missing, stop, as for anything that "Start of a run" needs. `tmp/c34.py`, which counts C3.4, is the run's own too.
 - The repo takes no phone number, no email address, and no path outside the worktree, in `state/` too.

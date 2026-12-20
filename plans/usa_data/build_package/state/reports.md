@@ -382,3 +382,21 @@ Pushed: at the end of the turn, with the state
 Database: not started, port 27128 free
 Next: phase 4, round 1, in a new session
 Goal: not met yet. Left: phases 4 to 10
+
+The state folder, turn 29: a dry run of a new session, and what it found
+Reached: a fresh reviewer that knew nothing of this conversation read the package and the state as the next session would, read only, and reached phase 4, round 1 without guessing; what it found is fixed
+Changed: on master, 0478391: workflow.md (a turn ends with the state's commit and push, then the printed report with its "Goal:" line; the state's commit message starts with Record; a round is ticked when its report is written; a phase's box gets its start commit; Turns goes up at the start of every turn; the start check's results go into the round's report, and the database may stay up for the round; a change to code brings the wiki up to date) and state/README.md (the same); merged into the branch as 0c67803. In state/: lessons.md (tmp/tools can't be copied again, so stop instead; S4's fallback; the numbers in brackets), open_items.md (the status, the floor of 1,322 tests, the phase's start, the database), history.md, the tracker's Turns
+| Check | How | Real output | Passed |
+| the dry run | a new subagent, read only, from the goal line to the first change of phase 4, round 1 | its steps reach phase 4, round 1, with Turns 29 and (from HEAD); 8 problems and 4 gaps | all fixed, but the S4 row, whose fallback covers it, as lessons.md now says |
+| tmp/tools | each file against the package's tools/ | changed: clean.sh, county_numbers.py, pilot.py, settings.sh, up.sh; only in tmp/tools: by_hand.py, official_lists.py, people_near.py, sitecustomize.py; the package's settings.sh has PYTHONPATH="$PWD", the run's "$PWD:$PWD/tmp/tools" | the lesson corrected |
+| C0.4 | tmp/before/tests.txt | 1322 passed in all; tests: exit 0 after 231 seconds | the floor named in open_items.md |
+| the package edits | the script, tried on a copy first | workflow.md, state/README.md: changed | yes |
+| master | the tests of the push of 0478391 | wiki: success, build: success | yes |
+| the state files | the phone and email pattern of clean.sh, and a search for paths outside the worktree and the private repo's name | 0 lines, 0 lines | yes |
+Found: the dry run's most serious point: lessons.md said that a lost tmp/tools could be copied again from the package, which would have brought back a settings.sh that doesn't load sitecustomize.py, the guard for port 27017. Fixed: the lesson says to stop instead. The rest: the turn's "Goal:" line came before the state's push; the commit message rule and the README's check disagreed; "only ticked or added" against the phase's start commit; the README's "before the first command" against the commands of Start of a run; the floor of 1,322 tests was missing; the phase's start could be read as 885c1c0; the wiki step was only in CLAUDE.md; when Turns goes up and where the start check is reported were not said
+Tests changed: none
+Commit: 0478391 Settle the order of a turn's end, the tracker's rules and the wiki step, as a dry run of a new session found (master); 0c67803 the merge; then the state's own commit
+Pushed: at the end of the turn, with the state
+Database: not started, port 27128 free
+Next: phase 4, round 1, in a new session
+Goal: not met yet. Left: phases 4 to 10

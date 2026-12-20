@@ -1,7 +1,7 @@
 # Open items
 
-**Status, 2026-12-20, after turn 28:** phases 0 to 3 are done, and the branch's last work is 885c1c0. Next is phase 4,
-round 1. Nothing runs, the run's database folder is deleted, and 28 of the 90 turns are used.
+**Status, 2026-12-20, after turn 29:** phases 0 to 3 are done. Next is phase 4, round 1. Nothing runs, the run's
+database folder is deleted, and 29 of the 90 turns are used.
 
 ## Next
 
@@ -9,12 +9,13 @@ Phase 4, round 1: It works. T4.1 to T4.6, then checks C4.1 to C4.8, as `phases/0
 
 1. "Start of a run" in the workflow, with its check that the tests still pass: `tests.sh vaccination_sites`, the
    folder the last round changed, and `npm test` in `frontend/`. At the end of phase 3: 91 tests passed in
-   `vaccination_sites`, 1397 in all, and 578 in the frontend.
-2. Write `(from <HEAD>)` after phase 4's box in the tracker: S4 and S6 compare with it.
+   `vaccination_sites`, 1397 in all, and 578 in the frontend. S1 may not go under 1,322, the count at the start (C0.4).
+2. Write `(from <HEAD>)` after phase 4's box in the tracker, with HEAD as it is when the phase starts. S4 and S6
+   compare with it, so the package's changes merged from `master` before it don't count as phase 4's.
 3. Read what the phase reads first: "The record" and "What changes for New York" in `plans/usa_data/pharmacies.md`,
    and numbers 2, 4 and 5 of `plans/usa_data/backend_changes.md`.
-4. The round needs the database (`db.sh`, `up.sh`, then `load.sh`), and `tmp/before/ny.json`, phase 0's New York,
-   for T4.6 and C4.3.
+4. The round needs the database, which stays up from step 1, then `load.sh`, and `tmp/before/ny.json`, phase 0's
+   New York, for T4.6 and C4.3.
 
 ## Important, still open
 

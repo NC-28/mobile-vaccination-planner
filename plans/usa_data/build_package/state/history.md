@@ -22,3 +22,4 @@ details are in `reports.md`, the changes in git.
 | 3 | stop | 16 to 26 | 2026-12-20 | The goal started again unchanged, so it stopped again; then short answers to the goal's checker | The owner allowed a seventh round | a9637a9 |
 | 3 | 7 | 27 | 2026-12-20 | `same_street()` reads "S" as "South"; this folder made | Nothing important. Phase 3 done | 885c1c0 |
 | state | | 28 | 2026-12-20 | The state folder made ready for a new session, from research and a reference repo (D3): this history, the lessons, a read order, a status line, and a check at a session's start | Next: phase 4, round 1, in a new session | cca8c67 |
+| state | | 29 | 2026-12-20 | A dry run of a new session by a fresh reviewer, and what it found fixed: a wrong lesson about `tmp/tools`, the order of a turn's end, the tracker's rules, the wiki step | Next: phase 4, round 1, in a new session | 0478391 |
