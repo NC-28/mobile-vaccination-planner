@@ -1,0 +1,50 @@
+# Open items
+
+Where the build stands, brought up to date at the end of every turn. Last: turn 27, 2026-12-20.
+
+## Next
+
+Phase 4, round 1: the pharmacies in the app. Phases 0 to 3 are done.
+
+## Important, still open
+
+None.
+
+## Minor, left open, and why
+
+| Phase, round | What | Why it stays |
+| --- | --- | --- |
+| 2, round 2 | A stop in the middle of reading the registry reads that file again from its start | No standard-library way goes on in the middle of a compressed stream without saving the file, which the phase forbids. One pass takes about 53 s |
+| 2, round 2 | A Rite Aid store's name gives way to its legal name, which the plan doesn't say | Without it, C2.5 fails for 2 open Walgreens stores whose only shop name is "Rite Aid". The reason is in `pharmacies.md` and the wiki |
+| 2, round 2 | The address's second line isn't used | As in round 1: the search and the Census use the first line |
+| 2, round 2 | The registry's rows of persons stay in the cache in `tmp/` | Rule 1's count needs them. They never go into the repo |
+| 2, round 4 | A tie between shop names picks an old name, such as "SCHNUCKS PHARMACY" for 67 CVS stores | A better tie-break is the owner's call. A name changes nothing in who has access. In `pharmacies.md` as a weak spot |
+| 3, round 3 | Four corrections cite the Census's page and one the supplier list's | The reason is the exact match in the right town against a point in another, which those pages show |
+| 3, round 3 | The choice of the 30 by hand uses stand-ins for the people who would gain or lose access | They're written in the script that chose them, `tmp/tools/by_hand.py` |
+| 3, round 6 | The test of `by_address()` and `build.py` type the keys 'street' and 'zip' of the supplier list's cache | The seventh round was allowed only for the fix in `same_street()` |
+| 3, round 6 | `_street_words()` has one caller | The same |
+| 3, round 6 | `SAME_KM`'s comment names only the rule for disagreements, though `by_address()` uses it too | The same |
+| 3, round 7 | `same_street()` takes no account of directions when a street has a name of its own, so about 9 answers for a street sit on its other half, 0.3 to 2 km off, such as 905 and 102 S PIERCE ST, Alma GA, at North Pierce Street | T3.5 takes an answer for the street, whose point can be anywhere along it. Outside the seventh round's allowance |
+| 3, round 7 | A street of only a type and a direction, such as PARKWAY N, now equals North Street | The 6 such rows have the right road today |
+| 3, round 7 | Check 6 reads the rounded `apart_km`, so 5.01 to 5.04 km reads 5.0 and passes: 4 rows | No state's result changes. The file keeps 0.1 km, as T3.8 says |
+| 3, round 7 | An address missing from a Census answer is sent again only on the next run, which the run doesn't say | None is missing in the cache. Outside the allowance |
+| 3, round 7 | `supplier_positions()` asks for the count on every run, so a build can't finish offline, and rows added during a build may be missed | The refresh note deletes the supplier list's pages |
+| 3, round 7 | The `why` of correction 1750089686 is the supplier list's dataset page, which doesn't show the pharmacy | Outside the allowance |
+| 3, round 7 | A run can end up to 30 s past `TIME_LIMIT` | Still under the tool's 10 minutes |
+
+## Checks that fail on purpose
+
+| Check | Where | Why |
+| --- | --- | --- |
+| Check 6, positions decided | 38 states: 350 pharmacies are over 5 km from the other source's position, and still unsure | The phase caps the work by hand at 30. Phase 8 writes down each state's failures |
+| Check 3, pharmacies with coordinates (C3.5) | Mississippi, 619 of 654; Montana, 221 of 234 | C3.5 allows up to 3 states under 95%. Rural addresses on numbered highways that neither the Census nor the search finds |
+| Check 11, counties without a pharmacy | 149 counties. New against the 185 of `states.md`: Monroe (IA), Owsley (KY), Mineral (NV) | The look by hand waits until phase 8 prepares their states |
+
+## Limits used
+
+| Source | Used | At most |
+| --- | --- | --- |
+| OpenStreetMap's search | 2,711 searches | 3,000 |
+| The web, for corrections by hand | 91 by the run's count; the reports name 87 (81 in phase 3, round 1, and 6 in round 4) | 100 |
+| The registry's lookup service | None | 50 |
+| Overpass | All 51 states from the first server, none without | 4 tries on each server |
