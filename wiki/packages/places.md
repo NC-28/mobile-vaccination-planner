@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: c6a604c
+checked: bd67f2d
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -37,7 +37,7 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 
 ## Rules it keeps
 
-- The two site loaders pass `owned_by(None)` to `load_docs()`, so it compares and deletes only documents without an owner. People's own sites keep their ids. `load_candidates()` adds the states it's asked for to the filter, so a load of some states leaves the others' sites as they are. `load_sites()` has no such filter: its file is always every state's, but for the tests' own.
+- The two site loaders pass `owned_by(None)` to `load_docs()`, so it compares and deletes only documents without an owner. People's own sites keep their ids. `load_candidates()` with some states adds them to the filter, so the others' sites stay as they are. Without, it compares every site without an owner, so a stray one is deleted, as `data/tests/test_loaders.py` holds. `load_sites()` has no such filter: its file is always every state's, but for the tests' own.
 - Loaded candidate sites get `DEFAULT_CAPACITY` from `candidate_sites/query.py`. A person's own candidate site has the capacity they give it. Loaded pharmacies get `DEFAULT_CAPACITY` from `vaccination_sites/load.py`, which nothing reads.
 - Every state's pharmacies are loaded, also while the state is off, each with the county the build step gave it. An area finds those across a state line by distance.
 - `update_site()` is a compare and swap: it reads the site, checks the whole changed site, and saves only if the stored one is still as it was read (`matched_count`). If not, it reads and checks again. The stored `owner` is taken out before the check, or every edit by an owner would fail as an unknown field.
