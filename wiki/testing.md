@@ -19,7 +19,7 @@ How the tests are built and run, the database they use, and what GitHub runs. Th
 
 ## Where expected values come from
 
-- The raw files, read through the loaders' `read_*()` functions. Tests that read area files one by one take only `TEST_STATES` from `areas/load.py`. The checks of every state's data are `make check_data`, which isn't part of `make all_tests`.
+- The raw files, read through the loaders' `read_*()` functions. The loaders' tests read the area files of `TEST_STATES` only, from `areas/load.py`. `mobile_units/tests/test_query.py` reads California's for a base near Ridgecrest. The checks of every state's data are `make check_data`, which isn't part of `make all_tests`.
 - MongoDB's own answers, such as `$geoNear` distances, compared with `geo/distance.py` and the routes.
 - A second, slower way: brute force in `routing/tests/`, `naive_matrix()` in `access/benchmark.py`.
 - The docs: the permissions table and the lifecycle diagram in `ARCHITECTURE.md`. See [contracts](contracts.md).

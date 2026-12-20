@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: 324968b
+checked: f86b442
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -30,7 +30,7 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 
 ## How it connects
 
-- `make load_data` runs the loaders in the order states, counties, areas, vaccination sites, candidate sites. The order doesn't matter to the database: the site loaders read the Census files with `read_counties()` and `read_areas()`, not the collections, and `candidate_sites/load.py` `read_states()` too. The pharmacy loader reads the areas of every state, also those that are off. All loaders write through `load_docs()` in `data/db_connect.py`. See [data load flow](../flows/data-load.md).
+- `make load_data` runs the loaders in the order states, counties, areas, vaccination sites, candidate sites. The order doesn't matter to the database: the site loaders read the Census files with `read_counties()` and `read_areas()`, not the collections, and `candidate_sites/load.py` `read_states()` too. The pharmacy loader reads the areas of the states that its file has: every state for `BUILT_FILE`, also those that are off. All loaders write through `load_docs()` in `data/db_connect.py`. See [data load flow](../flows/data-load.md).
 - `server/area_endpoints.py` uses `get_states()`, `get_counties()`, `get_access_areas()`, `get_access_providers()`, `get_access_area()`, `get_providers_within()` and `get_nearest_provider()`. `server/site_endpoints.py` uses the add, read, update and delete functions of both site packages. See [server](server.md).
 - `deployments/optimize.py` calls the three `get_access_*()` functions and hands their plain dicts to `access/`. `deployments/route.py` calls `get_hours()`. `campaigns/form.py` reads `DEFAULT_CAPACITY` and the `areas` collection. `mobile_units/query.py` reads `counties` through `counties/query.py`, and the nearest area with `read_nearest()`.
 - `vaccination_sites/query.py` reads `counties` and `areas`. `candidate_sites/query.py` reuses its `check_site()`, `TEXT_FIELDS` and `MAX_OWN_SITES`, and has its own copy of the update logic. Both use `add()` and `seen_by()` from `security/owners.py` ([security](security.md)), and call `access.cache.clear()` after each add, update and delete.
@@ -49,7 +49,7 @@ Every package has the same shape: raw_data/ with the downloads, load.py, query.p
 Each package's tests/conftest.py loads into the test database and drops it after. See [testing](../testing.md).
 
 - States, counties and areas: their tests compare the documents with the Census rows read from raw_data/ (every row, FIPS matched), and the queries with the same files and the contract in `docs/access_contract.md`. `areas/tests/test_load.py` reads the files of `TEST_STATES` only (New York, Connecticut, Nevada, Maryland and DC), and turns states on and off in a list of its own, not in `areas/states_on.txt`. Whether every county's areas add up is check 1 of `data/state_checks.py`, which `make check_data` runs for every state.
-- `vaccination_sites/tests/test_load.py` writes the rows of `TEST_STATES` from `BUILT_FILE` into a file of its own and reads that: every row with coordinates is a site with its name, address, county, point and its county's state, and only the rows without coordinates are skipped. A row with one coordinate, at 0, 0, or with a county the Census doesn't have is skipped as `BAD_LOCATION`.
+- `vaccination_sites/tests/conftest.py` writes the rows of `TEST_STATES` from `BUILT_FILE` into a file of their own, which `vaccination_sites/tests/test_load.py` and `vaccination_sites/tests/test_query.py` read, with `load_sites()` too. In the first: every row with coordinates is a site with its name, address, county, point and its county's state, and only the rows without coordinates are skipped. A row with one coordinate, at 0, 0, or with a county the Census doesn't have is skipped as `BAD_LOCATION`.
 - `vaccination_sites/tests/test_build.py`: each rule on rows typed in with the registry's real column names, the check digit, the name and address, one for each shop, the order of shop names, the rule for disagreements, which answers of the search count, the Census's state, the same address, an address the Census didn't answer, the corrections, the county, the pause between requests, the same street, two places with one key, Overpass's next try and a state that goes without, and every row of the real file and of `data/corrections.csv`. Nothing in it reads the web.
 - `vaccination_sites/tests/test_query.py`: `get_access_providers()` against MongoDB's radius query, `get_nearest_provider()` against `distance_km()`, own sites by owner, the limit, the cache clearing, a site in a state that's off, at its county's center, a site exactly `MAX_KM_FROM_COUNTY` north of its county's northernmost area and one a float farther, and edits made at the same moment, with a `meanwhile` fixture.
 - `candidate_sites/tests/test_load.py`: every .geojson file in raw_data/ must be one the loader names, and the community centers file may hold only the tags the loader reads, from `KEPT_TAGS` in the script, which the test reads but doesn't run.
@@ -70,13 +70,13 @@ Each package's tests/conftest.py loads into the test database and drops it after
 - Where the supplier list's point lands in another town that has a mapped pharmacy, the rule for disagreements takes it, in a city or not. Five such positions, where the Census had matched the address exactly, were corrected by hand. See [coordinates.md](../../plans/usa_data/coordinates.md#when-two-tools-disagree).
 - `candidate_sites/load.py` finds a building's nearest area with `nearest()` of `geo/distance.py`, as the build step does.
 - The counts are typed in `README.md`, in `SOURCES` in `frontend/src/pages/DataPage.jsx`, and in `frontend/src/pages/DataPage.test.jsx`, which checks that they agree. Nothing compares them with the raw files, so new data with old counts fails nothing. `candidate_sites/README.md` types counts too.
-- Two loaded pharmacies can be the same in every stored field. Sites have no `_id` in the loaded docs, so `load_docs()` counts copies instead of comparing sets. Don't remove copies by content.
+- The build step keeps one pharmacy for each name at each address, but sites have no `_id` in the loaded docs, so `load_docs()` counts copies instead of comparing sets: a file with two alike would load both. Don't remove copies by content.
 - County names differ by source: `county_key()` in `candidate_sites/load.py` matches spellings like "St. Lawrence" and "SAINT LAWRENCE". A candidate site whose county matches nothing raises `ValueError`. A pharmacy has its county's code instead, and one the Census doesn't have is skipped as a bad location.
 - The pharmacy loader skips rows it can't use, so a changed value drops rows without an error. `main()` prints the counts by reason: read them.
 - `get_access_providers()` returns more than the radius needs, since it searches around the county. The access code does the exact check.
 - `get_nearest_provider()` ignores the radius and inactive sites. `get_providers_within()` includes inactive ones.
 - `get_hours()` leaves out sites with no hours or no such id, so callers use `.get()`.
-- `read_areas()` with no files means the states that are on, and the other loaders and many tests call it that way. Only `data/state_checks.py` reads every state.
+- `read_areas()` with no files means the states that are on, and the other loaders and many tests call it that way. Only `data/state_checks.py` reads every state's file, and `vaccination_sites/load.py` those of the states its file has, every one for `BUILT_FILE`.
 - `TEXT_FIELDS` is in `vaccination_sites/query.py`, and `check_site()` applies it to candidate sites too. A text field only candidate sites have can't go there, since the vaccination site checks would raise `KeyError`.
 - The two query.py files hold separate copies of `update_site()`, `delete_site()`, `get_sites()` and `get_site()`. A fix in one goes in the other.
 - `frontend/src/limits.test.js` reads the lines that set `MAX_OWN_SITES` and `DEFAULT_CAPACITY` with a pattern, so keep each a plain assignment.
