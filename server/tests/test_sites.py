@@ -265,10 +265,10 @@ def nevada_areas():
 def test_a_site_in_a_very_wide_county(site_type, new_site, read_raw,
                                       nevada_areas):
     """
-    A pharmacy's place over MAX_KM_FROM_COUNTY from the center of Clark
-    County, Nevada, but near one of its areas, is accepted. The center of
-    the Nevada county farthest away, over that from the center and from
-    every area, is refused.
+    A site of either kind at a pharmacy's place over MAX_KM_FROM_COUNTY from
+    the center of Clark County, Nevada, but near one of its areas, is
+    accepted. At the center of the Nevada county farthest away, over that
+    from the center and from every area, it's refused.
     """
     qry = site_type.qry
     counties = {county[counties_qry.FIPS]: county

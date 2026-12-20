@@ -94,9 +94,9 @@ function DataPage() {
         <li>The people are those of the 2020 Census, and each area is one point.</li>
         <li>
           Vaccination sites are the pharmacies in Medicare&apos;s drug plan networks that serve the public, with their names and
-          addresses from the federal provider registry. Hospital, long-term care and mail-order pharmacies are left out, and so is
-          a pharmacy that no drug plan has in its network. Doctors&apos; offices and clinics without a pharmacy aren&apos;t in the
-          data, and neither is a pharmacy whose address none of the tools could place.
+          addresses from the federal provider registry. Hospital and mail-order pharmacies are left out, and so are those only for
+          long-term care, and a pharmacy that no drug plan has in its network. Doctors&apos; offices and clinics without a
+          pharmacy aren&apos;t in the data, and neither is a pharmacy whose address none of the tools could place.
         </li>
         <li>Nobody has checked that each pharmacy is open today, or which vaccines it gives.</li>
         <li>Nobody has asked the candidate sites either. A school may say no. None of the loaded places has opening hours.</li>

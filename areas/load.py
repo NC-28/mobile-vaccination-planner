@@ -19,8 +19,9 @@ from geo.points import make_point
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 STATES_ON = os.path.join(os.path.dirname(__file__), 'states_on.txt')
-# the states whose files the tests read, for their special cases: planning
-# regions, very wide counties, a city and a county of one name, one county
+# the states whose files the loaders' tests read, for their special cases:
+# planning regions, very wide counties, a city and a county of one name, one
+# county
 TEST_STATES = ('NY', 'CT', 'NV', 'MD', 'DC')
 
 NO_FILE = 'There is no area file for'
