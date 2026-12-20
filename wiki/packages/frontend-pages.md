@@ -1,6 +1,6 @@
 ---
 sources: frontend/src/pages/, frontend/src/components/
-checked: f77abcf
+checked: e6d7e3e
 ---
 
 # Frontend pages and parts
