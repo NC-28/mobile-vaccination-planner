@@ -63,7 +63,8 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
   tries and went without. Waiting between runs didn't help. The tries are counted in `.tries` files in the cache.
 - nces.ed.gov reset every connection for about an hour after a 30 MB download and a few quick requests. Wait, and
   don't send more meanwhile.
-- The NCES text files are UTF-8, the IMLS outlets Latin-1, and HD2024.csv UTF-8 with a byte-order mark.
+- The NCES text files are UTF-8 (sources.md says Latin-1, wrongly), the IMLS outlets Windows-1252, not Latin-1, and
+  HD2024.csv UTF-8 with a byte-order mark.
 - OpenStreetMap's search finds no street with a suite or unit in it, and writes directions out: "S" is "South".
 
 ## What can't be made again
