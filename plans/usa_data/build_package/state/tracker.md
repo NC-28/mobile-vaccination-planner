@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 29
+Turns: 30
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -103,24 +103,24 @@ Start: 2a63c55
   - [x] Round 5: Overpass's tries, directions with a period, Eckerd in check 7, and the review's minor findings
   - [x] Round 6: the address as T3.2 says it, the street as T3.5 says it, and the review's minor findings
   - [x] Round 7: same_street() reads a direction and its letters alike (a seventh round, allowed by the owner)
-- [ ] Phase 4: Pharmacies in the app
-  - [ ] T4.1 The loader
-  - [ ] T4.2 The distance rule of vaccination sites
-  - [ ] T4.3 The distance rule of mobile units
-  - [ ] T4.4 What describes the pharmacies
-  - [ ] T4.5 Tests
-  - [ ] T4.6 New York afterwards
-  - [ ] C4.1 Loading
-  - [ ] C4.2 Broome is the same
-  - [ ] C4.3 New York
-  - [ ] C4.4 Very wide counties
-  - [ ] C4.5 Mobile units
-  - [ ] C4.6 States that are off
-  - [ ] C4.7 The site
-  - [ ] C4.8 Tests
+- [ ] Phase 4: Pharmacies in the app (from 06ae91a)
+  - [x] T4.1 The loader
+  - [x] T4.2 The distance rule of vaccination sites
+  - [x] T4.3 The distance rule of mobile units
+  - [x] T4.4 What describes the pharmacies
+  - [x] T4.5 Tests
+  - [x] T4.6 New York afterwards
+  - [x] C4.1 Loading
+  - [x] C4.2 Broome is the same
+  - [x] C4.3 New York
+  - [x] C4.4 Very wide counties
+  - [x] C4.5 Mobile units
+  - [x] C4.6 States that are off
+  - [x] C4.7 The site
+  - [x] C4.8 Tests
   - [ ] C4.9 Independent review (once)
   - [ ] C4.10 The numbers (once)
-  - [ ] Round 1: It works
+  - [x] Round 1: It works
   - [ ] Round 2: It holds (independent)
   - [ ] Round 3: New York is right (independent)
 - [ ] Phase 5: Candidate sites

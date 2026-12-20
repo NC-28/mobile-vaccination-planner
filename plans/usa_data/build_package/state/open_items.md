@@ -1,21 +1,22 @@
 # Open items
 
-**Status, 2026-12-20, after turn 29:** phases 0 to 3 are done. Next is phase 4, round 1. Nothing runs, the run's
-database folder is deleted, and 29 of the 90 turns are used.
+**Status, 2026-12-20, after turn 30:** phases 0 to 3 are done, and phase 4's round 1. Next is phase 4, round 2.
+Nothing runs, the run's database is stopped with its files kept, and 30 of the 90 turns are used.
 
 ## Next
 
-Phase 4, round 1: It works. T4.1 to T4.6, then checks C4.1 to C4.8, as `phases/04_pharmacies_in_the_app.md` says.
+Phase 4, round 2: It holds (independent). S4, and break it on purpose: a row with one coordinate, a county code that
+isn't in the Census, a site exactly 100 km away. Then checks C4.1 and C4.4 to C4.9, as
+`phases/04_pharmacies_in_the_app.md` says. The phase started at 06ae91a.
 
-1. "Start of a run" in the workflow, with its check that the tests still pass: `tests.sh vaccination_sites`, the
-   folder the last round changed, and `npm test` in `frontend/`. At the end of phase 3: 91 tests passed in
-   `vaccination_sites`, 1397 in all, and 578 in the frontend. S1 may not go under 1,322, the count at the start (C0.4).
-2. Write `(from <HEAD>)` after phase 4's box in the tracker, with HEAD as it is when the phase starts. S4 and S6
-   compare with it, so the package's changes merged from `master` before it don't count as phase 4's.
-3. Read what the phase reads first: "The record" and "What changes for New York" in `plans/usa_data/pharmacies.md`,
-   and numbers 2, 4 and 5 of `plans/usa_data/backend_changes.md`.
-4. The round needs the database, which stays up from step 1, then `load.sh`, and `tmp/before/ny.json`, phase 0's
-   New York, for T4.6 and C4.3.
+1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites mobile_units` and
+   `npm test` in `frontend/`. At the end of round 1: 92 passed in `vaccination_sites`, 51 in `mobile_units`, 1402 in
+   all, and 578 in the frontend.
+2. S4 is the workflow's fallback, as `lessons.md` says: a new subagent with its first prompt, from 06ae91a.
+3. Break it in a copy, or in the worktree and put back with `git checkout -- <file>` before the commit: the loader
+   taking a row with one coordinate, a county the Census doesn't have, and the rule at exactly 100 km (`<=`). No test
+   checks the 100 km edge yet: if none catches it, that's a finding.
+4. C4.1 needs the database: `db.sh`, `up.sh`, then `load.sh` twice.
 
 ## Important, still open
 
@@ -29,6 +30,9 @@ None.
 | Check 6 fails in 38 states: 350 pharmacies over 5 km from the other source's position are still unsure | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
 | Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
+| S1 takes 412 seconds, against 231 at the start (C0.4): the tests of server, deployments, access and data load every state's pharmacies | Phase 4, round 1 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only the states of `TEST_STATES` |
+| `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list | Phase 4, round 1 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
+| `tmp/old/` (the Medicaid list and loader at 06ae91a) and `tmp/ny_changes.py`, which made `tmp/after/ny_changes.md` | Phase 4, round 1 | Phase 4, round 3, which reads `ny_changes.md` against the file | Delete them when phase 4 ends |
 
 ## Minor, left open, and why
 

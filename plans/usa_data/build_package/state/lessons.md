@@ -18,6 +18,12 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - Some files have Windows line ends. A script that replaces several lines at once misses them: use the Edit tool, or
   read with `\r\n` turned into `\n` and write back as it was.
 - In JavaScript, a replacement string reads `$'` and `$&` as special. Pass a function: `text.replace(old, () => new)`.
+- `git rm` stages the removal at once, so the next commit takes it, whatever `git add` names. Delete with `rm`, and
+  name the path in the `git add` of the commit it belongs to.
+- Chrome's screenshot tool reads a relative `filePath` from the main folder: give the full path into the worktree's
+  `tmp/`. Its window stays at least 485 px wide, so for 390 px emulate the viewport.
+- Stopping `npm run preview` as a task leaves Vite listening. Find the process on the port, check its command line,
+  and stop it.
 
 ## The checks
 
