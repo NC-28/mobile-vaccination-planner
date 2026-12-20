@@ -400,7 +400,7 @@ def test_requests_to_a_service_wait(monkeypatch):
                         lambda request, timeout: asked.append(
                             time.monotonic()) or Answer())
     for _ in range(3):
-        build._ask('https://example.org/search', service=build.NOMINATIM)
+        build.ask('https://example.org/search', service=build.NOMINATIM)
     assert all(later - earlier >= build.PAUSE[build.NOMINATIM]
                for earlier, later in zip(asked, asked[1:]))
 
@@ -414,7 +414,7 @@ def test_overpass_goes_on_with_the_next_try(monkeypatch, tmp_path):
     def answer(url, *_):
         asked.append(url)
         return b'{"elements": []}'
-    monkeypatch.setattr(build, '_ask', answer)
+    monkeypatch.setattr(build, 'ask', answer)
     assert build.overpass('query', tries) == {'elements': []}
     assert asked == [build.OVERPASS[1]]
     assert not tries.exists()
@@ -430,7 +430,7 @@ def test_a_state_goes_without_after_every_try(monkeypatch, tmp_path):
         if len(asked) % 2:
             raise http.client.IncompleteRead(b'')
         return b'{"remark": "runtime error: Query timed out", "elements": []}'
-    monkeypatch.setattr(build, '_ask', broke_off)
+    monkeypatch.setattr(build, 'ask', broke_off)
     assert build.overpass('query', tries) is None
     assert asked == [server for server in build.OVERPASS
                      for _ in range(build.OVERPASS_TRIES)]

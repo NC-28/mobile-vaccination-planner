@@ -31,10 +31,10 @@ LOCATED = '3 pharmacies with coordinates'
 RIGHT_STATE = '5 pharmacies in their state'
 DECIDED = '6 positions decided'
 NO_CLOSED_CHAIN = '7 no closed chain'
+SITES_BY_KIND = '8 candidate sites by kind'
 SITES_BY_COUNTY = '9 a candidate site in every county'
 SITES_NEAR = '10 candidate sites near their county'
 WITHOUT_PHARMACY = '11 counties without a pharmacy'
-SITES_BY_KIND = '8 candidate sites by kind'
 
 # the legal name of the closed chain's Eckerd stores
 ECKERD = 'ECKERD CORPORATION'
@@ -103,9 +103,7 @@ def candidate_checks(sites, counties, areas):
     """
     with_site = {site[candidates_qry.COUNTY_FIPS] for site in sites
                  if site[candidates_qry.SITE_TYPE] in COUNTED_KINDS}
-    county_points = collections.defaultdict(list)
-    for area in areas:
-        county_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    county_points = areas_load.points_by_county(areas)
     return {
         SITES_BY_COUNTY: [
             f'{fips} {county[counties_qry.NAME]} has none'

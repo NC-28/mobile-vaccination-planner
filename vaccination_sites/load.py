@@ -15,7 +15,6 @@ import collections
 import csv
 
 import areas.load as areas_load
-import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
 import states.query as states_qry
@@ -47,12 +46,10 @@ def read_sites(file_path=build.BUILT_FILE):
     # the areas of the states that the file's counties are in
     in_file = {counties[row[build.COUNTY]][counties_qry.STATE_FIPS]
                for row in rows if row[build.COUNTY] in counties}
-    area_points = collections.defaultdict(list)  # county FIPS -> its areas
-    for area in areas_load.read_areas(
-            [areas_load.tract_file(state[states_qry.CODE])
-             for state in read_covered_states()
-             if state[states_qry.FIPS] in in_file]):
-        area_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    area_points = areas_load.points_by_county(areas_load.read_areas(
+        [areas_load.tract_file(state[states_qry.CODE])
+         for state in read_covered_states()
+         if state[states_qry.FIPS] in in_file]))
 
     sites, skipped = [], []
     for row in rows:

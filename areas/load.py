@@ -9,6 +9,7 @@ states_on.txt are loaded, so that list turns a state on or off.
 
 Run from the repo root: python -m areas.load
 """
+import collections
 import csv
 import os
 
@@ -81,6 +82,14 @@ def _to_doc(row):
         TARGET_POPULATION: population,
         dbc.LOCATION: make_point(row['LATITUDE'], row['LONGITUDE']),
     }
+
+
+def points_by_county(areas):
+    """{county FIPS: the locations of its areas}, for these areas."""
+    points = collections.defaultdict(list)
+    for area in areas:
+        points[area[COUNTY_FIPS]].append(area[dbc.LOCATION])
+    return points
 
 
 def tract_name(tract_code):

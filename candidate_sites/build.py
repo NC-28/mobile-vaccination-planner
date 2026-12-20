@@ -22,7 +22,6 @@ import os
 import re
 import sys
 import urllib.parse
-import urllib.request
 import zipfile
 
 import states.query as states_qry
@@ -56,9 +55,7 @@ LIBRARY_COLUMNS = (STATE, 'FSCSKEY', 'FSCS_SEQ', LIBRARY_NAME, STREET, CITY,
                    ZIP, OUTLET_TYPE, STATUS, LONGITUDE, LATITUDE, TRACT)
 
 # OpenStreetMap's community centres, a state at a time
-CENTRES_QUERY = ('[out:json][timeout:110];'
-                 'area["ISO3166-2"="US-{}"][admin_level=4]->.state;'
-                 'nwr["amenity"="community_centre"](area.state);out center;')
+COMMUNITY_CENTRE = 'community_centre'  # the amenity
 NAME_TAG = 'name'
 HOUSE_NUMBER_TAG = 'addr:housenumber'
 STREET_TAG = 'addr:street'
@@ -77,16 +74,26 @@ OSM_ID = 'osm_id'
 FOUND_IN = 'state'  # the code of the state whose answer it came in
 TAGS = 'tags'
 
-# NCES's file of schools, kept as downloaded: separated by |, without a
-# header row
+# NCES's files of schools and colleges, kept as downloaded: separated by |,
+# without a header row, with these columns first
 SCHOOLS = os.path.join(RAW_DATA, 'nces_public_schools.txt')
+COLLEGES = os.path.join(RAW_DATA, 'nces_colleges.txt')
 NCES_ENCODING = 'utf-8'
 NCES_DELIMITER = '|'
 SCHOOL_ID = 'NCESSCH'
-SCHOOL_NAME = 'NAME'
-SCHOOL_COLUMNS = (SCHOOL_ID, 'LEAID', SCHOOL_NAME, 'OPSTFIPS', 'STREET',
-                  'CITY', 'STATE', 'ZIP', 'STFIP', 'CNTY', 'NMCNTY', 'LOCALE',
-                  'LAT', 'LON')
+COLLEGE_ID = 'UNITID'
+NCES_NAME = 'NAME'
+NCES_STREET = 'STREET'
+NCES_CITY = 'CITY'
+NCES_STATE = 'STATE'
+NCES_ZIP = 'ZIP'
+NCES_COUNTY = 'CNTY'
+NCES_LAT = 'LAT'
+NCES_LON = 'LON'
+NCES_PLACE = (NCES_STREET, NCES_CITY, NCES_STATE, NCES_ZIP, 'STFIP',
+              NCES_COUNTY, 'NMCNTY', 'LOCALE', NCES_LAT, NCES_LON)
+SCHOOL_COLUMNS = (SCHOOL_ID, 'LEAID', NCES_NAME, 'OPSTFIPS') + NCES_PLACE
+COLLEGE_COLUMNS = (COLLEGE_ID, NCES_NAME) + NCES_PLACE
 
 # The schools that are online only: those the school characteristics say
 # are, and of the schools new since then, those named so
@@ -96,15 +103,15 @@ SCHOOL_CHARACTERISTICS = (
 ONLINE_ONLY = "VIRTUAL='Full Virtual'"
 ONLINE_WORDS = re.compile(r'\b(virtual|online)\b', re.I)
 PAGE = 2000  # the most the service sends for a request
+DOWNLOAD_SECONDS = 120  # what one request may take
 
 # NCES's directory of colleges
 COLLEGE_DIRECTORY = 'https://nces.ed.gov/ipeds/datacenter/data/HD2024.zip'
 DIRECTORY_ENCODING = 'utf-8-sig'  # it starts with a byte-order mark
-COLLEGE_ID = 'UNITID'
 DEGREES = 'DEGGRANT'
 SECTOR = 'SECTOR'
 ACTIVE = 'CYACTIVE'
-COLLEGE_COLUMNS = (COLLEGE_ID, DEGREES, SECTOR, ACTIVE)
+COLLEGE_TYPE_COLUMNS = (COLLEGE_ID, DEGREES, SECTOR, ACTIVE)
 
 
 def build_files(cache):
@@ -133,14 +140,13 @@ def community_centres(cache):
         code = state[states_qry.CODE]
         path = os.path.join(cache, f'osm_community_centres_{code}.json')
         if not os.path.exists(path):
-            answer = pharmacy_build.overpass(CENTRES_QUERY.format(code),
-                                             f'{path}.tries')
+            answer = pharmacy_build.overpass(
+                pharmacy_build.OVERPASS_QUERY.format(
+                    code=code, amenity=COMMUNITY_CENTRE), f'{path}.tries')
             if answer is None:
                 without.append(code)
                 continue
-            with open(f'{path}.part', 'w', encoding=ENCODING) as out:
-                json.dump(answer, out)
-            os.replace(f'{path}.part', path)
+            _save(json.dumps(answer).encode(), path)
         with open(path, encoding=ENCODING) as cached:
             elements = json.load(cached)['elements']
         for element in elements:
@@ -166,11 +172,16 @@ def community_centres(cache):
         if without else ''))
 
 
-def school_rows():
-    """The rows of SCHOOLS, by SCHOOL_COLUMNS."""
-    with open(SCHOOLS, newline='', encoding=NCES_ENCODING) as nces_file:
+def nces_rows(path, columns):
+    """The rows of one of NCES's files, by its columns."""
+    with open(path, newline='', encoding=NCES_ENCODING) as nces_file:
         for row in csv.reader(nces_file, delimiter=NCES_DELIMITER):
-            yield dict(zip(SCHOOL_COLUMNS, row))
+            yield dict(zip(columns, row))
+
+
+def school_rows():
+    """The rows of SCHOOLS."""
+    return nces_rows(SCHOOLS, SCHOOL_COLUMNS)
 
 
 def online_schools(cache):
@@ -183,10 +194,10 @@ def online_schools(cache):
     virtual = {row[SCHOOL_ID] for row in _characteristics(
         ONLINE_ONLY, os.path.join(cache, 'nces_online_schools'))}
     named = sorted({row[SCHOOL_ID] for row in school_rows()
-                    if ONLINE_WORDS.search(row[SCHOOL_NAME])} - virtual)
+                    if ONLINE_WORDS.search(row[NCES_NAME])} - virtual)
     listed = {row[SCHOOL_ID] for row in _characteristics(
         f"{SCHOOL_ID} IN ({','.join(repr(school) for school in named)})",
-        os.path.join(cache, 'nces_named_online'))}
+        os.path.join(cache, 'nces_named_online'))} if named else set()
     new = set(named) - listed
     _write_rows(ONLINE_SCHOOLS, (SCHOOL_ID,),
                 ({SCHOOL_ID: school} for school in sorted(virtual | new)))
@@ -209,7 +220,10 @@ def _characteristics(where, base):
                 'returnGeometry': 'false', 'orderByFields': 'OBJECTID',
                 'resultOffset': offset, 'resultRecordCount': PAGE,
                 'f': 'json'}).encode()
-            _save(_get(SCHOOL_CHARACTERISTICS, form), path)
+            answer = _get(SCHOOL_CHARACTERISTICS, form)
+            if FEATURES not in json.loads(answer):  # an error, kept out
+                raise ValueError(f'{SCHOOL_CHARACTERISTICS}: {answer[:200]}')
+            _save(answer, path)
         with open(path, encoding=ENCODING) as cached:
             page = json.load(cached)[FEATURES]
         rows += [feature['attributes'] for feature in page]
@@ -219,19 +233,18 @@ def _characteristics(where, base):
 
 
 def college_types(cache):
-    """Write COLLEGE_TYPES: the directory's COLLEGE_COLUMNS."""
+    """Write COLLEGE_TYPES: the directory's COLLEGE_TYPE_COLUMNS."""
     path = _downloaded(COLLEGE_DIRECTORY, cache)
     with zipfile.ZipFile(path) as packed:
         member, = packed.namelist()
     rows = _zip_rows(path, member, DIRECTORY_ENCODING)
-    _write_rows(COLLEGE_TYPES, COLLEGE_COLUMNS, rows)
+    _write_rows(COLLEGE_TYPES, COLLEGE_TYPE_COLUMNS, rows)
     print(f'Colleges in the directory: {len(rows):,}')
 
 
 def _get(url, form=None):
-    pharmacy_build.check_time(pharmacy_build.OVERPASS_SECONDS)
-    with urllib.request.urlopen(url, data=form, timeout=120) as answer:
-        return answer.read()
+    pharmacy_build.check_time(DOWNLOAD_SECONDS)
+    return pharmacy_build.ask(url, form, timeout=DOWNLOAD_SECONDS)
 
 
 def _save(data, path):

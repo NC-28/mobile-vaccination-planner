@@ -165,9 +165,11 @@ OVERPASS = ('https://overpass-api.de/api/interpreter',
 OVERPASS_TRIES = 4  # on each server
 OVERPASS_SECONDS = 120  # what one request may take
 OVERPASS_REMARK = 'remark'
+# the places of a kind, amenity, in the state with this code
 OVERPASS_QUERY = ('[out:json][timeout:110];'
-                  'area["ISO3166-2"="US-{}"][admin_level=4]->.state;'
-                  'nwr["amenity"="pharmacy"](area.state);out center;')
+                  'area["ISO3166-2"="US-{code}"][admin_level=4]->.state;'
+                  'nwr["amenity"="{amenity}"](area.state);out center;')
+OSM_PHARMACY = 'pharmacy'
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 # searches in all, answers kept included: the limit of this build, so a
 # refresh that keeps the answers has fewer left
@@ -508,7 +510,7 @@ def build_list(cache):
     return shops
 
 
-def _ask(url, data=None, headers=None, service=None, timeout=120):
+def ask(url, data=None, headers=None, service=None, timeout=120):
     """
     The answer to a request. For a service of PAUSE, it waits until its
     seconds have passed since the last answer of that service came in.
@@ -570,7 +572,7 @@ def _post_file(url, fields, content):
                  'name="addressFile"; filename="addresses.csv"\r\n'
                  f'Content-Type: text/csv\r\n\r\n{content}\r\n'
                  f'--{boundary}--\r\n')
-    return _ask(url, ''.join(parts).encode(), {
+    return ask(url, ''.join(parts).encode(), {
         'Content-Type': f'multipart/form-data; boundary={boundary}'},
         timeout=CENSUS_SECONDS)
 
@@ -615,13 +617,13 @@ def supplier_positions(cache):
     Return {address key: point} of the pharmacies in Medicare's supplier
     list, read SUPPLIER_PAGE rows at a time, each page cached.
     """
-    total = json.loads(_ask(f'{SUPPLIERS}?count=true&results=false'))['count']
+    total = json.loads(ask(f'{SUPPLIERS}?count=true&results=false'))['count']
     rows = []
     for offset in range(0, total, SUPPLIER_PAGE):
         path = os.path.join(cache, f'supplier_list_{offset}.csv')
         if not os.path.exists(path):
             check_time()
-            page = json.loads(_ask(
+            page = json.loads(ask(
                 f'{SUPPLIERS}?limit={SUPPLIER_PAGE}&offset={offset}'))
             _write_rows(path, ('street', 'zip', LATITUDE, LONGITUDE), (
                 {'street': row['practiceaddress1'],
@@ -664,7 +666,8 @@ def mapped_pharmacies(codes, cache):
     for code in codes:
         path = os.path.join(cache, f'osm_pharmacies_{code}.json')
         if not os.path.exists(path):
-            answer = overpass(OVERPASS_QUERY.format(code), f'{path}.tries')
+            query = OVERPASS_QUERY.format(code=code, amenity=OSM_PHARMACY)
+            answer = overpass(query, f'{path}.tries')
             if answer is None:
                 print(f'  {code}: no answer from either Overpass server')
                 continue
@@ -694,7 +697,7 @@ def overpass(query, tries_path):
         server = OVERPASS[tries // OVERPASS_TRIES]
         check_time(OVERPASS_SECONDS)
         try:
-            answer = json.loads(_ask(
+            answer = json.loads(ask(
                 server, urllib.parse.urlencode({'data': query}).encode(),
                 {'User-Agent': OSM_AGENT}, OVERPASS, OVERPASS_SECONDS))
             if OVERPASS_REMARK not in answer:  # a remark says it broke off
@@ -785,7 +788,7 @@ def osm_search(pharmacies, cache):
                 not_asked += 1
                 continue
             check_time()
-            answers[key] = json.loads(_ask(f'{NOMINATIM}?{key}', None, {
+            answers[key] = json.loads(ask(f'{NOMINATIM}?{key}', None, {
                 'User-Agent': OSM_AGENT}, NOMINATIM))
             with open(path, 'a', encoding='utf-8') as cached:
                 cached.write(json.dumps([key, answers[key]]) + '\n')
@@ -857,7 +860,7 @@ def census_county(point, cache):
         check_time()
         query = urllib.parse.urlencode(dict(
             CENSUS_FORM, x=lon, y=lat, layers='Counties', format='json'))
-        found = json.loads(_ask(f'{CENSUS_POINT}?{query}'))['result'][
+        found = json.loads(ask(f'{CENSUS_POINT}?{query}'))['result'][
             'geographies'].get('Counties', [])
         answers[key] = found[0]['GEOID'] if found else None
         with open(path, 'a', encoding='utf-8') as cached:
@@ -939,9 +942,7 @@ def add_counties(rows, census, states, state_fips, cache):
         [areas_load.tract_file(state[states_qry.CODE])])),
         key=lambda area: latitude(area[dbc.LOCATION]))
     area_points = [area[dbc.LOCATION] for area in areas]
-    county_points = collections.defaultdict(list)
-    for area in areas:
-        county_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    county_points = areas_load.points_by_county(areas)
     for npi, row in list(rows.items()):
         if row[LATITUDE]:
             point = make_point(row[LATITUDE], row[LONGITUDE])
