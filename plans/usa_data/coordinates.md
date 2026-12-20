@@ -82,13 +82,16 @@ Don't use OpenStreetMap's *search* to decide. In the US it
 so it agrees with the Census even when both are wrong. Use the mapped
 pharmacies (`amenity=pharmacy`).
 
-Found while building, on 2026-12-19: in a city, some mapped pharmacy is within
-200 m of almost any point, so the rule can take the supplier list's position
-when it's wrong. 26 pharmacies took a position over 5 km from the Census's.
-Three of them were checked, and all three were wrong, with the Census matching
-the address exactly: they're corrected by hand. A mapped pharmacy with the
-same name would decide better, but the mapped pharmacies are kept without
-names.
+Found while building, on 2026-12-19: where the supplier list's point lands in
+another town that has a mapped pharmacy, the rule takes it, in a city or not.
+26 pharmacies took a position over 5 km from the Census's. In 18 of them, the
+Census had matched another street or town, and the supplier list was right in
+every one that was looked at. In the other 8, the Census had matched the
+address exactly, in its ZIP code. It was right 5 times, in the Bronx, Floral
+Park, Clinton (Indiana), Ogden (Iowa) and Livingston (New Jersey), which are
+corrected by hand, and wrong 3 times, in John Day (Oregon) and Moorpark
+(California). A mapped pharmacy with the same name would decide better, but
+the mapped pharmacies are kept without names.
 
 ## What a wrong position does
 
@@ -109,6 +112,11 @@ right, and start at the top.
 | Anything else | The county of the nearest area, as for candidate sites |
 
 Then check that the pharmacy is within 100 km of an area in that county.
+
+Found while building: near a state line, the nearest area's center can be
+across it. So where the nearest area's county is in another state than the
+address, the Census Geocoder is asked which county the point is in. That
+happened 10 times, and every time the point was in the address's state.
 
 ## What gets kept
 
