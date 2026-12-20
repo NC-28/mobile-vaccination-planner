@@ -16,8 +16,8 @@ sessions can go on working meanwhile, also with tests.
 ## While it works
 
 It works only in `.claude/worktrees/usa-data`, and pushes its branch after every turn. Where it stands is in
-`plans/usa_data/build_package/state/` there, or on GitHub on the branch `worktree-usa-data`: the tracker, every
-round's report, what's open, and your decisions. If it stopped before its final report, its last line says why:
+`plans/usa_data/build_package/state/` there, or on GitHub on the branch `worktree-usa-data`: what's open and next,
+the tracker, the history, every round's report, the lessons, and your decisions. If it stopped before its final report, its last line says why:
 
 | It says | What to do |
 | --- | --- |
