@@ -23,18 +23,26 @@ const ROWS = {
     page: ['4,674 pharmacies in New York, and those of the other states'],
     asOf: `${day(SITES.match(/networks as of (\d{4}-\d\d-\d\d)/)[1])} for the networks, ${day(SITES.match(/registry as of (\d{4}-\d\d-\d\d)/)[1])} for the registry`,
   },
-  'Public schools, libraries and colleges': {
-    readme: ['4,391 public schools', '762 libraries', '332 colleges'],
-    page: ['4,391 schools', '762 libraries', '332 colleges'],
-    asOf: `${day(PLACES.match(/downloaded on (\d{4}-\d\d-\d\d), renamed/)[1])}, when it was downloaded. The service gives no date`,
+  'Public schools': {
+    readme: ['4,831 public schools'],
+    page: ['4,831'],
+    asOf: (([, years, published]) => `The school year ${years}, published ${day(published)}`)(
+      PLACES.match(/school year (\d{4}-\d\d), published (\d{4}-\d\d-\d\d)/)),
   },
+  Colleges: {
+    readme: ['305 colleges'],
+    page: ['305'],
+    asOf: `${(([, years, published]) => `${years}, published ${day(published)}`)(
+      PLACES.match(/program for (\d{4}-\d\d), published (\d{4}-\d\d-\d\d)/))}, and the directory of ${PLACES.match(/directory of (\d{4})/)[1]}`,
+  },
+  Libraries: { readme: ['1,055 libraries'], page: ['1,055'], asOf: `The survey of ${PLACES.match(/Public Libraries Survey (\d{4})/)[1]}` },
   'City, town and village halls': {
-    readme: ['1,220 town halls'],
-    page: ['1,220'],
+    readme: ['1,218 town halls'],
+    page: ['1,218'],
     asOf: (([, first, last, got]) => `${day(got)}, when it was downloaded. Its records are from ${year(first)} to ${year(last)}`)(
-      PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. The query response is saved as downloaded on (\d{4}-\d\d-\d\d)/)),
+      PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. Each file is a query response saved as downloaded on (\d{4}-\d\d-\d\d)/)),
   },
-  'Community centers': { readme: ['535 community centers'], page: ['535'], asOf: day(PLACES.match(/data as of (\d{4}-\d\d-\d\d)/)[1]) },
+  'Community centers': { readme: ['534 community centers'], page: ['534'], asOf: day(PLACES.match(/data as of (\d{4}-\d\d-\d\d)/)[1]) },
   'Streets behind the maps': { readme: [], page: ["None. They're only to look at, and no number depends on them"], asOf: 'Today' },
 }
 

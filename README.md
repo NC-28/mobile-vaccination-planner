@@ -28,8 +28,8 @@ account.
   aren't loaded.
 - **Existing vaccination sites:** 4,674 pharmacies in New York, and those of the
   other states, since one across the state line counts for people on this side.
-- **Where a clinic could go:** 7,240 places: 4,391 public schools, 1,220 town halls,
-  762 libraries, 535 community centers and 332 colleges.
+- **Where a clinic could go:** 7,943 places: 4,831 public schools, 1,218 town halls,
+  1,055 libraries, 534 community centers and 305 colleges.
 
 ## What it doesn't
 

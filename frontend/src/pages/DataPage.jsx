@@ -13,6 +13,7 @@ const FROM = 'From'
 const AS_OF = 'As of'
 const HOW_MANY = 'How many'
 const OSM = { name: '© OpenStreetMap contributors', url: COPYRIGHT }
+const NCES_LOCATIONS = 'https://nces.ed.gov/programs/edge/Geographic/SchoolLocations'
 
 // where each number comes from. the counts are those of README.md, the dates those of the data's own READMEs
 export const SOURCES = [
@@ -35,23 +36,38 @@ export const SOURCES = [
     count: '4,674 pharmacies in New York, and those of the other states',
   },
   {
-    what: 'Public schools, libraries and colleges',
+    what: 'Public schools',
+    from: [{ name: 'National Center for Education Statistics, school locations', url: NCES_LOCATIONS }],
+    asOf: 'The school year 2025-26, published December 11, 2026',
+    count: '4,831',
+  },
+  {
+    what: 'Colleges',
+    from: [
+      { name: 'National Center for Education Statistics, college locations', url: NCES_LOCATIONS },
+      { name: 'its directory of colleges', url: 'https://nces.ed.gov/ipeds/datacenter/data/HD2024.zip' },
+    ],
+    asOf: '2025-26, published September 25, 2026, and the directory of 2024',
+    count: '305',
+  },
+  {
+    what: 'Libraries',
     from: [
       {
-        name: "New York State Education Department, published by the state's ITS Geospatial Services",
-        url: 'https://nysgeohub.ny.gov/arcgis/rest/services/Education/NYS_Schools/MapServer',
+        name: 'Institute of Museum and Library Services, Public Libraries Survey',
+        url: 'https://www.imls.gov/research-evaluation/surveys/public-libraries-survey-pls',
       },
     ],
-    asOf: 'December 9, 2026, when it was downloaded. The service gives no date',
-    count: '4,391 schools, 762 libraries and 332 colleges',
+    asOf: 'The survey of 2024',
+    count: '1,055',
   },
   {
     what: 'City, town and village halls',
     from: [{ name: 'US Geological Survey, The National Map', url: 'https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer' }],
-    asOf: 'December 10, 2026, when it was downloaded. Its records are from 2018 to 2026',
-    count: '1,220',
+    asOf: 'December 20, 2026, when it was downloaded. Its records are from 2018 to 2026',
+    count: '1,218',
   },
-  { what: 'Community centers', from: [OSM], asOf: 'December 8, 2026', count: '535' },
+  { what: 'Community centers', from: [OSM], asOf: 'December 20, 2026', count: '534' },
   { what: 'Streets behind the maps', from: [OSM], asOf: 'Today', count: "None. They're only to look at, and no number depends on them" },
 ]
 
@@ -112,7 +128,7 @@ function DataPage() {
         </li>
         <li>The app measures how far away people are. It doesn&apos;t know who needs a vaccine, or who wants one.</li>
         <li>Each campaign is planned by itself. Two can send out the same mobile unit on the same day.</li>
-        <li>A few places are listed under the wrong county in the sources, such as a school in Manhattan under Dutchess County.</li>
+        <li>A few places are listed under the wrong county in the sources.</li>
         <li>Most names come in capitals, and the app writes them normally. A few abbreviations may look wrong.</li>
       </ul>
 
