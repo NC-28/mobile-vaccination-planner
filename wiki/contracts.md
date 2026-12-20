@@ -1,6 +1,6 @@
 ---
 sources: ARCHITECTURE.md, README.md, vaccination_sites/README.md, candidate_sites/README.md, security/accounts.py, server/account_endpoints.py, frontend/src/pages/PrivacyPage.test.jsx, security/tests/architecture.py, server/tests/test_permissions.py, campaigns/tests/test_lifecycle.py, frontend/src/limits.js, frontend/src/limits.test.js, frontend/src/pages/DataPage.test.jsx, frontend/src/testdata/, frontend/src/example/, data/bkup/demo.json, frontend/vercel.json, frontend/src/vercel.test.js, frontend/src/pages.js, frontend/src/api/client.js, docs/access_contract.md, .github/workflows/main.yml
-checked: e8827bd
+checked: af406e7
 ---
 
 # What has to stay in step
@@ -48,7 +48,7 @@ The wiki's own check, in the job `wiki`, also fails when a heading that a wiki p
 - A field name is a constant in the package that stores it, and others import it: `LOCATION` in `data/db_connect.py`, `OWNER` in `security/security.py`, the campaign fields in `campaigns/query.py`, the unit fields in `mobile_units/query.py`, `AVAILABILITY` in `candidate_sites/query.py`, `DAYS`, `START` and `END` in `data/checks.py`, and the optimizer's keys in `access/optimizer.py`.
 - The optimizer's input and output are in [docs/access_contract.md](../docs/access_contract.md). `access/optimizer.py`, the `get_access_*()` functions of the place packages and `deployments/optimize.py` change with it.
 - `working_days()` in `routing/schedule.py` counts both how many sites a plan may have and the days a route can use. See [routing](packages/routing.md).
-- `MAX_KM_FROM_COUNTY` in `counties/query.py` is used by both site loaders, the checks of both site packages, and the check of a unit's base in `mobile_units/query.py`.
+- `MAX_KM_FROM_COUNTY` in `counties/query.py` is used by both site loaders, the pharmacy build step in `vaccination_sites/build.py`, the checks of both site packages, and the check of a unit's base in `mobile_units/query.py`.
 
 ## Hosting
 
