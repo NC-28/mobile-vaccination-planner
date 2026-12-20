@@ -82,6 +82,14 @@ Don't use OpenStreetMap's *search* to decide. In the US it
 so it agrees with the Census even when both are wrong. Use the mapped
 pharmacies (`amenity=pharmacy`).
 
+Found while building, on 2026-12-19: in a city, some mapped pharmacy is within
+200 m of almost any point, so the rule can take the supplier list's position
+when it's wrong. 26 pharmacies took a position over 5 km from the Census's.
+Three of them were checked, and all three were wrong, with the Census matching
+the address exactly: they're corrected by hand. A mapped pharmacy with the
+same name would decide better, but the mapped pharmacies are kept without
+names.
+
 ## What a wrong position does
 
 In a city, nothing: the next pharmacy is around the corner. In a rural county, a lot.
