@@ -1,29 +1,33 @@
 # Open items
 
-**Status, 2026-12-20, after turn 34:** phases 0 to 4 are done, and phase 5's round 1. Next is phase 5, round 2.
-Nothing runs, the run's database is stopped with its files kept, and 34 of the 90 turns are used.
+**Status, 2026-12-20, after turn 35:** phases 0 to 4 are done, and phase 5's rounds 1 and 2. Next is phase 5,
+round 3. Nothing runs, the run's database is stopped with its files kept, and 35 of the 90 turns are used.
 
 ## Next
 
-Phase 5, round 2: It holds (independent). S4 from 54f02ed, and break it on purpose: a school with its county code
-missing, a college branch whose main college isn't in the directory, a library in Connecticut, a town hall without a
-name. Checks C5.3, C5.4, C5.6 to C5.9, as `phases/05_candidate_sites.md` says. Look for a fix of C5.1, C5.2 and C5.4
-within the rules: none is known yet.
+Phase 5, round 3: The numbers are right (independent). First round 2's S4 findings 2 to 10, 13 and 14, as its report
+lists them: the test of each place against its own rule, the MongoDB test of the nearest area for every site that
+doesn't keep its source county, the NCES column names in one place, the town halls' pages by number so a missing one
+is an error, the nearest area in the place's own state (the plan's "as now"), the characteristics' answers checked
+before they're cached, the build step's request, query and writing shared, one function that groups area points by
+county, tests of checks 9 and 10 and of the refusal. Then S5, checks C5.1, C5.2, C5.5 and C5.10, the checks the fixes
+touch, and S4 again. The phase started at 54f02ed.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh candidate_sites data` and `npm test` in
-   `frontend/`. At the end of round 1: 52 passed in `candidate_sites`, 116 in `data`, 1423 in all, and 578 in the
-   frontend. S1 takes about 12 minutes, so the Bash tool moves it to the background: wait for its notice.
+   `frontend/`. At the end of round 2: 52 passed in `candidate_sites`, 116 in `data`, 1423 in all, and 578 in the
+   frontend. S1 takes about 13 minutes, so the Bash tool moves it to the background: wait for its notice.
 2. The built files are done: `tmp/cache/candidates` keeps what the build step read, with the `.tries` files of the 9
    states without community centers. `tmp/scripts` has the counts of C5.1 and C5.2 (`county_sites.py`, `c52.py`,
-   `c52_cc.py`, `left_out2.py`), and `tmp/s3_phase5.txt` round 1's S3.
+   `c52_cc.py`, `left_out2.py`).
 
 ## Important, still open
 
 | Found in | What | For |
 | --- | --- | --- |
-| Phase 5, round 1 | C5.1: 10,707 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 2 |
-| Phase 5, round 1 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 2 |
-| Phase 5, round 1 | C5.4: 103 Alaska schools over 100 km from every area of their county, 88 of them from any area | Phase 5, round 2 |
+| Phase 5, rounds 1 and 2 | C5.1: 10,707 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 3 |
+| Phase 5, rounds 1 and 2 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 3 |
+| Phase 5, rounds 1 and 2 | C5.4: 103 Alaska schools over 100 km from every area of their county, 88 of them from any area | Phase 5, round 3 |
+| Phase 5, round 2, S4 | Two weak tests, a lost guard for a missing town hall page, and two DRY breaks: findings 2 to 5 and 9 of round 2's report | Phase 5, round 3 |
 
 ## Waiting for a later phase
 

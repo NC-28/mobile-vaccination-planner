@@ -516,3 +516,25 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 5, round 2: S4, break it on purpose, and a fix for C5.1, C5.2 and C5.4 if there is one within the rules
 Goal: not met yet. Left: phase 5, rounds 2 and 3, and C5.1, C5.2, C5.4, C5.9, C5.10; phases 6 to 10
+
+Phase 5, round 2: It holds (independent). Turn 35
+Reached: S4 on the whole phase from 54f02ed, the four breaks of the phase file, checks C5.3, C5.4 and C5.6 to C5.9 again, and a look for a fix of C5.1, C5.2 and C5.4 within the rules
+Changed: nothing in git. The breaks were made in memory, on the loader's own functions, while S4 read the repo
+| Check | How | Real output | Passed |
+| break 1 | a NY school with its county code taken out; county_of() | NY schools with no county code in the file: 0; JAMES A GREEN JUNIOR-SENIOR HIGH SCHOOL source 36043 -> 36043, the nearest area's | yes: handled |
+| break 2 | a branch whose main college isn't in the directory; college_reason() | 99999901 -> a college in no directory yet, as test_the_colleges_left_out holds | yes |
+| break 3 | Connecticut's libraries; county_of() | CT libraries: 234, naming a 2020 county within reach: 0; the rule holds by test_the_county_in_connecticut | yes |
+| break 4 | a town hall without a name; read_buildings() | ([], [('no name', Building(site_type='town_hall', name='', ...))]) | yes |
+| C5.3, C5.4 | S3, all states | the same as round 1: check 9 passed in 51 states; check 10 passed in 50, 103 lines in AK; exit 1 | C5.3 yes, C5.4 no |
+| C5.6 | S6 clean.sh 54f02ed | no email address and no phone number in what the phase added | yes |
+| C5.7 | S2 | lint exit 0; Test Files 46 passed (46), Tests 578 passed (578); built in 739ms, exit 0 | yes |
+| C5.8 | S1, all | 1423 passed in all; tests: exit 0 after 793 seconds | yes |
+| C5.9 | S4, a new subagent with the workflow's first prompt, from 54f02ed | 5 important, 9 minor | no |
+| the unnamed | the cached answer of Georgia | 943, unnamed 670: 665 ways, 664 tagged building, 619 with a community_centre kind, none with another name tag | the reason of C5.1 confirmed |
+Found: no fix for C5.1, C5.2 or C5.4 within the rules: the 9 states have used their 8 tries, and with them about 11,700 would still be under 12,200, since many unnamed community centers are outlines of buildings, as in Georgia; the plan's words find 477 schools in a detention center; and no county has an area within 100 km of 88 of the Alaska schools, which leaving out would lose. By S4, important: 1 C5.1, as round 1; 2 test_every_place_of_the_states_is_a_site_or_skipped counts sites and skipped places together, so a rule wired wrongly into the loader passes; 3 the MongoDB test of the nearest area covers only town halls and community centers, not every site whose source county isn't kept; 4 the NCES column names are typed in build.py, load.py and the tests; 5 _town_halls() finds the pages by glob, so a missing page deletes its sites without an error, which the old loader's names prevented; the wiki's "by name" and "FileNotFoundError" are then untrue. Minor: 6 a place whose nearest area is across a state line is refused, and the result depends on which states are read together (NY: 1,220 town halls alone, 1,218 in the full load); the plan's "the nearest area, as now" meant New York's areas only, the place's own state; 7 an answer of the characteristics is cached before it's checked, and an empty list of named schools makes a query that fails; 8 build.py repeats the pharmacy build step's request, its .part writing and its Overpass query; 9 the loop that groups area points by county is in five places; 10 checks 9 and 10, and the refusal of a place in another state, have no test; 11 other packages' tests read every state: phase 6, T6.2; 12 README.md's Data sources: phase 9; 13 the data page's schools row doesn't name the characteristics; 14 SITES_BY_KIND stands after check 11's name in state_checks.py. Since 4 and 9 break DRY and 2, 3 and 5 weaken tests or a guard, they're important by the workflow's definition. All for round 3
+Tests changed: none
+Commit: nothing changed in git
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 5, round 3: S4's findings 2 to 10, 13 and 14, then S5, checks C5.1, C5.2, C5.5 and C5.10, and S4 again
+Goal: not met yet. Left: phase 5, round 3, and C5.1, C5.2, C5.4, C5.9, C5.10; phases 6 to 10
