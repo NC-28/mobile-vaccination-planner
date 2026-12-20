@@ -14,6 +14,7 @@ import data.db_connect as dbc
 import data.state_checks as checks
 import vaccination_sites.build as build
 from counties.load import read_counties
+from geo.distance import distance_km
 
 
 def counties_of(state_fips):
@@ -106,14 +107,13 @@ def test_checks_9_and_10_find_their_faults(monkeypatch):
     """
     On Delaware's three counties: one with a school, one with only a
     community center, which check 9 doesn't count, and one with a library
-    placed in another county, over MAX_KM_FROM_COUNTY from every area of its
-    own. A county of WITHOUT_SITE is let pass.
+    placed at the county farthest from it. A county of WITHOUT_SITE is let
+    pass.
     """
     counties = counties_of('10')
     first, second, third = (counties[fips] for fips in sorted(counties))
-    far = next(county for county in read_counties()
-               if county[counties_qry.STATE_FIPS] != '10'
-               and county[counties_qry.STATE_FIPS] != '24')
+    far = max(read_counties(), key=lambda county: distance_km(
+        county[dbc.LOCATION], third[dbc.LOCATION]))
     sites = [candidate(candidates_qry.SCHOOL, first),
              candidate(candidates_qry.COMMUNITY_CENTER, second),
              {**candidate(candidates_qry.LIBRARY, third),
@@ -125,8 +125,8 @@ def test_checks_9_and_10_find_their_faults(monkeypatch):
             f'{second[counties_qry.FIPS]} {second[counties_qry.NAME]} '
             'has none'],
         checks.SITES_NEAR: [
-            f'Example Hall, : {dbc.LOCATION} {candidates_qry.TOO_FAR}, '
-            f'{third[counties_qry.FIPS]}']}
+            'Example Hall, : location is over 100 km from every area in its '
+            f'county, {third[counties_qry.FIPS]}']}
     monkeypatch.setattr(checks, 'WITHOUT_SITE', (second[counties_qry.FIPS],))
     assert checks.candidate_checks(sites, counties, areas)[
         checks.SITES_BY_COUNTY] == []

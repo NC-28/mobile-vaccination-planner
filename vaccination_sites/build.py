@@ -49,7 +49,7 @@ from geo.points import make_point, to_lat_lon
 from states.load import read_covered_states
 
 TIME_LIMIT = 9 * 60
-ENCODING = 'utf-8'  # of the files it writes
+ENCODING = 'utf-8'  # of the files it writes and reads
 STOPPED = 3  # the exit code of a stop, which argparse doesn't use
 CHUNK = 1024 * 1024
 DEFLATED = 8  # the zip method that compresses
@@ -389,7 +389,7 @@ def read_drug_plans(url, cache):
         if not os.path.exists(path):
             check_time()
             _write_lines(path, sorted(part_numbers(url, method, start)))
-        with open(path, encoding='utf-8') as part_file:
+        with open(path, encoding=ENCODING) as part_file:
             numbers.update(part_file.read().split())
     if not parts:
         raise ValueError(f'{url} has no pharmacy networks file')
@@ -449,9 +449,9 @@ def read_registry(url, npis, base):
                    ({c: row[c] for c in (NPI, OTHER_NAME, CREATED)}
                     for row in _rows(member_lines(url, *names), npis)
                     if row[OTHER_NAME_TYPE] == SHOP_NAME))
-    with open(rows_path, newline='', encoding='utf-8') as rows_file:
+    with open(rows_path, newline='', encoding=ENCODING) as rows_file:
         rows = {row[NPI]: row for row in csv.DictReader(rows_file)}
-    with open(names_path, newline='', encoding='utf-8') as names_file:
+    with open(names_path, newline='', encoding=ENCODING) as names_file:
         # of names from the same date, the one that sorts last counts
         named = sorted(csv.DictReader(names_file),
                        key=lambda row: (_date(row[CREATED]), row[OTHER_NAME]))
@@ -540,7 +540,7 @@ def census_answers(pharmacies, cache):
     path = os.path.join(cache, CENSUS_CACHE)
     answers = {}
     if os.path.exists(path):
-        with open(path, newline='', encoding='utf-8') as cached:
+        with open(path, newline='', encoding=ENCODING) as cached:
             answers = {row[1]: row for row in csv.reader(cached)}
     sent = {p[ID]: ', '.join(p[field] for field in ADDRESS)
             for p in pharmacies}
@@ -556,7 +556,7 @@ def census_answers(pharmacies, cache):
         rows = [[sent[row[0]]] + row for row in csv.reader(
             answer.decode('utf-8', 'replace').splitlines())
             if row and row[0] in sent]
-        with open(path, 'a', newline='', encoding='utf-8') as cached:
+        with open(path, 'a', newline='', encoding=ENCODING) as cached:
             csv.writer(cached, lineterminator='\n').writerows(rows)
         answers.update((row[1], row) for row in rows)
     return {npi: answers[npi] for npi in sent
@@ -632,7 +632,7 @@ def supplier_positions(cache):
                  LATITUDE: row['latitude'], LONGITUDE: row['longitude']}
                 for row in page['results']
                 if PHARMACY in row['specialitieslist']))
-        with open(path, newline='', encoding='utf-8') as page_file:
+        with open(path, newline='', encoding=ENCODING) as page_file:
             rows.extend(csv.DictReader(page_file))
     return by_address(rows)
 
@@ -672,12 +672,12 @@ def mapped_pharmacies(codes, cache):
             if answer is None:
                 print(f'  {code}: no answer from either Overpass server')
                 continue
-            with open(f'{path}.part', 'w', encoding='utf-8') as out:
+            with open(f'{path}.part', 'w', encoding=ENCODING) as out:
                 json.dump([[e.get('lat', e.get('center', {}).get('lat')),
                             e.get('lon', e.get('center', {}).get('lon'))]
                            for e in answer['elements']], out)
             os.replace(f'{path}.part', path)
-        with open(path, encoding='utf-8') as cached:
+        with open(path, encoding=ENCODING) as cached:
             mapped[code] = sorted((make_point(lat, lon)
                                    for lat, lon in json.load(cached)),
                                   key=latitude)
@@ -692,7 +692,7 @@ def overpass(query, tries_path):
     """
     tries = 0
     if os.path.exists(tries_path):
-        with open(tries_path, encoding='utf-8') as counted:
+        with open(tries_path, encoding=ENCODING) as counted:
             tries = int(counted.read())
     while tries < OVERPASS_TRIES * len(OVERPASS):
         server = OVERPASS[tries // OVERPASS_TRIES]
@@ -709,7 +709,7 @@ def overpass(query, tries_path):
         except (OSError, ValueError, http.client.HTTPException) as err:
             print(f'  {server}: {err}')
         tries += 1
-        with open(tries_path, 'w', encoding='utf-8') as counted:
+        with open(tries_path, 'w', encoding=ENCODING) as counted:
             counted.write(str(tries))
     return None
 
@@ -776,7 +776,7 @@ def osm_search(pharmacies, cache):
     path = os.path.join(cache, NOMINATIM_CACHE)
     answers = {}
     if os.path.exists(path):
-        with open(path, encoding='utf-8') as cached:
+        with open(path, encoding=ENCODING) as cached:
             answers = dict(json.loads(line) for line in cached)
     found, not_asked = {}, 0
     for p in pharmacies:
@@ -791,7 +791,7 @@ def osm_search(pharmacies, cache):
             check_time()
             answers[key] = json.loads(ask(f'{NOMINATIM}?{key}', None, {
                 'User-Agent': OSM_AGENT}, NOMINATIM))
-            with open(path, 'a', encoding='utf-8') as cached:
+            with open(path, 'a', encoding=ENCODING) as cached:
                 cached.write(json.dumps([key, answers[key]]) + '\n')
         point = osm_point(answers[key], p)
         if point:
@@ -803,7 +803,7 @@ def osm_search(pharmacies, cache):
 
 def read_corrections():
     """The corrections by hand, by the ID they're for."""
-    with open(CORRECTIONS, newline='', encoding='utf-8') as corrections:
+    with open(CORRECTIONS, newline='', encoding=ENCODING) as corrections:
         return {row[SOURCE_ID]: row for row in csv.DictReader(corrections)}
 
 
@@ -855,7 +855,7 @@ def census_county(point, cache):
     path = os.path.join(cache, CENSUS_POINT_CACHE)
     answers = {}
     if os.path.exists(path):
-        with open(path, encoding='utf-8') as cached:
+        with open(path, encoding=ENCODING) as cached:
             answers = dict(json.loads(line) for line in cached)
     if key not in answers:
         check_time()
@@ -864,7 +864,7 @@ def census_county(point, cache):
         found = json.loads(ask(f'{CENSUS_POINT}?{query}'))['result'][
             'geographies'].get('Counties', [])
         answers[key] = found[0]['GEOID'] if found else None
-        with open(path, 'a', encoding='utf-8') as cached:
+        with open(path, 'a', encoding=ENCODING) as cached:
             cached.write(json.dumps([key, answers[key]]) + '\n')
     return answers[key]
 

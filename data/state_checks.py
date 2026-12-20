@@ -123,7 +123,7 @@ def candidate_checks(sites, counties, areas):
 def read_pharmacies():
     """The rows of the pharmacy file, by the state of their address."""
     by_state = collections.defaultdict(list)
-    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
+    with open(build.BUILT_FILE, newline='', encoding=build.ENCODING) as built:
         for row in csv.DictReader(built):
             by_state[row[build.STATE_CODE]].append(row)
     return by_state

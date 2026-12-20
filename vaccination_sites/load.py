@@ -41,7 +41,7 @@ def read_sites(file_path=build.BUILT_FILE):
     """
     counties = {county[counties_qry.FIPS]: county
                 for county in read_counties()}
-    with open(file_path, newline='', encoding='utf-8') as csvfile:
+    with open(file_path, newline='', encoding=build.ENCODING) as csvfile:
         rows = list(csv.DictReader(csvfile))
     # the areas of the states that the file's counties are in
     in_file = {counties[row[build.COUNTY]][counties_qry.STATE_FIPS]

@@ -26,10 +26,13 @@ from geo.distance import latitude, within_km
 from geo.points import make_point, to_lat_lon
 from security.security import OWNER
 
-# The colleges' directory, by ID: one that gives degrees, one that doesn't
+# The colleges' directory, by ID: one that gives degrees, one that doesn't,
+# an office that isn't a college, and one that's closed
 DIRECTORY = {
     '100001': {build.DEGREES: '1', build.SECTOR: '1', build.ACTIVE: '1'},
-    '100002': {build.DEGREES: '2', build.SECTOR: '1', build.ACTIVE: '1'}}
+    '100002': {build.DEGREES: '2', build.SECTOR: '1', build.ACTIVE: '1'},
+    '100004': {build.DEGREES: '1', build.SECTOR: '0', build.ACTIVE: '1'},
+    '100005': {build.DEGREES: '1', build.SECTOR: '1', build.ACTIVE: '2'}}
 
 
 def school(name, school_id='010000500870'):
@@ -58,13 +61,16 @@ def test_the_schools_left_out(row, online, reason):
 @pytest.mark.parametrize('row, reason', [
     (college('100001'), None),
     (college('100002'), load.NO_DEGREES),
+    (college('100004'), load.NO_DEGREES),
+    (college('100005'), load.NO_DEGREES),
     (college('10000101'), None),
     (college('10000201'), load.BRANCH_OF_NO_DEGREES),
     (college('100003'), load.NO_DIRECTORY),
     (college('10000301'), load.NO_DIRECTORY),
     (college('10000102', 'Example College Correctional Facility'),
      load.PRISON),
-], ids=['degrees', 'no degrees', 'a branch of one with degrees',
+], ids=['degrees', 'no degrees', 'an office', 'closed',
+        'a branch of one with degrees',
         'a branch of one without', 'in no directory',
         'a branch of one in no directory', 'a prison program'])
 def test_the_colleges_left_out(row, reason):

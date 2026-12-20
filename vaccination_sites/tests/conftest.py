@@ -15,7 +15,7 @@ import vaccination_sites.query as qry
 @pytest.fixture(scope='session')
 def file_rows():
     """The rows of the built file in the states of TEST_STATES."""
-    with open(build.BUILT_FILE, newline='', encoding='utf-8') as f:
+    with open(build.BUILT_FILE, newline='', encoding=build.ENCODING) as f:
         return [row for row in csv.DictReader(f)
                 if row[build.STATE_CODE] in areas_load.TEST_STATES]
 
@@ -25,7 +25,7 @@ def pharmacy_file(tmp_path_factory):
     """A function that writes rows into a pharmacy file of their own."""
     def written(rows):
         path = tmp_path_factory.mktemp('sites') / 'pharmacies.csv'
-        with open(path, 'w', newline='', encoding='utf-8') as f:
+        with open(path, 'w', newline='', encoding=build.ENCODING) as f:
             writer = csv.DictWriter(f, build.FILE_FIELDS)
             writer.writeheader()
             writer.writerows(rows)
