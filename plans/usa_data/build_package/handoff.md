@@ -15,15 +15,16 @@ sessions can go on working meanwhile, also with tests.
 
 ## While it works
 
-It works only in `.claude/worktrees/usa-data`, and pushes its branch after every phase. Look in now and then. If it
-stopped before its final report, its last line says why:
+It works only in `.claude/worktrees/usa-data`, and pushes its branch after every turn. Where it stands is in
+`plans/usa_data/build_package/state/` there, or on GitHub on the branch `worktree-usa-data`: the tracker, every
+round's report, what's open, and your decisions. If it stopped before its final report, its last line says why:
 
 | It says | What to do |
 | --- | --- |
 | "Goal paused", or it waits after a usage limit | Send "go on". This can also come after some rounds, without a fault |
 | "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then type the same `/goal` line again |
-| "Goal: stopped, it can't be met in this run", with what's left | Read what it tried. If you can fix the cause, type the same `/goal` line again |
-| It used up its 90 turns | Type `/goal plans/usa_data/build_package/goal.md, with 150 turns instead of 90` |
+| "Goal: stopped, it can't be met in this run", with what's left | Read what it tried. If you can fix the cause, type the same `/goal` line again. To allow more, such as another round, add it to that line once: the run writes it into `state/decisions.md`, and the plain line keeps it |
+| It used up its 90 turns | Type `/goal plans/usa_data/build_package/goal.md, with 150 turns instead of 90`. The run writes it into `state/decisions.md` |
 
 Typed again, it goes on with the first round that isn't ticked, so nothing is done twice. Leave the worktree as it
 is: the run goes on with what's there.

@@ -13,11 +13,12 @@ these. Nothing changes in git.
 - **T0.2 The tools.** Copy them without Windows line ends, and make the folders:
 
   ```bash
-  mkdir -p tmp/tools tmp/cache tmp/before tmp/after tmp/review && touch tmp/reports.md
+  mkdir -p tmp/tools tmp/cache tmp/before tmp/after tmp/review && touch plans/usa_data/build_package/state/reports.md
   for f in plans/usa_data/build_package/tools/*; do sed 's/\r$//' "$f" > "tmp/tools/$(basename "$f")"; done
   ```
 
-- **T0.3 The tracker.** `tmp/tracker.md` starts with the heading `## 14. The whole USA: data`, the text below, the
+- **T0.3 The tracker.** `plans/usa_data/build_package/state/tracker.md` starts with the heading
+  `## 14. The whole USA: data`, the text below, the
   line "Turns: 1", the line "Start: <commit>", and then the output of
   `node tmp/tools/tracker.mjs plans/usa_data/build_package/phases`. That script makes one box for each phase, round, task and
   check, and prints how many of each.

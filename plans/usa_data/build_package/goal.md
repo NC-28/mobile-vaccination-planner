@@ -19,12 +19,16 @@ Carry out the build in `plans/usa_data/build_package`: phases 0 to 10 in its fol
 
 1. Read `plans/usa_data/build_package/README.md` and `workflow.md`, then do the workflow's "Start of a run". It makes
    or enters the git worktree `.claude/worktrees/usa-data` on the branch `worktree-usa-data`. Work only there.
-2. Read a phase file again before you start it. After every summary of the conversation, read this file,
-   `workflow.md`, the current phase and the end of `tmp/reports.md` again.
-3. Take every phase through the workflow's loop of review, implement, test, correct and further review, for at least
+2. In the worktree, `plans/usa_data/build_package/state/` holds where the build stands, as its README says. Read it
+   at the start of a run, and print `decisions.md`. The owner's decisions there count as part of this file, such as
+   another round or more turns. Write into it, word for word and with the date, what the owner adds to the goal line
+   or writes in the conversation, and nothing of your own. Keep the folder up to date, as `workflow.md` says.
+3. Read a phase file again before you start it. After every summary of the conversation, read this file,
+   `workflow.md`, the current phase, `state/decisions.md` and the end of `state/reports.md` again.
+4. Take every phase through the workflow's loop of review, implement, test, correct and further review, for at least
    the rounds that its file asks for and at most six. One round per turn, unless the workflow allows more. End each
    turn with that round's report, which counts the turns.
-4. Go on from round to round and phase to phase without waiting for the owner.
+5. Go on from round to round and phase to phase without waiting for the owner.
 
 ## Approved
 
@@ -34,7 +38,7 @@ workflow's limits.
 
 ## Met when
 
-- Every phase, round, task and check is ticked in `tmp/tracker.md`, and `COMPLETION_TASKS.md` in the main folder has
+- Every phase, round, task and check is ticked in `state/tracker.md`, and `COMPLETION_TASKS.md` in the main folder has
   that tracker as item 14.
 - Every phase had at least its minimum of reported rounds, and its last further review found nothing important, as
   the workflow defines it.

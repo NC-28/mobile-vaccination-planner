@@ -19,9 +19,10 @@ needs is here or in a phase file.
 | Where | What |
 | --- | --- |
 | `plans/usa_data/` | The data plan. It says what to build and why. This build follows it, except where [README.md](README.md#what-this-build-does) says otherwise |
-| `plans/usa_data/build_package/` | This package. The run doesn't change it |
+| `plans/usa_data/build_package/` | This package. The run changes only its folder `state/` |
+| `plans/usa_data/build_package/state/` in the worktree, called `state/` | Where the build stands: `tracker.md`, `reports.md`, `open_items.md` and `decisions.md`, as its README says. In git, and pushed at the end of every turn, so the owner can follow it |
 | `.claude/worktrees/usa-data` | The worktree, on the branch `worktree-usa-data`. The run works only here |
-| `tmp/` in the worktree | Git doesn't see it, and it's deleted with the worktree. `tools/` (the tools), `tracker.md`, `reports.md`, `cache/` (what the build steps looked up), `before/` and `after/` (numbers to compare), `review/` (the reviewers' scripts) |
+| `tmp/` in the worktree | Git doesn't see it, and it's deleted with the worktree. `tools/` (the tools), `cache/` (what the build steps looked up), `before/` and `after/` (numbers to compare), `review/` (the reviewers' scripts) |
 | `~/.cache/usa-data` in WSL, called W | The run's own MongoDB and the test logs. Deleted at the end |
 
 Paths in commands are from the worktree's top folder. Never `cd` into another folder of the repo: that moves the
@@ -37,16 +38,17 @@ whole session there.
 
    Then `git rev-parse --show-toplevel` ends with `usa-data`, `git branch --show-current` is
    `worktree-usa-data`, and `plans/usa_data/build_package/workflow.md` is there. If not, stop.
-2. **If `tmp/reports.md` is there,** the goal was started again. Run `stop.sh` first. Read the last report and the
-   tracker. Changed files in `git status` are this run's unfinished round: keep them, print them, and go on with
-   them.
+2. **If `state/reports.md` has a report,** the goal was started again. Run `stop.sh` first. Read the last report,
+   the tracker, `open_items.md` and `decisions.md`, and print `decisions.md`. If the owner added something to the
+   goal line, write it into `decisions.md` first. Changed files in `git status` are this run's unfinished round:
+   keep them, print them, and go on with them.
 3. **The push lock holds.** `git push --dry-run origin HEAD:refs/heads/not-allowed` prints "REFUSED". If not,
    stop.
 4. **Everything the run needs is there.**
    `wsl.exe -d Ubuntu -- bash -c 'test -x ~/.local/bin/mongod && test -x ~/.venvs/sesa/bin/python && echo ready'`
    prints "ready", `node --version` works, and `gh auth status` says logged in. Port 27128 is free, or it's this
    run's MongoDB. If not, stop.
-5. **Go on.** Without `tmp/tracker.md`, start with phase 0. Otherwise with the first round that isn't ticked, and
+5. **Go on.** Without `state/tracker.md`, start with phase 0. Otherwise with the first round that isn't ticked, and
    the turns go on counting from the tracker's line "Turns".
 
 ## The loop
@@ -71,23 +73,26 @@ or how tests and files are made. Everything else is minor. A minor finding may s
 
 **Rules for rounds**
 
-- Each phase file says its minimum of rounds, 2 or 3. The most is 6. If something important is still open after six,
-  stop.
+- Each phase file says its minimum of rounds, 2 or 3. The most is 6, unless `decisions.md` allows more.
+  If something important is still open after the last round allowed, stop.
 - **Rounds aren't tries.** If the same check still fails after three different fixes, stop, in whatever round it is.
 - **One round per turn,** except a round with long steps, which may take several. Every turn ends with a report. If
   the round goes on in the next turn, the report says what's done and what's left.
-- **Nothing runs at the end of a turn.** `stop.sh` is the last command of every turn that started the database, and
-  every other command and subagent of the turn has ended before the report. The goal isn't checked while something
+- **Nothing runs at the end of a turn.** `stop.sh` runs before the report in every turn that started the database,
+  and every other command and subagent of the turn has ended before the report. The goal isn't checked while something
   still runs.
 - **A phase's start.** When a phase starts, write the commit that it starts at after its box in the tracker, such as
   `(from 3f2a1bc)`. S4 and S6 compare with it.
 - **Commits.** Every round that changed something in git ends with a commit, once its checks pass. One line, plain
   English, and no co-author or attribution line. `git add` with the names of the files, never `-A` or `.`. Use git on
   Windows, in the Bash tool. If nothing changed, the report says so. The phase files suggest messages.
-- **Pushes.** After the last round of a phase: `git push origin worktree-usa-data`.
-- **The tracker** is `tmp/tracker.md`. Tick a round when its report is printed, and a task or check when it's done
+- **The state.** At the end of every turn, after its report: bring `open_items.md` up to date, commit `state/` on its
+  own with the message `Record phase <n>, round <m>`, and push. So `git status` is clean between turns. What goes into
+  `state/` follows the rules of the repo: no phone number, no email address, and no path outside the worktree.
+- **Pushes.** `git push origin worktree-usa-data`, at the end of every turn, with the state.
+- **The tracker** is `state/tracker.md`. Tick a round when its report is printed, and a task or check when it's done
   and has passed. The line "Turns" counts every turn.
-- **The reports** go word for word to the end of `tmp/reports.md`, and are then printed. The final report is put
+- **The reports** go word for word to the end of `state/reports.md`, and are then printed. The final report is put
   together from that file, never from memory.
 - **"Once"** behind a check means that the final run-through doesn't repeat it: it has to be done at build time, or
   downloads, or is a review.
@@ -103,7 +108,7 @@ The phases use them by these names.
 | **S3** Data | `wsl.exe -d Ubuntu -- bash tmp/tools/py.sh -m data.state_checks <state codes>`. Without codes, all 51 | Every check passes for the states named. From phase 8 on, a state that [states.md](../states.md) lists as failed may fail exactly the checks listed there, and no others |
 | **S4** Independent review of the code | The skill `code-review` with `medium <the phase's start>`, which also reads what isn't committed. If the skill can't be used, a new subagent with the first prompt below | No important finding |
 | **S5** Independent review of the numbers | A new subagent with the second prompt below | Its numbers and the run's agree within the ranges of the phase |
-| **S6** Clean | `bash tmp/tools/clean.sh <the phase's start>`, in the Bash tool | Only the phase's own files have changed, and it finds no email address and no phone number in what the phase added |
+| **S6** Clean | `bash tmp/tools/clean.sh <the phase's start>`, in the Bash tool | Only the phase's own files and `state/` have changed, and it finds no email address and no phone number in what the phase added |
 
 **What frontend tests read from the backend.** `README.md`, `ARCHITECTURE.md`, the READMEs of `vaccination_sites` and
 `candidate_sites`, `data/bkup/demo.json`, `security/accounts.py`, and the constants `MAX_CAMPAIGNS`, `MAX_UNITS`,
@@ -162,7 +167,8 @@ main folder.
 ```text
 You review a change in the repo at <the worktree's path>, on the branch worktree-usa-data. First read
 plans/usa_data/build_package/phases/<the phase file>. Then read `git diff <the phase's start>` and the new files that
-`git status` lists. Look for bugs, for anything that does more or less than the phase asks, and for anything that
+`git status` lists, but for plans/usa_data/build_package/state/, the run's own record. Look for bugs, for anything
+that does more or less than the phase asks, and for anything that
 breaks the project's rules: the smallest change that does what was asked, in the style of the code around it.
 Something that two files have to agree on stands in one place, as a named constant. No options, layers or helpers for
 later. A test says what the app should do, its expected values come from a real source (the files in raw_data and
@@ -197,7 +203,7 @@ Changed: ...                        files, and what
 Found: ...                          each finding, important or minor, and how it was fixed. If nothing: what was looked at
 Tests changed: ...                  old and new, with the reason
 Commit: <hash> <message>            or: nothing changed in git
-Pushed: <hash> to origin/worktree-usa-data     only after the last round of a phase
+Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 3, round 3
 Goal: not met yet. Left: ...        the phases and rounds still to do
@@ -244,21 +250,25 @@ Stop, shut down what the run started, and print what was tried and what's left, 
 
 Phase 10 ends the run, in this order:
 
-1. In the worktree: C10.6 to C10.8. Git is clean and pushed, the pull request's checks have passed, the database is
-   stopped, and W is deleted by its full path (`rm -r ~/.cache/usa-data` in WSL). If deleting is refused, the report
-   says so.
-2. Tick everything in `tmp/tracker.md` that has passed, also phase 10's last round and C10.9, which comes next.
+1. In the worktree: tick everything in `state/tracker.md` that has passed, also phase 10's last round and C10.6 to
+   C10.9, which come next. Write that round's report into `state/reports.md`, with "C10.6 to C10.9: in the final
+   report", bring `open_items.md` up to date, then commit and push `state/`. That's the branch's last commit.
+2. Still in the worktree: C10.6 to C10.8, on that commit. Git is clean and pushed, the pull request's checks have
+   passed, the database is stopped, and W is deleted by its full path (`rm -r ~/.cache/usa-data` in WSL). If
+   deleting is refused, the report says so. If one of them fails, untick it, fix it, and go on: the run isn't at
+   its end.
 3. `ExitWorktree`, with the action `keep`.
 4. `COMPLETION_TASKS.md` in the main folder: the line "Last updated", the summary's row 14 as
-   `| 14 | The whole USA: data | You | <status> | 0 |` and its total, and all of `tmp/tracker.md` as item 14. Each
+   `| 14 | The whole USA: data | You | <status> | 0 |` and its total, and all of `state/tracker.md` as item 14. Each
    replaces what's there now. Read the file right before: other sessions write into it too.
-5. C10.9: item 14 has the same boxes as `.claude/worktrees/usa-data/tmp/tracker.md`, all of them ticked. Print the
+5. C10.9: item 14 has the same boxes as `.claude/worktrees/usa-data/plans/usa_data/build_package/state/tracker.md`,
+   all of them ticked. Print the
    counts of ticked and open boxes in both.
 6. The final report, which changes nothing in git:
 
 ```text
 Goal: met. The whole USA: data, final report
-Tracker: all of tmp/tracker.md, as it's ticked
+Tracker: all of state/tracker.md, as it's ticked
 | Phase | Rounds, at least | Rounds done | What the last further review found |
 | Check | How | Real output | Last run (turn, commit) | Passed |          one row for each check of every phase
 Pull request: <link>. Its checks: <name>: <result>, for each
