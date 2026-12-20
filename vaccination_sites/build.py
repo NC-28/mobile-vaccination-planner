@@ -18,14 +18,15 @@ answer. It stops by itself after TIME_LIMIT seconds, and run again, it goes
 on with the first one not read. A file it stopped in is read again from its
 start, since a stream can't go on in the middle without the file being
 saved. So the registry's main file, 1.1 GB, needs about 2 MB a second to be
-read within one run. For a refresh, delete the supplier list's pages and
-the mapped pharmacies from the cache, since they have no version in their
-names. The answers of the Census and of the search stay: they're kept by
-what was sent, so only what's new is asked.
+read within one run. For a refresh, delete the supplier list's pages, the
+mapped pharmacies and their .tries files from the cache, since they have no
+version in their names. The answers of the Census and of the search stay:
+they're kept by what was sent, so only what's new is asked.
 """
 import argparse
 import collections
 import csv
+import http.client
 import io
 import json
 import os
@@ -168,13 +169,12 @@ OVERPASS_QUERY = ('[out:json][timeout:110];'
                   'area["ISO3166-2"="US-{}"][admin_level=4]->.state;'
                   'nwr["amenity"="pharmacy"](area.state);out center;')
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
-NOMINATIM_MOST = 3000  # searches in all, answers kept included
+# searches in all, answers kept included: the limit of this build, so a
+# refresh that keeps the answers has fewer left
+NOMINATIM_MOST = 3000
 STREET_RANK = 26  # Nominatim's place_rank of a street; a house is higher
-DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'}
-# a direction written out, in the letters that _words() gives it
-LONG_DIRECTIONS = {'NORTH': 'N', 'SOUTH': 'S', 'EAST': 'E', 'WEST': 'W',
-                   'NORTHEAST': 'NE', 'NORTHWEST': 'NW', 'SOUTHEAST': 'SE',
-                   'SOUTHWEST': 'SW'}
+DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH',
+              'EAST', 'WEST'}
 STREET_TYPES = {
     'ST', 'STREET', 'RD', 'ROAD', 'AVE', 'AVENUE', 'DR', 'DRIVE', 'LN', 'LANE',
     'BLVD', 'BOULEVARD', 'HWY', 'HIGHWAY', 'PKWY', 'PARKWAY', 'CT', 'COURT',
@@ -586,22 +586,19 @@ def census_found(answer, state_fips):
 def address_key(street, zip_code):
     """
     The same address: the house number, the ZIP code, and the first word of
-    the street's name after the number and any direction, in small letters.
-    None without a number or a name.
+    the street after the number, in small letters and without stops. None
+    without a number or a word after it.
     """
-    number = street.split()[0] if street.split() else ''
-    name = _street_words(street)
-    if name[1:] and name[0] in DIRECTIONS and name[1] not in STREET_TYPES:
-        name = name[1:]  # a direction, unless it's the name, as South St
-    if not name or not number[0].isdigit():
+    words = [word for word in (word.strip('.,').lower()
+                               for word in street.split()) if word]
+    if len(words) < 2 or not words[0][0].isdigit():
         return None
-    return number.lower(), zip_code[:5], name[0].lower()
+    return words[0], zip_code[:5], words[1]
 
 
 def _words(text):
-    """The words of text in capitals, without stops, a direction in letters."""
-    return [LONG_DIRECTIONS.get(word, word)
-            for word in re.findall(r'[A-Z0-9]+', text.upper())]
+    """The words of text in capitals, without stops."""
+    return re.findall(r'[A-Z0-9]+', text.upper())
 
 
 def _street_words(street):
@@ -616,7 +613,7 @@ def supplier_positions(cache):
     list, read SUPPLIER_PAGE rows at a time, each page cached.
     """
     total = json.loads(_ask(f'{SUPPLIERS}?count=true&results=false'))['count']
-    positions = {}
+    rows = []
     for offset in range(0, total, SUPPLIER_PAGE):
         path = os.path.join(cache, f'supplier_list_{offset}.csv')
         if not os.path.exists(path):
@@ -630,12 +627,28 @@ def supplier_positions(cache):
                 for row in page['results']
                 if PHARMACY in row['specialitieslist']))
         with open(path, newline='', encoding='utf-8') as page_file:
-            for row in csv.DictReader(page_file):
-                key = address_key(row['street'], row['zip'])
-                if key and row[LATITUDE] and row[LONGITUDE]:
-                    positions.setdefault(key, make_point(row[LATITUDE],
-                                                         row[LONGITUDE]))
-    return positions
+            rows.extend(csv.DictReader(page_file))
+    return by_address(rows)
+
+
+def by_address(rows):
+    """
+    Return {address key: point} of rows with a street, zip and position. Two
+    places over SAME_KM apart with one key, such as the same number on two
+    streets that start with the same direction, give no point, since nothing
+    tells which is meant.
+    """
+    positions, far_apart = {}, set()
+    for row in rows:
+        key = address_key(row['street'], row['zip'])
+        if key and row[LATITUDE] and row[LONGITUDE]:
+            point = make_point(row[LATITUDE], row[LONGITUDE])
+            if key in positions and distance_km(
+                    positions[key], point) > SAME_KM:
+                far_apart.add(key)
+            positions.setdefault(key, point)
+    return {key: point for key, point in positions.items()
+            if key not in far_apart}
 
 
 def mapped_pharmacies(codes, cache):
@@ -682,9 +695,11 @@ def _overpass(query, tries_path):
                 server, urllib.parse.urlencode({'data': query}).encode(),
                 {'User-Agent': OSM_AGENT}, OVERPASS, OVERPASS_SECONDS))
             if OVERPASS_REMARK not in answer:  # a remark says it broke off
+                if os.path.exists(tries_path):
+                    os.remove(tries_path)
                 return answer
             print(f'  {server}: {answer[OVERPASS_REMARK]}')
-        except (OSError, ValueError) as err:
+        except (OSError, ValueError, http.client.HTTPException) as err:
             print(f'  {server}: {err}')
         tries += 1
         with open(tries_path, 'w', encoding='utf-8') as counted:

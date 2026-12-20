@@ -4,6 +4,7 @@ are typed in, with the real column names of the registry's two files, so the
 rules are checked one by one, in the order of plans/usa_data/pharmacies.md.
 """
 import csv
+import http.client
 import math
 import time
 
@@ -224,19 +225,31 @@ def test_a_census_answer_counts_only_in_its_state():
 
 
 def test_the_same_address_needs_the_same_street():
+    """The house number, the ZIP code and the first word after the number."""
     key = build.address_key('1 MAIN ST', '139011234')
     assert key == build.address_key('1  Main Street', '13901')
     assert key != build.address_key('1 MAPLE ST', '13901')
     assert key != build.address_key('1 MAIN ST', '13905')
-    assert key == build.address_key('1 N MAIN ST', '13901')
-    assert build.address_key('1 N DEARBORN ST', '13901') != (
-        build.address_key('1 N LARRABEE ST', '13901'))
-    assert build.address_key('6510 SOUTH ST', '13901') != (
-        build.address_key('6510 NORTH ST', '13901'))
-    assert key == build.address_key('1 N. MAIN', '13901')
-    assert build.address_key('1 N STATE ST', '13901') == (
-        build.address_key('1 NORTH STATE ST', '13901'))
+    assert build.address_key('1 N. MAIN', '13901') == (
+        build.address_key('1 N MAIN ST', '13901'))
+    assert build.address_key('1405 N HIGHLAND AVE', '13901') != (
+        build.address_key('1405 S HIGHLAND AVE', '13901'))
+    assert build.address_key('24224 NORTHWEST FWY', '77429') == (
+        build.address_key('24224 NORTHWEST FRWY', '77429'))
     assert build.address_key('MAIN ST', '13901') is None
+
+
+def test_two_places_with_one_key_give_no_position():
+    def row(street, lat, lon):
+        return {'street': street, 'zip': '13901', build.LATITUDE: lat,
+                build.LONGITUDE: lon}
+    found = build.by_address([
+        row('1 MAIN ST', '42.1', '-75.9'),
+        row('1 MAIN STREET', '42.1001', '-75.9'),
+        row('2 N ELM ST', '42.1', '-75.9'),
+        row('2 N OAK ST', '42.2', '-75.9')])
+    assert found == {build.address_key('1 MAIN ST', '13901'):
+                     make_point('42.1', '-75.9')}
 
 
 @pytest.mark.parametrize('street, road, same', [
@@ -247,6 +260,7 @@ def test_the_same_address_needs_the_same_street():
     ('100 STATE ST', 'State Street', True),
     ('600 EAST BLVD', 'East Boulevard', True),
     ('600 EAST BLVD', 'East Main Street', False),
+    ('24224 SOUTHWEST FWY', 'Southwest Freeway Frontage Road', True),
 ])
 def test_the_same_street(street, road, same):
     assert build.same_street(street, road) == same
@@ -400,15 +414,18 @@ def test_overpass_goes_on_with_the_next_try(monkeypatch, tmp_path):
     monkeypatch.setattr(build, '_ask', answer)
     assert build._overpass('query', tries) == {'elements': []}
     assert asked == [build.OVERPASS[1]]
+    assert not tries.exists()
 
 
 def test_a_state_goes_without_after_every_try(monkeypatch, tmp_path):
-    """An answer with a remark broke off, and counts as a failed try."""
+    """An answer cut off, or with a remark, counts as a failed try."""
     tries = tmp_path / 'osm_pharmacies_NY.json.tries'
     asked = []
 
     def broke_off(url, *_):
         asked.append(url)
+        if len(asked) % 2:
+            raise http.client.IncompleteRead(b'')
         return b'{"remark": "runtime error: Query timed out", "elements": []}'
     monkeypatch.setattr(build, '_ask', broke_off)
     assert build._overpass('query', tries) is None

@@ -77,7 +77,7 @@ def test_each_pharmacy_check_finds_its_fault():
             pharmacy_row('1003007386', '36007', **{
                 build.NAME: f'{build.CLOSED_CHAIN.title()} #1'}),
             pharmacy_row('1003010208', '36007', **{
-                build.NAME: checks.ECKERD})]
+                build.NAME: f'{checks.ECKERD} #10825'})]
     found = checks.pharmacy_checks(rows, '36', checks.PER_PEOPLE)
     assert found == {
         checks.PHARMACY_COUNT: [
@@ -88,4 +88,4 @@ def test_each_pharmacy_check_finds_its_fault():
         checks.DECIDED: ['1003004904 is unsure, 6.0 km apart'],
         checks.NO_CLOSED_CHAIN: [
             f'1003007386 {build.CLOSED_CHAIN.title()} #1',
-            f'1003010208 {checks.ECKERD}']}
+            f'1003010208 {checks.ECKERD} #10825']}

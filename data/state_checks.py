@@ -79,7 +79,7 @@ def pharmacy_checks(pharmacies, state_fips, people):
         NO_CLOSED_CHAIN: [f'{p[build.ID]} {p[build.NAME]}' for p in pharmacies
                           if p[build.NAME].upper().startswith(
                               build.CLOSED_CHAIN)
-                          or p[build.NAME].upper() == ECKERD],
+                          or p[build.NAME].upper().startswith(ECKERD)],
     }
 
 
