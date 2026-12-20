@@ -3,12 +3,10 @@ Expected values come from the built pharmacy file, the Census files and
 MongoDB, so these tests check the loader against its sources rather than
 against copied numbers. They read the rows of the states of TEST_STATES.
 """
-import csv
 from collections import Counter
 
 import pytest
 
-import areas.load as areas_load
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
@@ -21,26 +19,8 @@ from security.security import OWNER
 
 
 @pytest.fixture(scope='module')
-def file_rows():
-    """The rows of the built file in the states of TEST_STATES."""
-    with open(build.BUILT_FILE, newline='', encoding='utf-8') as f:
-        return [row for row in csv.DictReader(f)
-                if row[build.STATE_CODE] in areas_load.TEST_STATES]
-
-
-def written(path, rows):
-    """A pharmacy file at path with these rows."""
-    with open(path, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, build.FILE_FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
-    return path
-
-
-@pytest.fixture(scope='module')
-def read_result(file_rows, tmp_path_factory):
-    return load.read_sites(written(
-        tmp_path_factory.mktemp('sites') / 'pharmacies.csv', file_rows))
+def read_result(few_states_file):
+    return load.read_sites(few_states_file)
 
 
 def test_every_row_with_coordinates_is_a_site(file_rows, read_result):
@@ -71,9 +51,10 @@ def test_only_rows_without_coordinates_are_skipped(file_rows, read_result):
     {build.LATITUDE: '0', build.LONGITUDE: '0'},
     {build.COUNTY: '36999'},
 ], ids=['one coordinate', 'far from its county', 'no such county'])
-def test_a_row_that_cannot_be_used_is_skipped(file_rows, change, tmp_path):
+def test_a_row_that_cannot_be_used_is_skipped(file_rows, change,
+                                              pharmacy_file):
     row = {**next(row for row in file_rows if row[build.LATITUDE]), **change}
-    assert load.read_sites(written(tmp_path / 'pharmacies.csv', [row])) == (
+    assert load.read_sites(pharmacy_file([row])) == (
         [], [(load.BAD_LOCATION, row)])
 
 
@@ -82,14 +63,15 @@ def test_every_site_has_fields_that_fit(read_result):
         check_fields(site, qry.FIELDS, qry.TEXT_FIELDS)
 
 
-def test_loading_again_keeps_peoples_own_sites(read_result):
+def test_loading_again_keeps_peoples_own_sites(few_states_file,
+                                               read_result):
     """With their ids, also the ones that are just like a loaded one."""
-    load.load_sites(db=dbc.TEST_DB)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
     ids = [dbc.create(
         qry.SITES_COLLECTION, {**read_result[0][0], OWNER: owner},
         db=dbc.TEST_DB).inserted_id for owner in ('planner', 'plan')]
     before = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
-    load.load_sites(db=dbc.TEST_DB)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
     after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
     dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
     assert after == before

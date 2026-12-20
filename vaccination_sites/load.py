@@ -3,7 +3,7 @@
 Load pharmacies into the vaccination_sites collection.
 
 built_data/pharmacies.csv holds the open pharmacies of the 50 states and DC,
-each with its position and county. vaccination_sites/build.py makes it, and
+most with their position and county. vaccination_sites/build.py makes it, and
 README.md says from what. Every state's pharmacies are loaded, also while
 the state is off, since an area near a state line needs those across it.
 Rows that can't be used are skipped and counted by reason. The sites that
@@ -42,20 +42,25 @@ def read_sites(file_path=build.BUILT_FILE):
     """
     counties = {county[counties_qry.FIPS]: county
                 for county in read_counties()}
+    with open(file_path, newline='', encoding='utf-8') as csvfile:
+        rows = list(csv.DictReader(csvfile))
+    # the areas of the states that the file's counties are in
+    in_file = {counties[row[build.COUNTY]][counties_qry.STATE_FIPS]
+               for row in rows if row[build.COUNTY] in counties}
     area_points = collections.defaultdict(list)  # county FIPS -> its areas
     for area in areas_load.read_areas(
             [areas_load.tract_file(state[states_qry.CODE])
-             for state in read_covered_states()]):
+             for state in read_covered_states()
+             if state[states_qry.FIPS] in in_file]):
         area_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
 
     sites, skipped = [], []
-    with open(file_path, newline='', encoding='utf-8') as csvfile:
-        for row in csv.DictReader(csvfile):
-            site, reason = _to_doc(row, counties, area_points)
-            if site:
-                sites.append(site)
-            else:
-                skipped.append((reason, row))
+    for row in rows:
+        site, reason = _to_doc(row, counties, area_points)
+        if site:
+            sites.append(site)
+        else:
+            skipped.append((reason, row))
     return sites, skipped
 
 
@@ -83,13 +88,13 @@ def _to_doc(row, counties, area_points):
     }, None
 
 
-def load_sites(db=dbc.SE_DB):
+def load_sites(db=dbc.SE_DB, file_path=build.BUILT_FILE):
     """
     Make the sites in the vaccination_sites collection that nobody owns the
-    same as the usable pharmacies.
+    same as the usable pharmacies of the file.
     Returns the skipped (reason, row) pairs.
     """
-    sites, skipped = read_sites()
+    sites, skipped = read_sites(file_path)
     dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db)
     return skipped
 
