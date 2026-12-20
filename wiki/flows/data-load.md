@@ -1,6 +1,6 @@
 ---
 sources: makefile, common.mk, states/load.py, counties/load.py, areas/load.py, vaccination_sites/load.py, candidate_sites/load.py, candidate_sites/build.py, data/db_connect.py, data/checks.py, deployments/demo.py, data/bkup/demo.json, README.md, states/README.md, counties/README.md, areas/README.md, vaccination_sites/README.md, candidate_sites/README.md, frontend/src/pages/DataPage.jsx, frontend/src/pages/DataPage.test.jsx
-checked: 17df776
+checked: 7249560
 ---
 
 # From a downloaded file to MongoDB
@@ -10,8 +10,8 @@ This happens when someone runs `make load_data`, or `make load_demo` for the sam
 ## Steps: `make load_data`
 
 1. The top `makefile` runs `python3 -m` with `states.load`, `counties.load`, `areas.load`, `vaccination_sites.load` and `candidate_sites.load`, in that order, each in its own process. Make stops at the first that fails, so the collections after it keep their old data.
-2. Each module's `read_*()` reads its files and returns documents. It doesn't touch the database. `areas/load.py` reads the `census_tracts_<code>.txt` files of the states in `areas/states_on.txt`. `vaccination_sites/load.py` reads `BUILT_FILE`, `vaccination_sites/built_data/pharmacies.csv`, the pharmacies of every state, which the build step made from the web ([places](../packages/places.md)). The others open their files in raw_data/ by name.
-3. The site loaders also read the Census files, not the collections. `candidate_sites/load.py` calls `read_counties()` and `read_areas()` with the files of every state, to give each site its county, or the nearest area's of its own state. `vaccination_sites/load.py` takes the county from the file, and calls `read_counties()` and `read_areas()` with the files of the states that its file has, every state for `BUILT_FILE`, also those that are off, to check that a pharmacy is near its county's center or one of its areas. Both skip what they can't use, count it by reason, and print the counts.
+2. Each module's `read_*()` reads its files and returns documents. It doesn't touch the database. `areas/load.py` reads the `census_tracts_<code>.txt` files of the states in `areas/states_on.txt`. `vaccination_sites/load.py` reads `BUILT_FILE`, `vaccination_sites/built_data/pharmacies.csv`, the pharmacies of every state, which the build step made from the web ([places](../packages/places.md)). The others open their files in raw_data/ and built_data/ by name.
+3. The site loaders also read the Census files, not the collections. `candidate_sites/load.py` calls `read_counties()`, and `read_areas()` with the files of the states it's asked for, every state by default, to give each site its county, or the nearest area's of its own state. `vaccination_sites/load.py` takes the county from the file, and calls `read_counties()` and `read_areas()` with the files of the states that its file has, every state for `BUILT_FILE`, also those that are off, to check that a pharmacy is near its county's center or one of its areas. Both skip what they can't use, count it by reason, and print the counts.
 4. Each `load_*()` calls `load_docs()` in `data/db_connect.py`. The two site loaders pass `owned_by(None)`, so only documents without an owner are compared and deleted.
 5. `load_docs()` refuses an empty list or a repeated `_id` before it changes anything. It makes the 2dsphere index, writes what's new or changed, then deletes what's gone, and prints the counts. A document that didn't change keeps its `_id`.
 
@@ -34,7 +34,7 @@ This happens when someone runs `make load_data`, or `make load_demo` for the sam
 | A file is missing | `open()` in `read_*()`, or `read_states_on()` for a state that's on | `FileNotFoundError`, or `ValueError` naming the state. Nothing changes |
 | `areas/states_on.txt` is empty | `load_docs()` | `ValueError` (`NO_DOCS`), and nothing changes |
 | A row of states, counties or areas can't be read | `read_*()` | `ValueError`, and nothing changes |
-| A place's county is in another state than its source names | `read_candidates()` | refused, counted and listed |
+| A place's source names a county of another state | `read_candidates()` | refused, counted and listed |
 | Two documents bring the same `_id` | `load_docs()` | `ValueError`, and nothing changes |
 | A pharmacy row has no coordinates, or is bad or far from its county and its areas, or a building has no name | the site loaders | skipped and counted, without an error |
 | A load stops halfway | `load_docs()` | the next load puts it right |
