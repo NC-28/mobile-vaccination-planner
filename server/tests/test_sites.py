@@ -30,11 +30,13 @@ import server.shared as shared
 import server.site_endpoints as ep
 import vaccination_sites.load as vs_load
 import vaccination_sites.query as vsqry
+from geo.distance import distance_km, within_km
 from security.security import OWNER
 from server.endpoints import app
 
 TEST_CLIENT = app.test_client()
 ME = 'planner'
+CLARK = '32003'  # Clark County, Nevada, one of the widest
 
 OPEN_HOURS = {'days': ['Mon', 'Wed', 'Sat'], 'start': '09:00', 'end': '17:00'}
 
@@ -90,8 +92,13 @@ def site_type(request):
 
 @pytest.fixture(scope='module')
 def raw_sites(site_type, read_raw):
-    """Every site in the raw files, all of them in the test database."""
-    sites = read_raw(site_type.read_sites)
+    """
+    The sites in the raw files of the states that are on, all of them in the
+    test database. Listing every county of the country would take too long.
+    """
+    on = {area[counties_qry.STATE_FIPS] for area in areas_load.read_areas()}
+    sites = [site for site in read_raw(site_type.read_sites)
+             if site[site_type.qry.STATE_FIPS] in on]
     counties_load.load_counties(db=dbc.TEST_DB)
     areas_load.load_areas(db=dbc.TEST_DB)
     dbc.drop(site_type.collection, db=dbc.TEST_DB)
@@ -242,6 +249,52 @@ def test_an_invalid_site_is_not_added(site_type, new_site):
     assert resp.status_code == BAD_REQUEST
     assert resp.get_json() == {MESSAGE: reason(qry.add_site, bad_site)}
     assert in_database(site_type) == before
+
+
+@pytest.fixture
+def nevada_areas():
+    """Nevada's areas too, though it's off, deleted afterwards."""
+    areas = areas_load.read_areas([areas_load.tract_file('NV')])
+    dbc.create_many(areas_qry.AREAS_COLLECTION, [dict(area) for area in areas],
+                    db=dbc.TEST_DB)
+    yield areas
+    dbc.get_collection(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB).delete_many(
+        {dbc.MONGO_ID: {'$in': [area[dbc.MONGO_ID] for area in areas]}})
+
+
+def test_a_site_in_a_very_wide_county(site_type, new_site, read_raw,
+                                      nevada_areas):
+    """
+    A pharmacy's place over MAX_KM_FROM_COUNTY from the center of Clark
+    County, Nevada, but near one of its areas, is accepted. The center of
+    the Nevada county farthest away, over that from the center and from
+    every area, is refused.
+    """
+    qry = site_type.qry
+    counties = {county[counties_qry.FIPS]: county
+                for county in counties_load.read_counties()}
+    clark = counties[CLARK]
+    center = clark[dbc.LOCATION]
+    clark_areas = [area[dbc.LOCATION] for area in nevada_areas
+                   if area[areas_qry.COUNTY_FIPS] == CLARK]
+    wide = max((site[dbc.LOCATION] for site in read_raw(vs_load.read_sites)
+                if site[vsqry.COUNTY_FIPS] == CLARK),
+               key=lambda point: distance_km(point, center))
+    beyond = max((county[dbc.LOCATION] for county in counties.values()
+                  if county[counties_qry.STATE_FIPS]
+                  == clark[counties_qry.STATE_FIPS]),
+                 key=lambda point: distance_km(point, center))
+    assert distance_km(wide, center) > counties_qry.MAX_KM_FROM_COUNTY
+    assert not within_km(beyond, [center, *clark_areas],
+                         counties_qry.MAX_KM_FROM_COUNTY)
+    site = {**new_site, qry.STATE_FIPS: clark[counties_qry.STATE_FIPS],
+            qry.COUNTY_FIPS: CLARK}
+    resp = TEST_CLIENT.post(site_type.path, json={**site, dbc.LOCATION: wide})
+    assert resp.status_code == CREATED
+    resp = TEST_CLIENT.post(site_type.path,
+                            json={**site, dbc.LOCATION: beyond})
+    assert resp.status_code == BAD_REQUEST
+    assert resp.get_json() == {MESSAGE: f'{dbc.LOCATION} {qry.TOO_FAR}'}
 
 
 def test_an_invalid_change_is_not_made(site_type, stored_site):

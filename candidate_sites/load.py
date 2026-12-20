@@ -28,7 +28,6 @@ from geo.points import make_point
 from counties.query import MAX_KM_FROM_COUNTY
 from security.owners import owned_by
 from states.load import read_states
-from vaccination_sites.load import county_key as listing_county_key
 
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 ENCODING = 'utf-8'
@@ -131,7 +130,7 @@ def _address(street, city, state, zip_code):
 
 def county_key(name):
     """Match 'SAINT LAWRENCE' (NYSED) with 'St. Lawrence' (Census)."""
-    return listing_county_key(name.upper().replace(SAINT, ST))
+    return name.upper().replace(SAINT, ST).replace('.', '').replace(' ', '')
 
 
 def read_candidates():
