@@ -11,16 +11,19 @@ from bson import ObjectId
 import areas.load as areas_load
 import areas.query as areas_qry
 import counties.load as counties_load
+import counties.query as counties_qry
 import data.db_connect as dbc
 import mobile_units.query as qry
 from data.checks import DAYS, END, MAX_TEXT, START
-from geo.distance import distance_km
+from geo.distance import distance_km, within_km
 from geo.points import make_point, to_lat_lon
 from security.security import OWNER
 
 ME, SOMEONE_ELSE = 'planner', 'plan'
 NOT_AN_ID = 'not an id'
 BINGHAMTON, ALBANY = make_point(42.0965, -75.9121), make_point(42.65, -73.75)
+RIDGECREST = make_point(35.6225, -117.6709)
+AT_SEA = make_point(30.0, -125.0)  # off California
 NEW = {
     qry.NAME: 'Van 1',
     qry.DOSE_CAPACITY: 500,
@@ -147,6 +150,32 @@ def test_the_base_can_be_anywhere_in_new_york():
                          db=dbc.TEST_DB)
     stored = [unit[qry.BASE_LOCATION] for unit in in_database().values()]
     assert stored == bases
+
+
+@pytest.fixture
+def california_areas():
+    """California's areas, with the index on their location, dropped after."""
+    dbc.load_docs(areas_qry.AREAS_COLLECTION, areas_load.read_areas(
+        [areas_load.tract_file('CA')]), db=dbc.TEST_DB)
+    yield
+    dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
+
+
+def test_a_base_far_from_every_center_but_near_an_area(california_areas):
+    """In the east of Kern County, California, far from its center."""
+    centers = [county[dbc.LOCATION]
+               for county in counties_load.read_counties()]
+    assert not within_km(RIDGECREST, centers,
+                         counties_qry.MAX_KM_FROM_COUNTY)
+    qry.add_unit({**NEW, qry.BASE_LOCATION: RIDGECREST}, db=dbc.TEST_DB)
+    assert [unit[qry.BASE_LOCATION]
+            for unit in in_database().values()] == [RIDGECREST]
+
+
+def test_a_base_at_sea(california_areas):
+    with pytest.raises(ValueError, match=qry.TOO_FAR):
+        qry.add_unit({**NEW, qry.BASE_LOCATION: AT_SEA}, db=dbc.TEST_DB)
+    assert in_database() == {}
 
 
 @pytest.mark.parametrize('field', qry.FIELDS)

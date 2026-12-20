@@ -363,6 +363,18 @@ def test_an_id_with_no_site(loaded_sites, site_id):
     assert qry.delete_site(site_id, db=dbc.TEST_DB) is False
 
 
+def test_a_site_in_a_state_that_is_off(new_site, indexed_areas):
+    """Near its county's center, though the database has none of its areas."""
+    on = {area[counties_qry.STATE_FIPS] for area in areas_load.read_areas()}
+    county = next(county for county in counties_load.read_counties()
+                  if county[counties_qry.STATE_FIPS] not in on)
+    site = {**new_site, qry.STATE_FIPS: county[counties_qry.STATE_FIPS],
+            qry.COUNTY_FIPS: county[counties_qry.FIPS],
+            dbc.LOCATION: county[dbc.LOCATION]}
+    site_id = qry.add_site(site, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**site, qry.ID: site_id}
+
+
 def test_invalid_sites_are_not_added(new_site, bad_changes):
     count = len(qry.get_sites(db=dbc.TEST_DB))
     no_name = {k: v for k, v in new_site.items() if k != qry.NAME}

@@ -3,11 +3,12 @@ Queries for the mobile_units collection: the vehicles and teams that run
 clinics at the sites a campaign chooses. Each has an owner, the person who
 added it.
 """
+import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
 from access.validation import is_whole
 from data.checks import check_fields, check_hours
-from geo.distance import distance_km
+from geo.distance import within_km
 from geo.points import validate_point
 from security.owners import add, owned_by
 from security.security import OWNER
@@ -28,7 +29,7 @@ BLANK = "can't be blank"
 NOT_A_CAPACITY = 'must be a whole number of at least 1'
 NOT_TRUE_OR_FALSE = 'must be true or false'
 TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from the center '
-           'of every county')
+           'of every county and from every area')
 
 
 def get_units(owner=None, db=dbc.SE_DB):
@@ -90,9 +91,12 @@ def _check(unit, db):
     if not isinstance(unit[ACTIVE], bool):
         raise ValueError(f'{ACTIVE} {NOT_TRUE_OR_FALSE}: {unit[ACTIVE]!r}')
     check_hours(OPERATING_WINDOW, unit[OPERATING_WINDOW])
-    validate_point(unit[BASE_LOCATION])
-    if not any(distance_km(unit[BASE_LOCATION], county[dbc.LOCATION])
-               <= counties_qry.MAX_KM_FROM_COUNTY
-               for county in dbc.read(counties_qry.COUNTIES_COLLECTION,
-                                      db=db)):
+    base = unit[BASE_LOCATION]
+    validate_point(base)
+    places = [county[dbc.LOCATION] for county in dbc.read(
+        counties_qry.COUNTIES_COLLECTION, db=db)]
+    area = dbc.read_nearest(areas_qry.AREAS_COLLECTION, base, db=db)
+    if area:
+        places.append(area[dbc.LOCATION])
+    if not within_km(base, places, counties_qry.MAX_KM_FROM_COUNTY):
         raise ValueError(f'{BASE_LOCATION} {TOO_FAR}')

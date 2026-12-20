@@ -12,7 +12,7 @@ import areas.query as areas_qry
 import counties.query as counties_qry
 import data.db_connect as dbc
 from data.checks import check_fields
-from geo.distance import distance_km
+from geo.distance import distance_km, within_km
 from geo.points import validate_point
 from security.owners import add, seen_by
 from security.security import OWNER
@@ -36,7 +36,7 @@ NOT_A_COUNT = 'must be a whole number of at least 0'
 NOT_TRUE_OR_FALSE = 'must be true or false'
 NOT_IN_STATE = 'is not a county in state'
 TOO_FAR = (f'is over {counties_qry.MAX_KM_FROM_COUNTY} km from the center '
-           'of its county')
+           'of its county and from each of its areas')
 
 
 def get_sites(county_fips=None, owner=None, db=dbc.SE_DB):
@@ -128,12 +128,26 @@ def check_site(site, fields, optional=(), db=dbc.SE_DB):
     return county
 
 
+def near_county(location, county, area_points):
+    """
+    Whether location is within MAX_KM_FROM_COUNTY of the county's center or
+    of one of area_points, its areas. Very wide counties, such as Clark in
+    Nevada, have pharmacies farther than that from the center, and the
+    database has only the areas of the states that are on.
+    """
+    return (distance_km(location, county[dbc.LOCATION])
+            <= counties_qry.MAX_KM_FROM_COUNTY
+            or within_km(location, area_points,
+                         counties_qry.MAX_KM_FROM_COUNTY))
+
+
 def _check(site, db):
     county = check_site(site, FIELDS, db=db)
     if not isinstance(site[ACTIVE], bool):
         raise ValueError(f'{ACTIVE} {NOT_TRUE_OR_FALSE}: {site[ACTIVE]!r}')
-    if (distance_km(site[dbc.LOCATION], county[dbc.LOCATION])
-            > counties_qry.MAX_KM_FROM_COUNTY):
+    areas = areas_qry.get_areas(site[COUNTY_FIPS], db=db)
+    if not near_county(site[dbc.LOCATION], county,
+                       [area[dbc.LOCATION] for area in areas]):
         raise ValueError(f'{dbc.LOCATION} {TOO_FAR}')
 
 
