@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 36
+Turns: 37
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -146,7 +146,8 @@ Start: 2a63c55
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
   - [x] Round 3: The numbers are right (independent)
-  - [ ] Round 4: a place that names a county of another state refused first, the build step's writing shared, and the review's minor findings
+  - [x] Round 4: a place that names a county of another state refused first, the build step's writing shared, and the review's minor findings
+  - [ ] Round 5: the library survey's Windows encoding, a load of some states touching only them, one encoding for the built files, two README lines
 - [ ] Phase 6: The rest of the backend
   - [ ] T6.1 Indexes
   - [ ] T6.2 Quick tests

@@ -561,3 +561,24 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 5, round 4: S4's finding 1, and its minor 2, 3, 6, 8 and 9, then S4 again
 Goal: not met yet. Left: phase 5, round 4, and C5.1, C5.2, C5.4, C5.9; phases 6 to 10
+
+Phase 5, round 4: a place that names a county of another state refused first, the build step's writing shared, and the review's minor findings (independent). Turn 37
+Reached: round 3's S4 finding 1, the crash, and its minor findings 2, 3, 6, 8 and 9, then S4 again
+Changed: candidate_sites/load.py (a place whose source names a county of another state is refused before anything is measured, so only its own state's areas are ever read; the state check after it went, since a county is then always in its state); candidate_sites/build.py (write_rows() of the pharmacy build step for every CSV file, the community centres written through its .part file too, the docstring); vaccination_sites/build.py (write_rows() shared); data/state_checks.py (check 10's sentence with TOO_FAR); the tests (the refusal with New Jersey not read; points_by_county() and read_nearest() in the tests; the built files' test renamed); the wiki: data-load, data, places
+| Check | How | Real output | Passed |
+| the crash | data.state_checks CA, AZ and VA alone | the row of each state and its known check 6 lines, no Traceback | yes |
+| tests, lint | tests.sh candidate_sites vaccination_sites data; flake8 | 262 passed in all, exit 0 after 121 seconds; flake8 0 | yes |
+| build step | candidate_sites.build from its cache; git status of built_data | the same four counts as round 1, exit 0; no change in built_data/ | yes |
+| load | load.sh | candidate_sites: 151463 in the source files, 0 written, 0 deleted; the same 9 refused | yes |
+| C5.3, C5.4 | S3, all states | check 9 passed in 51 states; check 10 passed in 49: 103 lines in AK, 6 in UT, now in TOO_FAR's words | C5.3 yes, C5.4 no |
+| C5.6 | S6 clean.sh 54f02ed | no email address and no phone number in what the phase added | yes |
+| C5.8 | S1, all | 1424 passed in all; tests: exit 0 after 538 seconds | yes |
+| wiki | wiki/check.py | 0 errors, 0 pages behind | yes |
+| C5.9 | S4, a new subagent with the workflow's first prompt, from 54f02ed | 1 important: C5.1; 7 minor | no |
+Found: by S4, important: 1 C5.1, community centers with a name 10,732: 9 states have none, MN and DC came from old data, and 21% of the places have no name, so even all states would give about 11,600; "the range in the plan needs the owner's decision". It's important since a check fails, and no fix within the rules exists, as rounds 1 to 3 found. Minor, for round 5: 3 the library survey's outlet file is Windows-1252, not Latin-1: two names got the control character U+0096 for a dash (VA0081-006, WA0060-005); 4 candidate_sites/README.md still says a place whose county is then in another state is refused; 5 both READMEs say to run the build "until it says that it's done", which it never prints; 6 load_candidates(codes=...) would delete every other state's sites on a real database, since load_docs() compares all sites without an owner; 8 the built files' encoding is typed in candidate_sites/build.py and in write_rows(). Minor, stays: 2 check 8 prints the community centers loaded, with a name, while states.md counts all mapped: C5.2 compares them by the built file, as round 1 wrote; 7 the test of each place takes its reasons from the rule functions, which the typed tests hold, and the built files' columns are checked against the constants that list them, while S6 and C5.6 look for what records people. Minor, for phase 6: other packages' fixtures load every state. Since C5.1, and C5.2 and C5.4 too, can't pass without the owner, the workflow's limit of six rounds will stop the run at phase 5 unless the owner decides on them
+Tests changed: candidate_sites/tests/test_load.py: test_a_place_in_a_county_of_another_state_is_refused reads New York alone too, where it crashed; nearest_area() is dbc.read_nearest() with the state; test_the_built_files_keep_only_what_the_loader_reads renamed test_the_built_files_keep_only_their_columns. data/tests/test_state_checks.py: check 10's sentence with TOO_FAR. Nothing loosened
+Commit: 7249560 Refuse a place whose source names a county of another state before measuring, and share the build step's writing; 82bf662 Say in the wiki that a place naming another state's county is refused first
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 5, round 5: findings 3, 4, 5, 6 and 8, then S4 again
+Goal: not met yet. Left: phase 5, round 5, and C5.1, C5.2, C5.4, C5.9; phases 6 to 10

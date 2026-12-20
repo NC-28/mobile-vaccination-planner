@@ -1,28 +1,29 @@
 # Open items
 
-**Status, 2026-12-20, after turn 36:** phases 0 to 4 are done, and phase 5's rounds 1 to 3. Next is phase 5,
-round 4. Nothing runs, the run's database is stopped with its files kept, and 36 of the 90 turns are used.
+**Status, 2026-12-20, after turn 37:** phases 0 to 4 are done, and phase 5's rounds 1 to 4. Next is phase 5,
+round 5. Nothing runs, the run's database is stopped with its files kept, and 37 of the 90 turns are used.
 
 ## Next
 
-Phase 5, round 4: round 3's S4 finding 1, a crash when a place names a county of a state that isn't read: refuse a
-place whose source names a county of another state before any measure, as the plan's words say, and test it with that
-state alone. Then its minor findings 2, 3, 6, 8 and 9, as round 3's report lists them, S1, S2, S3, the wiki, and S4
-again. If S4 finds nothing important, phase 5 is done, with C5.1, C5.2 and C5.4 open with their reasons. The phase
-started at 54f02ed.
+Phase 5, round 5: round 4's S4 findings 3, 4, 5, 6 and 8: the library survey read as Windows-1252, a load of some
+states that deletes and writes only their sites, one encoding for the built files, and two README lines. Then the
+build step from its cache, the load, S1, S3, S6, the wiki and S4 again. The phase started at 54f02ed.
+
+C5.1, C5.2 and C5.4 can't pass without the owner: the plan's ranges don't fit what the sources hold, as the reports
+of rounds 1 to 4 show. The workflow allows six rounds, so the run stops after round 6 if they're still open, unless
+the owner adds a decision to the goal line, such as accepting the measured numbers with their reasons.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh candidate_sites data` and `npm test` in
-   `frontend/`. At the end of round 3: 52 passed in `candidate_sites`, 117 in `data`, 1424 in all, and 578 in the
-   frontend. S1 takes about 10 minutes, so the Bash tool moves it to the background: wait for its notice.
+   `frontend/`. At the end of round 4: 52 passed in `candidate_sites`, 117 in `data`, 1424 in all, and 578 in the
+   frontend. S1 takes about 9 minutes, so the Bash tool moves it to the background: wait for its notice.
 
 ## Important, still open
 
 | Found in | What | For |
 | --- | --- | --- |
-| Phase 5, rounds 1 to 3 | C5.1: 10,732 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 4, and the owner, since no fix within the rules exists |
-| Phase 5, rounds 1 to 3 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 4, and the owner, since no fix within the rules exists |
-| Phase 5, rounds 1 to 3 | C5.4: 109 schools over 100 km from every area of their county: 103 in Alaska, 88 of them from any area, and 6 remote ones in Utah | Phase 5, round 4, and the owner, since no fix within the rules exists |
-| Phase 5, round 3, S4 | A place whose source names a county of a state that isn't read makes read_candidates() crash | Phase 5, round 4 |
+| Phase 5, rounds 1 to 4 | C5.1: 10,732 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | The owner, since no fix within the rules exists; else the run stops after round 6 |
+| Phase 5, rounds 1 to 4 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | The owner, since no fix within the rules exists; else the run stops after round 6 |
+| Phase 5, rounds 1 to 4 | C5.4: 109 schools over 100 km from every area of their county: 103 in Alaska, 88 of them from any area, and 6 remote ones in Utah | The owner, since no fix within the rules exists; else the run stops after round 6 |
 
 ## Waiting for a later phase
 
