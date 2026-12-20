@@ -582,3 +582,26 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 5, round 5: findings 3, 4, 5, 6 and 8, then S4 again
 Goal: not met yet. Left: phase 5, round 5, and C5.1, C5.2, C5.4, C5.9; phases 6 to 10
+
+Phase 5, round 5: the library survey's Windows encoding, a load of some states touching only them, one encoding for the built files, two README lines (independent). Turn 38
+Reached: round 4's S4 findings 3, 4, 5, 6 and 8 fixed, a regression that S1 found corrected, and S4 again
+Changed: candidate_sites/build.py (the outlets read as cp1252; ENCODING from the pharmacy build step); vaccination_sites/build.py (ENCODING for the files it writes); candidate_sites/built_data/imls_libraries.csv (two names with their dash: VA0081-006 and WA0060-005); candidate_sites/load.py (load_candidates() with some states compares only their sites; without, every site without an owner, as before); candidate_sites/README.md (the refusal, and to run the build again while it says that it stopped) and vaccination_sites/README.md (the same sentence); a test that a load of some states keeps the others; the wiki: places, data-load, contracts
+| Check | How | Real output | Passed |
+| the libraries | the outlet file as latin-1 and as cp1252; the build step from its cache; git diff | cp1252 decodes it all, 2 characters differ; only those 2 rows changed, now with "–" | yes |
+| the new test | load_candidates() with the old filter, then the commit put back | 1 failed, 27 deselected; then the fix again | yes: caught |
+| S1, first | all, after the filter of every load | 761 passed in all; exit 2: test_loading_puts_right_what_differs[candidate_sites] failed: a stray site without a state stayed | no: corrected |
+| corrected | the filter only with codes; test_loaders.py and test_load.py | 39 passed in 81.45s | yes |
+| C5.8 | S1, all, again | 1425 passed in all; tests: exit 0 after 539 seconds | yes |
+| C5.3, C5.4 | S3 | check 9 passed in 51 states; check 10 passed in 49: 103 lines in AK, 6 in UT | C5.3 yes, C5.4 no |
+| C5.6 | S6 clean.sh 54f02ed | no email address and no phone number in what the phase added | yes |
+| C5.7 | S2 | lint exit 0; Test Files 46 passed (46), Tests 578 passed (578); built in 795ms, exit 0 | yes |
+| load | load.sh | candidate_sites: 151463 in the source files, 2 written, 2 deleted | yes |
+| wiki | wiki/check.py | 0 errors, 0 pages behind | yes |
+| C5.9 | S4, a new subagent with the workflow's first prompt, from 54f02ed, after the correction (a first one, started before S1 failed, was stopped) | 1 important: C5.1; 9 minor | no |
+Found: S1 found a regression of this round's own change: with the state filter on every load, a stray site without a state was no longer deleted; corrected, the filter only applies when states are asked for. By S4, important: 1 C5.1 again, and since 9 states have no community centers, a kind of site lost there; S4 thinks a retry of the 9 states would close C5.1, but each has used the 8 tries the workflow allows, and even all of them would give about 11,600 with a name. Minor, for round 6: 6 code that reads the built files still types 'utf-8' (vaccination_sites/load.py, data/state_checks.py, vaccination_sites/build.py's cache reads); 7 test_checks_9_and_10_find_their_faults builds its sentence from TOO_FAR instead of writing it out, and picks its far county by the file's order; 8 the colleges' "only an office" and "closed" have no typed case. Minor, stays: 2 a place gets a county of the state its source names, so one that lies in another state is never refused, only one whose source names another state's county: the wiki says so; 3 the online schools' file holds the 79 named online too, as round 3 wrote; 5 the pharmacy README's sentence changed with the places', since both said the same; 9 a community center in two states' answers keeps the first state; 10 load_candidates() reads the states again for their FIPS. Minor, for phase 6: 4 other packages' tests read every state. C5.1, C5.2 and C5.4 can't pass within the rules; round 6 is the last the workflow allows
+Tests changed: candidate_sites/tests/test_load.py: new test_loading_some_states_keeps_the_others. Nothing loosened
+Commit: c6a604c Read the library survey as Windows-1252, let a load of some states touch only theirs, and write the built files in one encoding; c1e3657 Say in the wiki that a load of some states leaves the others, and how the built files are encoded; bd67f2d Compare every site without an owner in a full load of places, and only its own states' in a load of some; c81d4ab Say in the wiki when a load of places filters by state
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 5, round 6, the last: findings 6, 7 and 8, then S4 again. If C5.1, C5.2 and C5.4 are still open after it, the run stops for the owner's decision
+Goal: not met yet. Left: phase 5, round 6, and C5.1, C5.2, C5.4, C5.9; phases 6 to 10

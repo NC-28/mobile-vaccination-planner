@@ -38,6 +38,10 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
   counts as a skill that can't be used, and S4 is the workflow's fallback: a new subagent with its first prompt.
 - S4's subagent took 10 minutes for phase 4. Start it in the background after the round's commits, run the checks
   meanwhile, and change no file it reads. Its report arrives between two tool calls; a short `sleep` lets it in.
+- Start S4 only after S1 has passed: in phase 5, round 5, S1 found a regression after S4 had started, and S4 had to
+  be stopped and started again on the corrected code.
+- Undo a break made on purpose with `git checkout` only once the fix it tries is committed: a checkout before that
+  takes the fix away too, and the tool refuses it.
 - A reviewer may call a finding minor and still name a project rule, or the other way round. The workflow's definition
   of "important" decides, and the report says why.
 - Python, `make` and the tests only through `tmp/tools`. The venv adds the main folder to `sys.path`, and
