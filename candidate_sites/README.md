@@ -17,9 +17,10 @@ how many places each rule leaves out.
 
 - County: the one the source names, if the 2020 Census has it and one of its
   areas is within 100 km of the place. Otherwise the county of the nearest
-  census tract: so for town halls and community centres, which name none, and
-  always in Connecticut, whose sources name planning regions. A place whose
-  county is in another state than its source names is refused, and listed.
+  census tract of the state that the source names: so for town halls and
+  community centres, which name no county, and always in Connecticut, whose
+  sources name planning regions. A place whose county is then in another
+  state is refused, and listed.
 - Capacity: 250 doses for every site, the "approximately 250 vaccinations/day
   capacity" FEMA's Community Vaccination Centers Playbook (April 23, 2021,
   Appendix A) gives a Type 5 (mobile) clinic:
@@ -40,11 +41,12 @@ is in the zip: separated by `|`, without a header row, UTF-8. Public domain.
 
 Left out: schools in a detention center, by words in their name, and the
 schools that are online only, in `built_data/nces_online_schools.csv`. The
-build step makes it from NCES's school characteristics of 2024-25
-(`EDGE_ADMINDATA_PUBLICSCH_2425`, layer 1, read on 2026-12-20): the schools
-whose `VIRTUAL` is `Full Virtual`, and of the schools that aren't in the
-characteristics yet, those with "virtual" or "online" in their name. It
-keeps only their IDs.
+build step makes it from NCES's school characteristics of 2024-25, read on
+2026-12-20
+(https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2425/MapServer/1):
+the schools whose `VIRTUAL` is `Full Virtual`, and of the schools that
+aren't in the characteristics yet, those with "virtual" or "online" in their
+name. It keeps only their IDs.
 
 ## Colleges
 

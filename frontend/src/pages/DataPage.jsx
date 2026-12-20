@@ -37,8 +37,14 @@ export const SOURCES = [
   },
   {
     what: 'Public schools',
-    from: [{ name: 'National Center for Education Statistics, school locations', url: NCES_LOCATIONS }],
-    asOf: 'The school year 2025-26, published December 11, 2026',
+    from: [
+      { name: 'National Center for Education Statistics, school locations', url: NCES_LOCATIONS },
+      {
+        name: 'its school characteristics',
+        url: 'https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2425/MapServer/1',
+      },
+    ],
+    asOf: 'The school year 2025-26, published December 11, 2026, and the characteristics of 2024-25',
     count: '4,831',
   },
   {
@@ -65,9 +71,9 @@ export const SOURCES = [
     what: 'City, town and village halls',
     from: [{ name: 'US Geological Survey, The National Map', url: 'https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer' }],
     asOf: 'December 20, 2026, when it was downloaded. Its records are from 2018 to 2026',
-    count: '1,218',
+    count: '1,220',
   },
-  { what: 'Community centers', from: [OSM], asOf: 'December 20, 2026', count: '534' },
+  { what: 'Community centers', from: [OSM], asOf: 'December 20, 2026', count: '535' },
   { what: 'Streets behind the maps', from: [OSM], asOf: 'Today', count: "None. They're only to look at, and no number depends on them" },
 ]
 
