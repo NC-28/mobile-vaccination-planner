@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 32
+Turns: 33
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -103,7 +103,7 @@ Start: 2a63c55
   - [x] Round 5: Overpass's tries, directions with a period, Eckerd in check 7, and the review's minor findings
   - [x] Round 6: the address as T3.2 says it, the street as T3.5 says it, and the review's minor findings
   - [x] Round 7: same_street() reads a direction and its letters alike (a seventh round, allowed by the owner)
-- [ ] Phase 4: Pharmacies in the app (from 06ae91a)
+- [x] Phase 4: Pharmacies in the app (from 06ae91a)
   - [x] T4.1 The loader
   - [x] T4.2 The distance rule of vaccination sites
   - [x] T4.3 The distance rule of mobile units
@@ -123,7 +123,7 @@ Start: 2a63c55
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
   - [x] Round 3: New York is right (independent)
-  - [ ] Round 4: the review's minor findings: a row near another county's areas, the wiki on what the tests read, tribal pharmacies on the data page, the corrections file's link
+  - [x] Round 4: the review's minor findings: a row near another county's areas, the wiki on what the tests read, tribal pharmacies on the data page, the corrections file's link
 - [ ] Phase 5: Candidate sites
   - [ ] T5.1 The downloads
   - [ ] T5.2 The built files
