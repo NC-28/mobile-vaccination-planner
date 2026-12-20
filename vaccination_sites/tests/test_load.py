@@ -7,6 +7,8 @@ from collections import Counter
 
 import pytest
 
+import areas.load as areas_load
+import areas.query as areas_qry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
@@ -14,6 +16,7 @@ import vaccination_sites.build as build
 import vaccination_sites.load as load
 import vaccination_sites.query as qry
 from data.checks import check_fields
+from geo.distance import within_km
 from geo.points import to_lat_lon
 from security.security import OWNER
 
@@ -48,14 +51,39 @@ def test_only_rows_without_coordinates_are_skipped(file_rows, read_result):
 
 @pytest.mark.parametrize('change', [
     {build.LONGITUDE: ''},
-    {build.LATITUDE: '0', build.LONGITUDE: '0'},
     {build.COUNTY: '36999'},
-], ids=['one coordinate', 'far from its county', 'no such county'])
+], ids=['one coordinate', 'no such county'])
 def test_a_row_that_cannot_be_used_is_skipped(file_rows, change,
                                               pharmacy_file):
     row = {**next(row for row in file_rows if row[build.LATITUDE]), **change}
     assert load.read_sites(pharmacy_file([row])) == (
         [], [(load.BAD_LOCATION, row)])
+
+
+def test_a_row_near_another_county_is_skipped(file_rows, pharmacy_file):
+    """
+    At the center of another county of its state, among that county's
+    areas, but over MAX_KM_FROM_COUNTY from its own county's center and
+    areas.
+    """
+    row = next(row for row in file_rows
+               if row[build.LATITUDE] and row[build.STATE_CODE] == 'NY')
+    counties = {county[counties_qry.FIPS]: county
+                for county in counties_load.read_counties()}
+    own = counties[row[build.COUNTY]]
+    own_places = [own[dbc.LOCATION]] + [
+        area[dbc.LOCATION] for area in areas_load.read_areas(
+            [areas_load.tract_file(row[build.STATE_CODE])])
+        if area[areas_qry.COUNTY_FIPS] == row[build.COUNTY]]
+    other = next(county for county in counties.values()
+                 if county[counties_qry.STATE_FIPS]
+                 == own[counties_qry.STATE_FIPS]
+                 and not within_km(county[dbc.LOCATION], own_places,
+                                   counties_qry.MAX_KM_FROM_COUNTY))
+    lat, lon = to_lat_lon(other[dbc.LOCATION])
+    far = {**row, build.LATITUDE: repr(lat), build.LONGITUDE: repr(lon)}
+    assert load.read_sites(pharmacy_file([far])) == (
+        [], [(load.BAD_LOCATION, far)])
 
 
 def test_every_site_has_fields_that_fit(read_result):
