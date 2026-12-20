@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: 01ae8dd
+checked: 324968b
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
@@ -51,7 +51,7 @@ Each package's tests/conftest.py loads into the test database and drops it after
 - States, counties and areas: their tests compare the documents with the Census rows read from raw_data/ (every row, FIPS matched), and the queries with the same files and the contract in `docs/access_contract.md`. `areas/tests/test_load.py` reads the files of `TEST_STATES` only (New York, Connecticut, Nevada, Maryland and DC), and turns states on and off in a list of its own, not in `areas/states_on.txt`. Whether every county's areas add up is check 1 of `data/state_checks.py`, which `make check_data` runs for every state.
 - `vaccination_sites/tests/test_load.py` writes the rows of `TEST_STATES` from `BUILT_FILE` into a file of its own and reads that: every row with coordinates is a site with its name, address, county, point and its county's state, and only the rows without coordinates are skipped. A row with one coordinate, at 0, 0, or with a county the Census doesn't have is skipped as `BAD_LOCATION`.
 - `vaccination_sites/tests/test_build.py`: each rule on rows typed in with the registry's real column names, the check digit, the name and address, one for each shop, the order of shop names, the rule for disagreements, which answers of the search count, the Census's state, the same address, an address the Census didn't answer, the corrections, the county, the pause between requests, the same street, two places with one key, Overpass's next try and a state that goes without, and every row of the real file and of `data/corrections.csv`. Nothing in it reads the web.
-- `vaccination_sites/tests/test_query.py`: `get_access_providers()` against MongoDB's radius query, `get_nearest_provider()` against `distance_km()`, own sites by owner, the limit, the cache clearing, a site in a state that's off, at its county's center, and edits made at the same moment, with a `meanwhile` fixture.
+- `vaccination_sites/tests/test_query.py`: `get_access_providers()` against MongoDB's radius query, `get_nearest_provider()` against `distance_km()`, own sites by owner, the limit, the cache clearing, a site in a state that's off, at its county's center, a site exactly `MAX_KM_FROM_COUNTY` north of its county's northernmost area and one a float farther, and edits made at the same moment, with a `meanwhile` fixture.
 - `candidate_sites/tests/test_load.py`: every .geojson file in raw_data/ must be one the loader names, and the community centers file may hold only the tags the loader reads, from `KEPT_TAGS` in the script, which the test reads but doesn't run.
 - `data/tests/test_loaders.py` checks that loading twice changes nothing.
 
