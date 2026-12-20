@@ -1,6 +1,6 @@
 ---
 sources: server/, wsgi.py, local.sh
-checked: e8827bd
+checked: 01ae8dd
 ---
 
 # Server: the API package
@@ -42,7 +42,7 @@ The tests use the test database. See [testing](../testing.md).
 
 - `server/tests/test_permissions.py`: `ROUTES` (each route's feature and action) and `OPEN_ROUTES`. `test_every_route_is_listed_above` compares them with the app's routes. Other tests check 401, 403 and 404, and that someone else's item looks like a missing one, for every route with an id, against the table read by `read_table()` in `security/tests/architecture.py`. `test_a_visitor_has_to_log_in` counts the routes a visitor can't use, so a new one changes that number. It also checks CORS, and that Swagger's `security` matches `needs_login()`.
 - `server/tests/test_swagger.py`: every route documented, every answer and parameter described, and every PUT model the same as its POST model with nothing required. `test_swagger_describes_the_fields_a_site_takes` in `server/tests/test_sites.py`, `test_swagger_describes_a_unit` in `server/tests/test_mobile_units.py` and `test_swagger_describes_a_campaign` in `server/tests/test_campaigns.py` compare each model's fields and `required` with the query.py `FIELDS`, but not limits such as `min` or `max_length`.
-- `server/tests/test_campaigns.py`, `server/tests/test_deployments.py`, `server/tests/test_sites.py`, `server/tests/test_mobile_units.py`, `server/tests/test_access.py`, `server/tests/test_accounts.py`, `server/tests/test_owners.py`, `server/tests/test_endpoints.py`: each route's own behavior. Error texts come from the constants, or from calling the query function. `server/tests/test_sites.py` has the bodies that can't be read or stored. `test_every_action_there_is` ties `ALL_ACTIONS` and `PUBLIC_ACTIONS` to `STATE_TABLE`.
+- `server/tests/test_campaigns.py`, `server/tests/test_deployments.py`, `server/tests/test_sites.py`, `server/tests/test_mobile_units.py`, `server/tests/test_access.py`, `server/tests/test_accounts.py`, `server/tests/test_owners.py`, `server/tests/test_endpoints.py`: each route's own behavior. Error texts come from the constants, or from calling the query function. `server/tests/test_sites.py` has the bodies that can't be read or stored. It stores only the sites of the states that are on, since listing every county of the country takes too long, and adds Nevada's areas for a site in Clark County, which is wider than `MAX_KM_FROM_COUNTY`. `test_every_action_there_is` ties `ALL_ACTIONS` and `PUBLIC_ACTIONS` to `STATE_TABLE`.
 - `server/tests/conftest.py`: `endpoints_use_test_db` sends every database name to the test database. `log_in` makes real logins. `logged_in` sets a module's `TEST_CLIENT` to a user.
 
 ## Traps

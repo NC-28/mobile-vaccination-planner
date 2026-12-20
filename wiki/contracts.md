@@ -1,6 +1,6 @@
 ---
 sources: ARCHITECTURE.md, README.md, vaccination_sites/README.md, candidate_sites/README.md, security/accounts.py, server/account_endpoints.py, frontend/src/pages/PrivacyPage.test.jsx, security/tests/architecture.py, server/tests/test_permissions.py, campaigns/tests/test_lifecycle.py, frontend/src/limits.js, frontend/src/limits.test.js, frontend/src/pages/DataPage.test.jsx, frontend/src/testdata/, frontend/src/example/, data/bkup/demo.json, frontend/vercel.json, frontend/src/vercel.test.js, frontend/src/pages.js, frontend/src/api/client.js, docs/access_contract.md, .github/workflows/main.yml
-checked: b910f63
+checked: 01ae8dd
 ---
 
 # What has to stay in step
@@ -14,8 +14,8 @@ Places that must agree, what checks them, and what breaks when they drift apart.
 | The first table under the heading "Permissions" in `ARCHITECTURE.md` | `read_table()` in `security/tests/architecture.py`, used by `security/tests/test_security.py` and `server/tests/test_permissions.py` | the table disagrees with `security/security.py` or with what a route answers, or the heading, the columns Create, Read, Update and Delete, a feature's backticks, or the words Everyone, With an account, Its owner, Nobody and loaded change |
 | The diagram under "Campaign lifecycle" in `ARCHITECTURE.md` | `campaigns/tests/test_lifecycle.py` | the diagram and `STATE_TABLE` in `campaigns/lifecycle.py` disagree, the start stops being Draft, or an action gets two arrows from one state |
 | The sentence with "it always reaches at least 63% of the people" in `ARCHITECTURE.md` | `frontend/src/limits.test.js` | it's reworded, or wrapped onto two lines, since this test reads the text as it is, or `GREEDY_SHARE` in `frontend/src/limits.js` changes alone |
-| The counts in `README.md`, such as "5,411 census tracts" and "4,208 pharmacies, 22 of them just across the state line" | `frontend/src/pages/DataPage.test.jsx` | new data changes `README.md`, `SOURCES` in `frontend/src/pages/DataPage.jsx` and `ROWS` in the test, but not all three together |
-| The dates in `vaccination_sites/README.md` ("dataset last updated") and `candidate_sites/README.md` ("downloaded on ..., renamed", "The query response is saved as downloaded on", "data as of") | `frontend/src/pages/DataPage.test.jsx` | the phrase around a date is reworded, or a date changes without the Data page. This test joins lines, so wrapping doesn't matter |
+| The counts in `README.md`, such as "5,411 census tracts" and "4,674 pharmacies in New York" | `frontend/src/pages/DataPage.test.jsx` | new data changes `README.md`, `SOURCES` in `frontend/src/pages/DataPage.jsx` and `ROWS` in the test, but not all three together |
+| The dates in `vaccination_sites/README.md` ("networks as of", "registry as of") and `candidate_sites/README.md` ("downloaded on ..., renamed", "The query response is saved as downloaded on", "data as of") | `frontend/src/pages/DataPage.test.jsx` | the phrase around a date is reworded, or a date changes without the Data page. This test joins lines, so wrapping doesn't matter |
 | The links on the Data page | `frontend/src/pages/DataPage.test.jsx` | a link isn't in `ARCHITECTURE.md` or one of those two READMEs |
 | FEMA's playbook link, `FEMA_PLAYBOOK` | `frontend/src/limits.test.js` | `candidate_sites/README.md` no longer has it |
 | The account `sign_up()` stores, and the line that sets `LOGIN_SECONDS`, in `security/accounts.py` | `frontend/src/pages/PrivacyPage.test.jsx` | either is reworded, or the file mentions email |

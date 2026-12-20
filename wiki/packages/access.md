@@ -50,7 +50,6 @@ checked: b910f63
 
 ## Traps
 
-- Out-of-state pharmacies are loaded only within `BORDER_KM` of an area (`vaccination_sites/load.py`), but the API takes a radius up to `MAX_DISTANCE_KM`. A campaign with a wider radius can miss pharmacies across the state line.
 - A change to `radius_km` needs the providers read again for the new radius, as `deployments/optimize.py` does.
 - `optimize()` reads `capacity` from every candidate. One without it raises `KeyError`.
 - `doses_unused` from `optimize()` counts from the doses it was given. `deployments/optimize.py` sets it again from the doses in the settings.

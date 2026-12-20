@@ -1,6 +1,6 @@
 ---
 sources: makefile, common.mk, server/endpoints.py, data/db_connect.py, frontend/src/App.jsx, frontend/src/pages.js
-checked: e09b287
+checked: 01ae8dd
 ---
 
 # Overview
@@ -43,7 +43,7 @@ Each is explained at the link.
 - A campaign is saved only if it's still exactly as the request read it. Otherwise the answer is 409. ([Campaign lifecycle](../ARCHITECTURE.md#campaign-lifecycle))
 - Routes are never saved. Each request works them out again. ([Routes and scenarios](../ARCHITECTURE.md#routes-and-scenarios))
 - A coverage matrix is cached by exactly what it depends on, so a stale one is never used. ([Caching](../ARCHITECTURE.md#caching))
-- `make load_data` makes the database match the raw files, with the areas of the states in `areas/states_on.txt` only, writes only what differs, and keeps what people added. Raw files stay as downloaded, but for the OpenStreetMap community centers, which keep only the tags the loader reads. ([Data](../ARCHITECTURE.md#data), [Loading](../docs/data/geospatial_design.md#loading))
+- `make load_data` makes the database match the files, with the areas of the states in `areas/states_on.txt` only, writes only what differs, and keeps what people added. Raw files stay as downloaded, but for the OpenStreetMap community centers, which keep only the tags the loader reads. A file made from downloads goes into built_data/, such as the pharmacies of every state. ([Data](../ARCHITECTURE.md#data), [Loading](../docs/data/geospatial_design.md#loading))
 - Points are GeoJSON, longitude first. ([Data model](../ARCHITECTURE.md#data-model))
 - Expected values in tests come from a real source, never from numbers copied from the code. ([Testing and deployment](../ARCHITECTURE.md#testing-and-deployment), [testing](testing.md))
 - What two files must agree on is a named constant that one imports from the other. Where the frontend has to copy a backend value, a comment names the backend file. ([contracts](contracts.md))
@@ -51,7 +51,7 @@ Each is explained at the link.
 ## The shape every package repeats
 
 - Each Python package is a top folder with a makefile that sets `PKG` and includes `common.mk`, a tests/ folder, and its modules. The top `makefile` runs each package's tests in turn. See [testing](testing.md).
-- A data package (`states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/`) has raw_data/ with the downloads, a load.py with `read_*()` (files to documents, no database) and `load_*()` (through `load_docs()`), and a query.py with the collection's name, its field names and its reads. See [places](packages/places.md).
+- A data package (`states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/`) has raw_data/ with the downloads, or built_data/ with a file made from them, a load.py with `read_*()` (files to documents, no database) and `load_*()` (through `load_docs()`), and a query.py with the collection's name, its field names and its reads. See [places](packages/places.md).
 - A package that stores what people add (`vaccination_sites/`, `candidate_sites/`, `mobile_units/`, `campaigns/`) has in its query.py the `FIELDS` it accepts, a `_check()` that raises `ValueError`, a limit for each account that `add()` from `security/owners.py` enforces, and reads filtered by `owned_by()` or `seen_by()`.
 - Each group of endpoints is a RESTX namespace in its own file in `server/`, and its models use the field names of the package it calls.
 - A field name is a constant in the package that stores it, such as `LOCATION` in `data/db_connect.py`. Other packages import it rather than type it. The exception is `access/`, which types the field names of [docs/access_contract.md](../docs/access_contract.md) as text.
