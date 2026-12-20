@@ -8,7 +8,7 @@ only this file until the build's pull request is merged.
 | File | What's in it | When the run writes it |
 | --- | --- | --- |
 | `open_items.md` | Its first line: the status, with the date, turn and commit. Then the next step and what it needs, important findings still open, what waits for a later phase, minor findings left open and why, checks that fail on purpose, and how much of each source's limit is used | At the end of every turn. It replaces what was there |
-| `tracker.md` | Every phase, round, task and check, the turns used, and the commit the run started from | A round is ticked when its report is printed, a task or check when it's done and has passed. Boxes are only ticked or added, never reworded or taken out |
+| `tracker.md` | Every phase, round, task and check, the turns used, and the commit the run started from | A round is ticked when its report is written, a task or check when it's done and has passed. Boxes are only ticked or added, and a phase's box gets its start commit: none is reworded or taken out |
 | `history.md` | How the build went: one row for each round, with its turns, date, result and last commit | A row when a round's report is written. Rows are never changed |
 | `reports.md` | The report of every round, word for word, oldest first | At the end of every turn |
 | `lessons.md` | The traps of this computer, its tools and its sources, each with what to do instead | When a new trap costs a try, or a line is no longer true |
@@ -24,7 +24,7 @@ Type the same line as always: `/goal plans/usa_data/build_package/goal.md`. The 
 in this order:
 
 1. `open_items.md`: the status and the next step.
-2. `lessons.md`, before the first command.
+2. `lessons.md`.
 3. `decisions.md`, which it prints.
 4. `git log --oneline -5`. The newest commit starts with "Record": the state's own, made after the last report.
    Anything above it wasn't made by the run, so it reads that change before going on.
