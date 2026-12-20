@@ -23,7 +23,7 @@ ME, SOMEONE_ELSE = 'planner', 'plan'
 NOT_AN_ID = 'not an id'
 BINGHAMTON, ALBANY = make_point(42.0965, -75.9121), make_point(42.65, -73.75)
 RIDGECREST = make_point(35.6225, -117.6709)
-AT_SEA = make_point(30.0, -125.0)  # off California
+AT_SEA = make_point(30.0, -125.0)  # off Baja California
 NEW = {
     qry.NAME: 'Van 1',
     qry.DOSE_CAPACITY: 500,
