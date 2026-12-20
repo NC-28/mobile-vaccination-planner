@@ -1,6 +1,6 @@
 ---
 sources: ARCHITECTURE.md, README.md, vaccination_sites/README.md, candidate_sites/README.md, security/accounts.py, server/account_endpoints.py, frontend/src/pages/PrivacyPage.test.jsx, security/tests/architecture.py, server/tests/test_permissions.py, campaigns/tests/test_lifecycle.py, frontend/src/limits.js, frontend/src/limits.test.js, frontend/src/pages/DataPage.test.jsx, frontend/src/testdata/, frontend/src/example/, data/bkup/demo.json, frontend/vercel.json, frontend/src/vercel.test.js, frontend/src/pages.js, frontend/src/api/client.js, docs/access_contract.md, .github/workflows/main.yml
-checked: 17df776
+checked: c6a604c
 ---
 
 # What has to stay in step
