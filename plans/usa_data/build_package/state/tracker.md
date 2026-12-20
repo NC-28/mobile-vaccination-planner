@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 33
+Turns: 34
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -124,26 +124,26 @@ Start: 2a63c55
   - [x] Round 2: It holds (independent)
   - [x] Round 3: New York is right (independent)
   - [x] Round 4: the review's minor findings: a row near another county's areas, the wiki on what the tests read, tribal pharmacies on the data page, the corrections file's link
-- [ ] Phase 5: Candidate sites
-  - [ ] T5.1 The downloads
-  - [ ] T5.2 The built files
-  - [ ] T5.3 The loader
-  - [ ] T5.4 What goes
-  - [ ] T5.5 What describes the places
-  - [ ] T5.6 The checks
-  - [ ] T5.7 Tests
-  - [ ] T5.8 New York afterwards
+- [ ] Phase 5: Candidate sites (from 54f02ed)
+  - [x] T5.1 The downloads
+  - [x] T5.2 The built files
+  - [x] T5.3 The loader
+  - [x] T5.4 What goes
+  - [x] T5.5 What describes the places
+  - [x] T5.6 The checks
+  - [x] T5.7 Tests
+  - [x] T5.8 New York afterwards
   - [ ] C5.1 How many of each
   - [ ] C5.2 What's left out, and each state
-  - [ ] C5.3 Counties without any site
+  - [x] C5.3 Counties without any site
   - [ ] C5.4 Where they are
-  - [ ] C5.5 Broome
-  - [ ] C5.6 Nothing personal
-  - [ ] C5.7 The site
-  - [ ] C5.8 Tests
+  - [x] C5.5 Broome
+  - [x] C5.6 Nothing personal
+  - [x] C5.7 The site
+  - [x] C5.8 Tests
   - [ ] C5.9 Independent review (once)
   - [ ] C5.10 The numbers (once)
-  - [ ] Round 1: It works
+  - [x] Round 1: It works
   - [ ] Round 2: It holds (independent)
   - [ ] Round 3: The numbers are right (independent)
 - [ ] Phase 6: The rest of the backend

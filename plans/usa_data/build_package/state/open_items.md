@@ -1,25 +1,29 @@
 # Open items
 
-**Status, 2026-12-20, after turn 33:** phases 0 to 4 are done. Next is phase 5, round 1. Nothing runs, the run's
-database is stopped with its files kept, and 33 of the 90 turns are used.
+**Status, 2026-12-20, after turn 34:** phases 0 to 4 are done, and phase 5's round 1. Next is phase 5, round 2.
+Nothing runs, the run's database is stopped with its files kept, and 34 of the 90 turns are used.
 
 ## Next
 
-Phase 5, round 1: It works. T5.1 to T5.8, then checks C5.1 to C5.8, as `phases/05_candidate_sites.md` says.
-Overpass for 51 states takes several turns.
+Phase 5, round 2: It holds (independent). S4 from 54f02ed, and break it on purpose: a school with its county code
+missing, a college branch whose main college isn't in the directory, a library in Connecticut, a town hall without a
+name. Checks C5.3, C5.4, C5.6 to C5.9, as `phases/05_candidate_sites.md` says. Look for a fix of C5.1, C5.2 and C5.4
+within the rules: none is known yet.
 
-1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites mobile_units` and
-   `npm test` in `frontend/`. At the end of phase 4: 93 passed in `vaccination_sites`, 51 in `mobile_units`, 1403 in
-   all, and 578 in the frontend.
-2. Write `(from <HEAD>)` after phase 5's box in the tracker, with HEAD as it is when the phase starts.
-3. Read what the phase reads first: all of `plans/usa_data/candidate_sites.md`, "Candidate sites" in
-   `plans/usa_data/sources.md`, and "Files in the repo" in `plans/usa_data/storage.md`.
-4. Overpass's second server was down in phase 0: try it again before the first state that needs it. Downloads go
-   only to what `sources.md` names, within the workflow's limits.
+1. If it's a new session: "Start of a run" in the workflow, with `tests.sh candidate_sites data` and `npm test` in
+   `frontend/`. At the end of round 1: 52 passed in `candidate_sites`, 116 in `data`, 1423 in all, and 578 in the
+   frontend. S1 takes about 12 minutes, so the Bash tool moves it to the background: wait for its notice.
+2. The built files are done: `tmp/cache/candidates` keeps what the build step read, with the `.tries` files of the 9
+   states without community centers. `tmp/scripts` has the counts of C5.1 and C5.2 (`county_sites.py`, `c52.py`,
+   `c52_cc.py`, `left_out2.py`), and `tmp/s3_phase5.txt` round 1's S3.
 
 ## Important, still open
 
-None.
+| Found in | What | For |
+| --- | --- | --- |
+| Phase 5, round 1 | C5.1: 10,707 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 2 |
+| Phase 5, round 1 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 2 |
+| Phase 5, round 1 | C5.4: 103 Alaska schools over 100 km from every area of their county, 88 of them from any area | Phase 5, round 2 |
 
 ## Waiting for a later phase
 
@@ -29,9 +33,10 @@ None.
 | Check 6 fails in 38 states: 350 pharmacies over 5 km from the other source's position are still unsure | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
 | Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
-| S1 takes 304 seconds, against 231 at the start (C0.4): `data/tests/test_loaders.py`, `access/tests/test_baseline.py`, `deployments/tests/conftest.py`, and the server's `test_access.py`, `test_deployments.py`, `test_sites.py` and `test_swagger.py` read the whole pharmacy file. `test_a_site_in_a_very_wide_county` takes Clark County's pharmacy from it: Nevada is among `TEST_STATES`; it also types 'NV' apart from `CLARK`, and runs for candidate sites too | Phase 4, rounds 1 and 3 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only `TEST_STATES` since round 3 |
+| S1 takes 713 seconds since phase 5, against 231 at the start (C0.4). Since phase 4, 304: `data/tests/test_loaders.py`, `access/tests/test_baseline.py`, `deployments/tests/conftest.py`, and the server's `test_access.py`, `test_deployments.py`, `test_sites.py` and `test_swagger.py` read the whole pharmacy file. `test_a_site_in_a_very_wide_county` takes Clark County's pharmacy from it: Nevada is among `TEST_STATES`; it also types 'NV' apart from `CLARK`, and runs for candidate sites too | Phase 4, rounds 1 and 3 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only `TEST_STATES` since round 3 |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
+| 185 places refused for another state, mostly town halls and community centers whose nearest area is across a state line, such as Fishers Island Community Center | Phase 5, round 1 | Phase 5, round 2's review | The plan's rule refuses them |
 
 ## Minor, left open, and why
 

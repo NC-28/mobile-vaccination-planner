@@ -22,6 +22,13 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
   name the path in the `git add` of the commit it belongs to.
 - Chrome's screenshot tool reads a relative `filePath` from the main folder: give the full path into the worktree's
   `tmp/`. Its window stays at least 485 px wide, so for 390 px emulate the viewport.
+- `npm --prefix frontend exec -- vitest` leaves a `node_modules/` of caches at the worktree's top, and its tests read
+  the docs from the wrong folder. Run one test file with `npm --prefix frontend test -- <file>`.
+- Git converts Windows line ends here (`core.autocrlf`). A raw file that has them stays byte for byte only with a line
+  in `.gitattributes`, such as `candidate_sites/raw_data/*.txt -text`. `git ls-files --eol` shows how git keeps it.
+- A `cd` in a Bash command moved the session again, into `tmp/downloads`. Download with `-o <path>` from the top.
+- S1 takes over 10 minutes since phase 5, so the Bash tool moves it to the background: wait for its notice, and run
+  nothing else on the database meanwhile.
 - Stopping `npm run preview` as a task leaves Vite listening. Find the process on the port, check its command line,
   and stop it.
 
@@ -48,6 +55,11 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - Overpass answers 406 to curl's own `User-Agent`: send "usa-data-build/1.0". A query that runs out of time answers
   200 with a `remark`, which counts as a failed try.
 - Git Bash's curl refuses the certificate of pharmacy.texas.gov. WSL's curl fetches it.
+- Overpass's first server was "at capacity" for a whole day, and its second only gave errors: 9 states used their 8
+  tries and went without. Waiting between runs didn't help. The tries are counted in `.tries` files in the cache.
+- nces.ed.gov reset every connection for about an hour after a 30 MB download and a few quick requests. Wait, and
+  don't send more meanwhile.
+- The NCES text files are UTF-8, the IMLS outlets Latin-1, and HD2024.csv UTF-8 with a byte-order mark.
 - OpenStreetMap's search finds no street with a suite or unit in it, and writes directions out: "S" is "South".
 
 ## What can't be made again
