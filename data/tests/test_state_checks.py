@@ -63,7 +63,8 @@ def test_a_state_without_its_area_file_fails(monkeypatch, tmp_path, capsys):
 
 def pharmacy_row(npi, county, **values):
     row = dict.fromkeys(build.FILE_FIELDS, '')
-    row.update({build.ID: npi, build.NAME: 'MAIN ST DRUGS', build.STATE_CODE: 'NY',
+    row.update({build.ID: npi, build.NAME: 'MAIN ST DRUGS',
+                build.STATE_CODE: 'NY',
                 build.COUNTY: county, build.LATITUDE: '42.1' if county else '',
                 build.LONGITUDE: '-75.9' if county else ''}, **values)
     return row
@@ -84,7 +85,8 @@ def test_each_pharmacy_check_finds_its_fault():
         checks.PHARMACY_COUNT: [
             f'5.0 for {checks.PER_PEOPLE:,} people, not {checks.FEWEST} '
             f'to {checks.MOST}'],
-        checks.LOCATED: ['4 of 5, under 95%'],
+        checks.LOCATED: [f'4 of 5, under {checks.LOCATED_SHARE:.0%}'],
         checks.RIGHT_STATE: ['1003002254 is in county 42015'],
         checks.DECIDED: ['1003004904 is unsure, 6.0 km apart'],
-        checks.NO_CLOSED_CHAIN: [f'1003007386 {build.CLOSED_CHAIN.title()} #1']}
+        checks.NO_CLOSED_CHAIN: [
+            f'1003007386 {build.CLOSED_CHAIN.title()} #1']}

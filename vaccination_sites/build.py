@@ -18,7 +18,9 @@ answer. It stops by itself after TIME_LIMIT seconds, and run again, it goes
 on with the first one not read. A file it stopped in is read again from its
 start, since a stream can't go on in the middle without the file being
 saved. So the registry's main file, 1.1 GB, needs about 2 MB a second to be
-read within one run.
+read within one run. A refresh starts with an empty cache folder: the pages
+of the supplier list and the mapped pharmacies have no version in their
+names.
 """
 import argparse
 import collections
@@ -143,10 +145,10 @@ NAMES_CACHE = '_shop_names.csv'
 # Where each pharmacy is: the tools in their order, and what each found
 CENSUS = ('https://geocoding.geo.census.gov/geocoder/geographies/'
           'addressbatch')
-# the 2020 Census's counties, which the app uses
 # which county a point is in, by the Census's own lines
 CENSUS_POINT = ('https://geocoding.geo.census.gov/geocoder/geographies/'
                 'coordinates')
+# the 2020 Census's counties, which the app uses
 CENSUS_FORM = {'benchmark': 'Public_AR_Current',
                'vintage': 'Census2020_Current'}
 CENSUS_BATCH = 5000  # addresses in one request; the most is 10,000
@@ -166,13 +168,23 @@ OVERPASS_QUERY = ('[out:json][timeout:110];'
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 NOMINATIM_MOST = 3000  # searches in all, answers kept included
 STREET_RANK = 26  # Nominatim's place_rank of a street; a house is higher
+DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH',
+              'EAST', 'WEST'}
+# words of a street that aren't its name
+NOT_NAMES = DIRECTIONS | {
+    'ST', 'STREET', 'RD', 'ROAD', 'AVE', 'AVENUE', 'DR', 'DRIVE', 'LN', 'LANE',
+    'BLVD', 'BOULEVARD', 'HWY', 'HIGHWAY', 'PKWY', 'PARKWAY', 'CT', 'COURT',
+    'PL', 'PLACE', 'WAY', 'CIR', 'CIRCLE', 'TRL', 'TRAIL', 'US', 'STATE',
+    'ROUTE', 'RTE', 'RT', 'SR', 'CR', 'COUNTY'}
 # a suite or unit at the end of a street, which the search doesn't find
-UNIT = re.compile(r'\s+(#|(STE|SUITE|UNIT|APT|BLDG|SPC|RM)\b\.?)\s*.*$', re.I)
+UNIT = re.compile(r'^(\S+\s+\S+.*?)\s+(#|(STE|SUITE|UNIT|APT|BLDG|SPC)\b).*$',
+                  re.I)
 OSM_AGENT = 'usa-data-build/1.0'  # OpenStreetMap's services ask for one
 OSM_STATE = 'ISO3166-2-lvl4'  # the state of a search's answer, as US-NY
 PAUSE = {OVERPASS: 30, NOMINATIM: 1}  # seconds between two requests
 SAME_KM = 1  # up to this far apart, the Census's position counts
 MAPPED_KM = 0.2  # a mapped pharmacy this close to a position confirms it
+DECIDE_KM = 5  # positions further apart than this are decided, by hand too
 FOUND_BY_CENSUS = 'census'
 FOUND_BY_SUPPLIERS = 'supplier_list'
 FOUND_BY_OSM = 'openstreetmap'
@@ -187,14 +199,12 @@ BUILT_FILE = os.path.join(os.path.dirname(__file__), 'built_data',
                           'pharmacies.csv')
 CORRECTIONS = os.path.join(os.path.dirname(os.path.dirname(__file__)),
                            'data', 'corrections.csv')
-SOURCE = 'source'
 SOURCE_ID = 'source_id'
 CHANGE = 'change'
 WHY = 'why'
-CORRECTION_FIELDS = (SOURCE, SOURCE_ID, CHANGE, LATITUDE, LONGITUDE, WHY,
-                     'date')
 MOVE = 'move'
 LEAVE_OUT = 'leave out'
+OSM_HOST = 'openstreetmap.org'  # a correction from it is under its license
 
 stop_at = None  # when it stops by itself
 
@@ -537,7 +547,8 @@ def census_answers(pharmacies, cache):
         with open(path, 'a', newline='', encoding='utf-8') as cached:
             csv.writer(cached, lineterminator='\n').writerows(rows)
         answers.update((row[1], row) for row in rows)
-    return {npi: answers[npi] for npi in sent if npi in answers}
+    return {npi: answers[npi] for npi in sent
+            if answers.get(npi, [None])[0] == sent[npi]}
 
 
 def _post_file(url, fields, content):
@@ -569,12 +580,14 @@ def census_found(answer, state_fips):
 def address_key(street, zip_code):
     """
     The same address: the house number, the ZIP code, and the first word of
-    the street after the number, in small letters. None without a number.
+    the street's name after the number and any direction, in small letters.
+    None without a number or a name.
     """
-    words = street.lower().split()
-    if len(words) < 2 or not words[0][0].isdigit():
+    words = street.upper().split()
+    name = [word for word in words[1:] if word not in DIRECTIONS]
+    if not name or not words[0][0].isdigit():
         return None
-    return words[0], zip_code[:5], words[1]
+    return words[0].lower(), zip_code[:5], name[0].lower()
 
 
 def supplier_positions(cache):
@@ -668,19 +681,26 @@ def settle(census, supplier, mapped):
 def osm_point(answer, pharmacy):
     """
     The point of the first place in an answer of OpenStreetMap's search that
-    is a building, a house number or the street, in the pharmacy's state,
-    and in its ZIP code or town. Else None.
+    is a building, a house number or the street, on the pharmacy's street,
+    in its state, and in its ZIP code or town. Else None.
     """
     for place in answer:
         address = place.get('address', {})
         towns = {address.get(kind, '').upper() for kind in (
             'city', 'town', 'village', 'hamlet', 'municipality')}
         if (place.get('place_rank', 0) >= STREET_RANK
+                and same_street(pharmacy[STREET_NAME], address.get('road', ''))
                 and address.get(OSM_STATE) == f'US-{pharmacy[STATE_CODE]}'
                 and (address.get('postcode', '')[:5] == pharmacy[ZIP_CODE]
                      or pharmacy[TOWN].upper() in towns)):
             return make_point(place['lat'], place['lon'])
     return None
+
+
+def same_street(street, road):
+    """Whether road shares a word of street's name, after its number."""
+    name = set(re.findall(r'[A-Z0-9]+', street.upper())[1:]) - NOT_NAMES
+    return bool(name & set(re.findall(r'[A-Z0-9]+', road.upper())))
 
 
 def osm_search(pharmacies, cache):
@@ -695,7 +715,7 @@ def osm_search(pharmacies, cache):
             answers = dict(json.loads(line) for line in cached)
     found = {}
     for p in pharmacies:
-        query = dict(street=UNIT.sub('', p[STREET_NAME]), city=p[TOWN],
+        query = dict(street=UNIT.sub(r'\1', p[STREET_NAME]), city=p[TOWN],
                      state=p[STATE_CODE], postalcode=p[ZIP_CODE],
                      countrycodes='us', format='jsonv2', addressdetails=1)
         key = urllib.parse.urlencode(query)
@@ -726,14 +746,18 @@ def correct(rows, corrections):
     """
     missing = sorted(set(corrections) - set(rows))
     for npi, correction in corrections.items():
+        if correction[CHANGE] not in (MOVE, LEAVE_OUT):
+            raise ValueError(f'{npi}: no change called {correction[CHANGE]}')
         if npi not in rows:
             continue
         if correction[CHANGE] == LEAVE_OUT:
             del rows[npi]
         else:
+            found_by = (FOUND_BY_OSM if OSM_HOST in correction[WHY]
+                        else FOUND_BY_HAND)
             rows[npi].update({LATITUDE: correction[LATITUDE],
-                              LONGITUDE: correction[LONGITUDE],
-                              LOCATED_BY: FOUND_BY_HAND, UNSURE: ''})
+                              LONGITUDE: correction[LONGITUDE], UNSURE: '',
+                              LOCATED_BY: found_by})
     return missing
 
 
@@ -807,7 +831,7 @@ def build_file(cache):
     missing = correct(rows, read_corrections())
     if missing:
         print(f'Corrections for IDs not in the list: {", ".join(missing)}')
-    add_counties(rows, census, states, cache)
+    add_counties(rows, census, states, state_fips, cache)
     _share('With coordinates', sum(bool(row[LATITUDE])
                                    for row in rows.values()), len(rows))
     _write_rows(BUILT_FILE, FILE_FIELDS, (rows[npi] for npi in sorted(rows)))
@@ -835,16 +859,17 @@ def locate(pharmacies, census, supplier, mapped):
             COUNTY: '', LOCATED_BY: by, UNSURE: unsure, APART_KM: km})
     _share('  over 1 km apart, of those both found',
            sum(km > SAME_KM for km in apart), len(apart))
-    _share('  over 5 km apart', sum(km > 5 for km in apart), len(apart))
+    _share(f'  over {DECIDE_KM} km apart', sum(km > DECIDE_KM for km in apart),
+           len(apart))
     return rows
 
 
-def add_counties(rows, census, states, cache):
+def add_counties(rows, census, states, state_fips, cache):
     """
     Give each row with a position its county, and leave out by name one
-    that's over MAX_KM_FROM_COUNTY from every area of it.
+    that's over MAX_KM_FROM_COUNTY from every area of it. The Census's
+    county counts only for the Census's position.
     """
-    state_fips = {s[states_qry.CODE]: s[states_qry.FIPS] for s in states}
     areas = sorted((area for state in states for area in areas_load.read_areas(
         [areas_load.tract_file(state[states_qry.CODE])])),
         key=lambda area: latitude(area[dbc.LOCATION]))
@@ -856,7 +881,8 @@ def add_counties(rows, census, states, cache):
         if row[LATITUDE]:
             point = make_point(row[LATITUDE], row[LONGITUDE])
             row[COUNTY] = county_of(
-                point, census.get(npi, (None, ''))[1], areas, area_points,
+                point, census[npi][1] if row[LOCATED_BY] == FOUND_BY_CENSUS
+                else '', areas, area_points,
                 state_fips[row[STATE_CODE]],
                 lambda point: census_county(point, cache))
             if not within_km(point, county_points[row[COUNTY]],

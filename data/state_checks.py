@@ -31,7 +31,6 @@ WITHOUT_PHARMACY = '11 counties without a pharmacy'
 PER_PEOPLE = 100_000
 FEWEST, MOST = 10, 27  # pharmacies for PER_PEOPLE: 11.5 to 25.3 measured
 LOCATED_SHARE = 0.95
-DECIDE_KM = 5  # where two tools put a pharmacy further apart, it's decided
 PASSED = 'passed'
 FAILED = 'FAILED'
 NOT_A_STATE = 'is not one of the 50 states and DC'
@@ -74,7 +73,7 @@ def pharmacy_checks(pharmacies, state_fips, people):
                       if not p[build.COUNTY].startswith(state_fips)],
         DECIDED: [f'{p[build.ID]} is unsure, {p[build.APART_KM]} km apart'
                   for p in pharmacies if p[build.UNSURE]
-                  and float(p[build.APART_KM]) > DECIDE_KM],
+                  and float(p[build.APART_KM]) > build.DECIDE_KM],
         NO_CLOSED_CHAIN: [f'{p[build.ID]} {p[build.NAME]}' for p in pharmacies
                           if p[build.NAME].upper().startswith(
                               build.CLOSED_CHAIN)],

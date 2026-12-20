@@ -3,17 +3,20 @@ npi,1043377633,move,31.877935,-85.449056,https://www.openstreetmap.org/way/12075
 npi,1053679860,move,31.297499,-85.724132,https://www.openstreetmap.org/node/12861019809,2026-12-19
 npi,1154425106,move,33.047767,-86.054436,https://www.openstreetmap.org/node/5564037546,2026-12-19
 npi,1184876831,move,33.275448,-88.093116,https://www.openstreetmap.org/node/14039824051,2026-12-19
+npi,1275601072,move,39.653631,-87.398276,https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=777+S+MAIN+ST+STE+100%2C+CLINTON%2C+IN%2C+47842&benchmark=Public_AR_Current&format=json,2026-12-19
 npi,1316392210,move,32.834112,-100.436258,https://www.openstreetmap.org/way/597824037,2026-12-19
 npi,1326066846,move,33.164882,-85.364404,https://www.openstreetmap.org/way/1017014625,2026-12-19
+npi,1346887833,move,40.822751,-73.891696,https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=990+SOUTHERN+BLVD%2C+BRONX%2C+NY%2C+10459&benchmark=Public_AR_Current&format=json,2026-12-19
 npi,1366478091,move,32.780952,-89.182610,https://www.openstreetmap.org/way/590787134,2026-12-19
 npi,1366509051,move,33.612459,-85.962378,https://www.openstreetmap.org/node/14081735480,2026-12-19
 npi,1417092032,move,33.880412,-90.737829,https://www.openstreetmap.org/way/509121615,2026-12-19
 npi,1467655472,move,32.784210,-86.873452,https://www.openstreetmap.org/node/13981090419,2026-12-19
-npi,1487988937,move,40.488099,-94.414456,https://nominatim.openstreetmap.org/search?q=108+South+Main+Street%2C+Grant+City%2C+MO+64456&format=json,2026-12-19
+npi,1487988937,move,40.488099,-94.414456,https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=108+S+MAIN+ST%2C+GRANT+CITY%2C+MO%2C+64456&benchmark=Public_AR_Current&format=json,2026-12-19
 npi,1497139497,move,33.003768,-87.616342,https://www.openstreetmap.org/node/13758529769,2026-12-19
 npi,1548395825,move,33.947847,-90.767517,https://www.openstreetmap.org/node/3367140345,2026-12-19
+npi,1578800058,move,40.727868,-73.706966,https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=100+JERICHO+TPKE%2C+FLORAL+PARK%2C+NY%2C+11001&benchmark=Public_AR_Current&format=json,2026-12-19
 npi,1639277957,move,34.367513,-89.537262,https://www.openstreetmap.org/way/318276224,2026-12-19
 npi,1710590278,leave out,,,https://npiregistry.cms.hhs.gov/provider-view/1710590278,2026-12-19
-npi,1750089686,move,47.153683,-110.218181,https://www.openstreetmap.org/node/11988185969,2026-12-19
+npi,1750089686,move,47.153683,-110.218181,https://data.cms.gov/provider-data/dataset/ct36-nrcq,2026-12-19
 npi,1861412470,move,40.722104,-122.927507,https://www.openstreetmap.org/way/524358430,2026-12-19
 npi,1982622734,move,32.746983,-94.938024,https://www.openstreetmap.org/node/13004534843,2026-12-19

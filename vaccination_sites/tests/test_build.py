@@ -9,11 +9,13 @@ import time
 
 import pytest
 
+import areas.query as areas_qry
 import data.db_connect as dbc
 import vaccination_sites.build as build
-from areas.load import read_areas
+from areas.load import read_areas, tract_file
 from geo.distance import latitude
 from geo.points import make_point, to_lat_lon
+from states.load import read_covered_states
 
 STATES = {'NY', 'NJ', 'DC'}
 CITY = 'Provider Business Practice Location Address City Name'
@@ -186,9 +188,10 @@ def test_when_the_two_disagree(apart, mapped_near, found_by, unsure):
     assert point == (supplier if by == build.FOUND_BY_SUPPLIERS else census)
 
 
-def search_answer(rank, postcode, town, state='US-NY'):
+def search_answer(rank, postcode, town, state='US-NY', road='Main Street'):
     return {'lat': '42.1', 'lon': '-75.9', 'place_rank': rank, 'address': {
-        'town': town, 'postcode': postcode, 'ISO3166-2-lvl4': state}}
+        'road': road, 'town': town, 'postcode': postcode,
+        'ISO3166-2-lvl4': state}}
 
 
 @pytest.mark.parametrize('answer, taken', [
@@ -198,11 +201,12 @@ def search_answer(rank, postcode, town, state='US-NY'):
     ([search_answer(16, '13901', 'Binghamton')], False),
     ([search_answer(30, '14850', 'Ithaca')], False),
     ([search_answer(30, '13901', 'Binghamton', 'US-PA')], False),
+    ([search_answer(26, '13901', 'Binghamton', road='Court Street')], False),
     ([search_answer(16, '13901', 'Binghamton'),
       search_answer(30, '13901', 'Binghamton')], True),
 ], ids=['a house', 'the street in the town', 'a house in the ZIP code',
         'the town itself', 'another town and ZIP code', 'another state',
-        'the second answer'])
+        'another street', 'the second answer'])
 def test_which_answers_of_the_search_count(answer, taken):
     pharmacy = build.pharmacy(registry_row(), [])
     assert (build.osm_point(answer, pharmacy) is not None) == taken
@@ -223,6 +227,9 @@ def test_the_same_address_needs_the_same_street():
     assert key == build.address_key('1  Main Street', '13901')
     assert key != build.address_key('1 MAPLE ST', '13901')
     assert key != build.address_key('1 MAIN ST', '13905')
+    assert key == build.address_key('1 N MAIN ST', '13901')
+    assert build.address_key('1 N DEARBORN ST', '13901') != (
+        build.address_key('1 N LARRABEE ST', '13901'))
     assert build.address_key('MAIN ST', '13901') is None
 
 
@@ -246,18 +253,30 @@ def test_corrections_are_applied():
     rows = {npi: dict(build.pharmacy(registry_row(), []), npi=npi, **{
         build.LATITUDE: '42.1', build.LONGITUDE: '-75.9',
         build.LOCATED_BY: build.FOUND_BY_CENSUS, build.UNSURE: build.SET})
-        for npi in ('1871581298', '1003001934')}
+        for npi in ('1871581298', '1003001934', '1003004904')}
     missing = build.correct(rows, {
         '1871581298': {build.CHANGE: build.MOVE, build.LATITUDE: '42.2',
-                       build.LONGITUDE: '-75.8'},
+                       build.LONGITUDE: '-75.8',
+                       build.WHY: 'https://www.example.org/store'},
+        '1003004904': {build.CHANGE: build.MOVE, build.LATITUDE: '42.3',
+                       build.LONGITUDE: '-75.7',
+                       build.WHY: f'https://www.{build.OSM_HOST}/node/1'},
         '1003001934': {build.CHANGE: build.LEAVE_OUT},
         '1003002254': {build.CHANGE: build.MOVE}})
     assert missing == ['1003002254']
-    assert list(rows) == ['1871581298']
-    assert {field: rows['1871581298'][field] for field in (
-        build.LATITUDE, build.LONGITUDE, build.LOCATED_BY, build.UNSURE)} == {
-        build.LATITUDE: '42.2', build.LONGITUDE: '-75.8',
-        build.LOCATED_BY: build.FOUND_BY_HAND, build.UNSURE: ''}
+    assert list(rows) == ['1871581298', '1003004904']
+    found = {npi: {field: row[field] for field in (
+        build.LATITUDE, build.LONGITUDE, build.LOCATED_BY, build.UNSURE)}
+        for npi, row in rows.items()}
+    assert found == {
+        '1871581298': {build.LATITUDE: '42.2', build.LONGITUDE: '-75.8',
+                       build.LOCATED_BY: build.FOUND_BY_HAND,
+                       build.UNSURE: ''},
+        '1003004904': {build.LATITUDE: '42.3', build.LONGITUDE: '-75.7',
+                       build.LOCATED_BY: build.FOUND_BY_OSM,
+                       build.UNSURE: ''}}
+    with pytest.raises(ValueError):
+        build.correct(rows, {'1871581298': {build.CHANGE: 'mvoe'}})
 
 
 def test_the_county():
@@ -265,14 +284,40 @@ def test_the_county():
         area[dbc.LOCATION]))
     points = [area[dbc.LOCATION] for area in areas]
     an_area = areas[len(areas) // 2]
-    county_at = {}.get  # the Census's answer for a point: none here
+    def county_at(point):
+        raise AssertionError('the Census is asked only across a state line')
     assert build.county_of(an_area[dbc.LOCATION], '', areas, points,
                            an_area['state_fips'], county_at) == (
-        an_area['county_fips'])
+        an_area[areas_qry.COUNTY_FIPS])
     assert build.county_of(an_area[dbc.LOCATION], '36007', areas, points,
                            '36', county_at) == '36007'
     assert build.county_of(an_area[dbc.LOCATION], '', areas, points, '42',
                            lambda point: '42015') == '42015'
+
+
+def test_the_census_county_counts_for_its_position_and_100_km(tmp_path):
+    """Three pharmacies of New York with the Census's county, Broome: one at
+    the Census's position in Broome, one at the supplier list's in another
+    county, and one at a position over 100 km from every area of Broome."""
+    ny = read_areas([tract_file('NY')])
+    broome = next(area for area in ny
+                  if area[areas_qry.COUNTY_FIPS] == '36007')
+    elsewhere = next(area for area in ny
+                     if area[areas_qry.COUNTY_FIPS] == '36001')
+    far = read_areas([tract_file('AK')])[0]
+    shop = build.pharmacy(registry_row(), [])
+    rows = {npi: dict(shop, npi=npi, **build._lat_lon(area[dbc.LOCATION]), **{
+        build.COUNTY: '', build.LOCATED_BY: by})
+        for npi, area, by in (
+            ('1871581298', broome, build.FOUND_BY_CENSUS),
+            ('1003001934', elsewhere, build.FOUND_BY_SUPPLIERS),
+            ('1003002254', far, build.FOUND_BY_CENSUS))}
+    census = {npi: (None, '36007') for npi in rows}
+    states = read_covered_states()
+    build.add_counties(rows, census, states, {
+        state['code']: state['fips'] for state in states}, tmp_path)
+    assert {npi: row[build.COUNTY] for npi, row in rows.items()} == {
+        '1871581298': '36007', '1003001934': '36001'}
 
 
 def test_every_row_of_the_file():
