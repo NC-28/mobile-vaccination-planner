@@ -30,9 +30,6 @@ from security.security import OWNER
 DIRECTORY = {
     '100001': {build.DEGREES: '1', build.SECTOR: '1', build.ACTIVE: '1'},
     '100002': {build.DEGREES: '2', build.SECTOR: '1', build.ACTIVE: '1'}}
-# Radii to search for a site's nearest area, smallest first: the first one
-# that finds any area finds the nearest.
-SEARCH_KM = (1, 10, 100, 1000)
 
 
 def school(name, school_id='010000500870'):
@@ -99,9 +96,7 @@ def test_the_county_in_connecticut():
     areas = sorted(areas_load.read_areas([areas_load.tract_file('CT')]),
                    key=lambda area: latitude(area[dbc.LOCATION]))
     points = [area[dbc.LOCATION] for area in areas]
-    county_points = collections.defaultdict(list)
-    for area in areas:
-        county_points[area[areas_qry.COUNTY_FIPS]].append(area[dbc.LOCATION])
+    county_points = areas_load.points_by_county(areas)
     counties = {county[counties_qry.FIPS]: county
                 for county in counties_load.read_counties()}
     area = next(area for area in areas
@@ -212,12 +207,8 @@ def test_states_areas():
 
 def nearest_area(point, state_fips):
     """MongoDB's nearest area of a state to point."""
-    for km in SEARCH_KM:
-        near = dbc.read_within(areas_qry.AREAS_COLLECTION, point, km,
-                               db=dbc.TEST_DB,
-                               filt={counties_qry.STATE_FIPS: state_fips})
-        if near:
-            return near[0]
+    return dbc.read_nearest(areas_qry.AREAS_COLLECTION, point, db=dbc.TEST_DB,
+                            filt={counties_qry.STATE_FIPS: state_fips})
 
 
 def test_each_site_has_its_source_county_or_the_nearest_areas(
@@ -249,14 +240,18 @@ def test_each_site_has_its_source_county_or_the_nearest_areas(
 
 
 def test_a_place_in_a_county_of_another_state_is_refused(monkeypatch):
-    """A New York school that names Bergen County, NJ, at its center."""
+    """
+    A New York school that names Bergen County, NJ, at its center, also when
+    New Jersey isn't read.
+    """
     bergen = next(county for county in counties_load.read_counties()
                   if county[counties_qry.FIPS] == '34003')
     school = load.Building(qry.SCHOOL, 'Example School', '', 'NY', '34003',
                            bergen[dbc.LOCATION])
     monkeypatch.setattr(load, 'read_buildings', lambda codes: ([school], []))
-    assert load.read_candidates(['NY', 'NJ']) == (
-        [], [(load.OTHER_STATE, school)])
+    for codes in (['NY'], ['NY', 'NJ']):
+        assert load.read_candidates(codes) == (
+            [], [(load.OTHER_STATE, school)])
 
 
 def test_each_site_is_in_its_countys_state(read_result):
@@ -290,8 +285,11 @@ def test_the_town_halls_are_every_answer_of_the_service():
            for page in range(1, load.TOWN_HALL_PAGES + 1)])
 
 
-def test_the_built_files_keep_only_what_the_loader_reads():
-    """The sources also have phone numbers, emails and people's names."""
+def test_the_built_files_keep_only_their_columns():
+    """
+    Those of sources.md, and of the community centers' tags those the loader
+    reads: the sources also have phone numbers, emails and people's names.
+    """
     for path, columns in ((build.LIBRARIES, build.LIBRARY_COLUMNS),
                           (build.COLLEGE_TYPES, build.COLLEGE_TYPE_COLUMNS),
                           (build.ONLINE_SCHOOLS, (build.SCHOOL_ID,))):

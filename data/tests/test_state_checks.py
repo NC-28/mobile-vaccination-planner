@@ -125,8 +125,8 @@ def test_checks_9_and_10_find_their_faults(monkeypatch):
             f'{second[counties_qry.FIPS]} {second[counties_qry.NAME]} '
             'has none'],
         checks.SITES_NEAR: [
-            f'Example Hall, , is over {checks.MAX_KM_FROM_COUNTY} km from '
-            f'every area of {third[counties_qry.FIPS]}']}
+            f'Example Hall, : {dbc.LOCATION} {candidates_qry.TOO_FAR}, '
+            f'{third[counties_qry.FIPS]}']}
     monkeypatch.setattr(checks, 'WITHOUT_SITE', (second[counties_qry.FIPS],))
     assert checks.candidate_checks(sites, counties, areas)[
         checks.SITES_BY_COUNTY] == []

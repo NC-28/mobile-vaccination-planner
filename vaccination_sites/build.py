@@ -438,16 +438,16 @@ def read_registry(url, npis, base):
         members = zip_members(url)
     if not os.path.exists(rows_path):
         main = next(m for name, m in members.items() if MAIN_FILE.match(name))
-        _write_rows(rows_path, REGISTRY_COLUMNS,
-                    ({c: row[c] for c in REGISTRY_COLUMNS}
-                     for row in _rows(member_lines(url, *main), npis)))
+        write_rows(rows_path, REGISTRY_COLUMNS,
+                   ({c: row[c] for c in REGISTRY_COLUMNS}
+                    for row in _rows(member_lines(url, *main), npis)))
     if not os.path.exists(names_path):
         names = next(m for name, m in members.items()
                      if NAMES_FILE.match(name))
-        _write_rows(names_path, (NPI, OTHER_NAME, CREATED),
-                    ({c: row[c] for c in (NPI, OTHER_NAME, CREATED)}
-                     for row in _rows(member_lines(url, *names), npis)
-                     if row[OTHER_NAME_TYPE] == SHOP_NAME))
+        write_rows(names_path, (NPI, OTHER_NAME, CREATED),
+                   ({c: row[c] for c in (NPI, OTHER_NAME, CREATED)}
+                    for row in _rows(member_lines(url, *names), npis)
+                    if row[OTHER_NAME_TYPE] == SHOP_NAME))
     with open(rows_path, newline='', encoding='utf-8') as rows_file:
         rows = {row[NPI]: row for row in csv.DictReader(rows_file)}
     with open(names_path, newline='', encoding='utf-8') as names_file:
@@ -467,7 +467,7 @@ def _write_lines(path, lines):
     os.replace(f'{path}.part', path)
 
 
-def _write_rows(path, fields, rows):
+def write_rows(path, fields, rows):
     """Write a CSV file whole, or not at all if this stops on the way."""
     with open(f'{path}.part', 'w', newline='', encoding='utf-8') as out:
         writer = csv.DictWriter(out, fieldnames=fields, lineterminator='\n')
@@ -506,7 +506,7 @@ def build_list(cache):
     by_state = collections.Counter(shop[STATE_CODE] for shop in shops)
     print('One for each shop, by state: ' + ', '.join(
         f'{state} {by_state[state]:,}' for state in sorted(by_state)))
-    _write_rows(os.path.join(cache, LIST_FILE), LIST_FIELDS, shops)
+    write_rows(os.path.join(cache, LIST_FILE), LIST_FIELDS, shops)
     return shops
 
 
@@ -625,7 +625,7 @@ def supplier_positions(cache):
             check_time()
             page = json.loads(ask(
                 f'{SUPPLIERS}?limit={SUPPLIER_PAGE}&offset={offset}'))
-            _write_rows(path, ('street', 'zip', LATITUDE, LONGITUDE), (
+            write_rows(path, ('street', 'zip', LATITUDE, LONGITUDE), (
                 {'street': row['practiceaddress1'],
                  'zip': row['practicezip9code'],
                  LATITUDE: row['latitude'], LONGITUDE: row['longitude']}
@@ -902,7 +902,7 @@ def build_file(cache):
     add_counties(rows, census, states, state_fips, cache)
     _share('With coordinates', sum(bool(row[LATITUDE])
                                    for row in rows.values()), len(rows))
-    _write_rows(BUILT_FILE, FILE_FIELDS, (rows[npi] for npi in sorted(rows)))
+    write_rows(BUILT_FILE, FILE_FIELDS, (rows[npi] for npi in sorted(rows)))
     print(f'Written: {BUILT_FILE}')
 
 

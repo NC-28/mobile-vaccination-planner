@@ -110,8 +110,8 @@ def candidate_checks(sites, counties, areas):
             for fips, county in sorted(counties.items())
             if fips not in with_site and fips not in WITHOUT_SITE],
         SITES_NEAR: [
-            f'{site[candidates_qry.NAME]}, {site[candidates_qry.ADDRESS]}, '
-            f'is over {MAX_KM_FROM_COUNTY} km from every area of '
+            f'{site[candidates_qry.NAME]}, {site[candidates_qry.ADDRESS]}: '
+            f'{dbc.LOCATION} {candidates_qry.TOO_FAR}, '
             f'{site[candidates_qry.COUNTY_FIPS]}'
             for site in sites
             if not within_km(site[dbc.LOCATION],

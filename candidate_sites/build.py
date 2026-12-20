@@ -2,8 +2,9 @@
 """
 Build the files of candidate_sites/built_data from their sources on the web:
 the libraries, the community centres of every state, the online schools and
-the kinds of colleges. Each keeps only what the loader reads, since the
-sources also hold phone numbers, email addresses and people's names.
+the kinds of colleges. Each keeps only the columns that sources.md names,
+since the sources also hold phone numbers, email addresses and people's
+names.
 
 The sources are in plans/usa_data/sources.md, the rules in
 plans/usa_data/candidate_sites.md. Standard library only.
@@ -126,7 +127,7 @@ def libraries(cache):
     """Write LIBRARIES: the outlet file's LIBRARY_COLUMNS."""
     rows = _zip_rows(_downloaded(LIBRARY_SURVEY, cache), OUTLETS,
                      OUTLETS_ENCODING)
-    _write_rows(LIBRARIES, LIBRARY_COLUMNS, rows)
+    _write_columns(LIBRARIES, LIBRARY_COLUMNS, rows)
     print(f'Libraries: {len(rows):,} rows')
 
 
@@ -164,9 +165,9 @@ def community_centres(cache):
                              FOUND_IN: code,
                              TAGS: {tag: tags[tag] for tag in KEPT_TAGS
                                     if tag in tags}}})
-    with open(COMMUNITY_CENTRES, 'w', encoding=ENCODING) as out:
-        json.dump({'type': 'FeatureCollection', FEATURES: features}, out,
-                  separators=(',', ':'))
+    _save(json.dumps({'type': 'FeatureCollection', FEATURES: features},
+                     separators=(',', ':')).encode(ENCODING),
+          COMMUNITY_CENTRES)
     print(f'Community centres: {len(features):,}' + (
         f'; no answer from either Overpass server for {", ".join(without)}'
         if without else ''))
@@ -199,8 +200,8 @@ def online_schools(cache):
         f"{SCHOOL_ID} IN ({','.join(repr(school) for school in named)})",
         os.path.join(cache, 'nces_named_online'))} if named else set()
     new = set(named) - listed
-    _write_rows(ONLINE_SCHOOLS, (SCHOOL_ID,),
-                ({SCHOOL_ID: school} for school in sorted(virtual | new)))
+    pharmacy_build.write_rows(ONLINE_SCHOOLS, (SCHOOL_ID,), (
+        {SCHOOL_ID: school} for school in sorted(virtual | new)))
     print(f'Online schools: {len(virtual):,} by the characteristics, and '
           f'{len(new):,} new ones by their names')
 
@@ -238,7 +239,7 @@ def college_types(cache):
     with zipfile.ZipFile(path) as packed:
         member, = packed.namelist()
     rows = _zip_rows(path, member, DIRECTORY_ENCODING)
-    _write_rows(COLLEGE_TYPES, COLLEGE_TYPE_COLUMNS, rows)
+    _write_columns(COLLEGE_TYPES, COLLEGE_TYPE_COLUMNS, rows)
     print(f'Colleges in the directory: {len(rows):,}')
 
 
@@ -270,13 +271,10 @@ def _zip_rows(path, member, encoding):
     return list(csv.DictReader(io.StringIO(text, newline='')))
 
 
-def _write_rows(path, columns, rows):
-    os.makedirs(BUILT_DATA, exist_ok=True)
-    with open(path, 'w', newline='', encoding=ENCODING) as out:
-        writer = csv.DictWriter(out, columns, extrasaction='ignore',
-                                lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(rows)
+def _write_columns(path, columns, rows):
+    """Write only these columns of the rows."""
+    pharmacy_build.write_rows(path, columns, (
+        {column: row[column] for column in columns} for row in rows))
 
 
 def main(argv=None):

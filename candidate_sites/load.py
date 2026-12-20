@@ -12,7 +12,8 @@ plans/usa_data/candidate_sites.md.
 A site's county is the one its source names, if the 2020 Census has it and
 one of its areas is within MAX_KM_FROM_COUNTY of the place. Otherwise, and
 always in Connecticut, it's the county of the nearest area of the state that
-its source names. A place whose county is then in another state is refused.
+its source names. A place whose source names a county of another state is
+refused.
 Places that can't be used are skipped and counted by reason. The sites that
 people added stay as they are.
 
@@ -255,12 +256,13 @@ def read_candidates(codes=None):
     buildings, skipped = read_buildings(codes)
     sites = []
     for building in buildings:
+        named = counties.get(building.county)
+        if named and named[counties_qry.STATE_FIPS] != states[building.state]:
+            skipped.append((OTHER_STATE, building))
+            continue
         fips = county_of(building, counties, *state_areas[building.state],
                          county_points)
         county = counties[fips]
-        if county[counties_qry.STATE_FIPS] != states[building.state]:
-            skipped.append((OTHER_STATE, building))
-            continue
         sites.append({
             qry.NAME: building.name,
             qry.ADDRESS: building.address,
