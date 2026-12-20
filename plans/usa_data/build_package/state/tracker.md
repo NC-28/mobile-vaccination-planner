@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 31
+Turns: 32
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -118,11 +118,12 @@ Start: 2a63c55
   - [x] C4.6 States that are off
   - [x] C4.7 The site
   - [x] C4.8 Tests
-  - [ ] C4.9 Independent review (once)
-  - [ ] C4.10 The numbers (once)
+  - [x] C4.9 Independent review (once)
+  - [x] C4.10 The numbers (once)
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
-  - [ ] Round 3: New York is right (independent)
+  - [x] Round 3: New York is right (independent)
+  - [ ] Round 4: the review's minor findings: a row near another county's areas, the wiki on what the tests read, tribal pharmacies on the data page, the corrections file's link
 - [ ] Phase 5: Candidate sites
   - [ ] T5.1 The downloads
   - [ ] T5.2 The built files

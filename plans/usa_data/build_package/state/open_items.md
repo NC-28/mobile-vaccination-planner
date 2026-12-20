@@ -1,31 +1,25 @@
 # Open items
 
-**Status, 2026-12-20, after turn 31:** phases 0 to 3 are done, and phase 4's rounds 1 and 2. Next is phase 4,
-round 3. Nothing runs, the run's database is stopped with its files kept, and 31 of the 90 turns are used.
+**Status, 2026-12-20, after turn 32:** phases 0 to 3 are done, and phase 4's rounds 1 to 3. Next is phase 4,
+round 4. Nothing runs, the run's database is stopped with its files kept, and 32 of the 90 turns are used.
 
 ## Next
 
-Phase 4, round 3: New York is right (independent). First S4's findings of round 2, then S5 and `ny_changes.md`, then
-S4 again, as `phases/04_pharmacies_in_the_app.md` says. Checks C4.2, C4.3, C4.9 and C4.10, and again what the fixes
-touch: C4.1, C4.4 to C4.8. The phase started at 06ae91a.
+Phase 4, round 4: S4's minor findings of round 3 that shouldn't stay, then S4 again. The phase started at 06ae91a.
+If S4 finds nothing important, phase 4 is done: tick its box, and delete `tmp/old/` and `tmp/ny_changes.py`.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites` and `npm test` in
-   `frontend/`. At the end of round 2: 93 passed in `vaccination_sites`, 1403 in all, and 578 in the frontend.
-2. Finding 1: the loader's own tests read only the rows of `TEST_STATES`: `raw_sites` in
-   `vaccination_sites/tests/conftest.py` and `test_loading_again_keeps_peoples_own_sites` too, from the file that
-   `test_load.py` writes. Finding 2: `read_sites()` reads the area files of only the states its file has. The tests
-   of other packages wait for phase 6, T6.2.
-3. Findings 3 to 5 and 7 to 12, as round 2's report lists them.
-4. S5 with the workflow's second prompt: from the area files and the pharmacy file, the share of people within 5 km
-   for 10 New York counties, the 5 that moved most and 5 at random, against `tmp/after/ny_pharmacies.json`, within
-   0.1 points. Then read `tmp/after/ny_changes.md` against the file. If the fixes change what's loaded, make
-   `ny_pharmacies.json` and `ny_changes.md` again first (`tmp/ny_changes.py`).
+   `frontend/`. At the end of round 3: 93 passed in `vaccination_sites`, 1403 in all, and 578 in the frontend.
+2. Finding 1: in `test_a_row_that_cannot_be_used_is_skipped`, a row placed near another county's areas, over
+   `MAX_KM_FROM_COUNTY` from its own county's center and areas, instead of at 0, 0. Finding 2: `wiki/testing.md`
+   says what's true: `data/tests/test_loaders.py` and others read the whole file. Finding 4: the data page says that
+   tribal and Indian Health Service pharmacies serve their own patients. Finding 7: a link to `data/corrections.csv`
+   in `vaccination_sites/README.md`.
+3. Then S1, S2, the wiki, and S4 with the workflow's first prompt.
 
 ## Important, still open
 
-| Found in | What | For |
-| --- | --- | --- |
-| Phase 4, round 2, S4 | The loader's own tests read the whole country, not the rows of a few states, as T4.5 says | Phase 4, round 3 |
+None.
 
 ## Waiting for a later phase
 
@@ -35,9 +29,10 @@ touch: C4.1, C4.4 to C4.8. The phase started at 06ae91a.
 | Check 6 fails in 38 states: 350 pharmacies over 5 km from the other source's position are still unsure | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
 | Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
-| S1 takes 412 seconds, against 231 at the start (C0.4): the tests of server, deployments, access and data load every state's pharmacies | Phase 4, round 1 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests are phase 4's, round 3 |
-| `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. In `geospatial_design.md`, lines 16, 28 and 197-198 describe the 10 km strip and line 222 only the county's center, which T9.6's search wouldn't find | Phase 4, rounds 1 and 2 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
+| S1 takes 304 seconds, against 231 at the start (C0.4): `data/tests/test_loaders.py`, `access/tests/test_baseline.py`, `deployments/tests/conftest.py`, and the server's `test_access.py`, `test_deployments.py`, `test_sites.py` and `test_swagger.py` read the whole pharmacy file. `test_a_site_in_a_very_wide_county` takes Clark County's pharmacy from it: Nevada is among `TEST_STATES` | Phase 4, rounds 1 and 3 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only `TEST_STATES` since round 3 |
+| `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `tmp/old/` (the Medicaid list and loader at 06ae91a) and `tmp/ny_changes.py`, which made `tmp/after/ny_changes.md` | Phase 4, round 1 | Phase 4, round 3, which reads `ny_changes.md` against the file | Delete them when phase 4 ends |
+| `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
 
 ## Minor, left open, and why
 
@@ -62,6 +57,7 @@ touch: C4.1, C4.4 to C4.8. The phase started at 06ae91a.
 | 3, round 7 | A run can end up to 30 s past `TIME_LIMIT` | Still under the tool's 10 minutes |
 | 4, round 2 | No test holds a unit's base to the 100 km limit | So before this phase, and the phase's break names a site |
 | 4, round 2 | `_check()` reads all of a county's areas, and the unit's check asks for the nearest area, even when a center is near enough | An add is rare, and phase 6 indexes `county_fips` |
+| 4, round 3 | Two tests read an area's `state_fips` with `counties_qry.STATE_FIPS` | The areas have no constant of their own for it, and a wrong name fails at once |
 
 ## Checks that fail on purpose
 
