@@ -41,6 +41,12 @@ less often: they're 27% of the ones it misses, and 12% of the ones it finds.
 Look for the same address. The tests only compared the house number and the ZIP code.
 Compare the street name too, since two different places can share those.
 
+Found while building: the build compares the first word of the street, without stops,
+as the build package says. That word can be a direction that two streets share: one
+pharmacy at 9675 NW 117th Ave got the point of 9675 NW 41st St, 6.4 km off, and is
+corrected by hand. Where one house number, ZIP code and first word have two places over
+1 km apart in the supplier list, neither is taken.
+
 ### 3. OpenStreetMap's search
 
 At most one search a second, with a name for the script in each request. Keep every
