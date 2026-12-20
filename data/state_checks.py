@@ -80,10 +80,10 @@ def pharmacy_checks(pharmacies, state_fips, people):
     }
 
 
-def read_pharmacies(path=build.BUILT_FILE):
+def read_pharmacies():
     """The rows of the pharmacy file, by the state of their address."""
     by_state = collections.defaultdict(list)
-    with open(path, newline='', encoding='utf-8') as built:
+    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
         for row in csv.DictReader(built):
             by_state[row[build.STATE_CODE]].append(row)
     return by_state

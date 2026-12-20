@@ -162,6 +162,7 @@ OVERPASS = ('https://overpass-api.de/api/interpreter',
             'https://overpass.private.coffee/api/interpreter')
 OVERPASS_TRIES = 4  # on each server
 OVERPASS_SECONDS = 120  # what one request may take
+OVERPASS_REMARK = 'remark'
 OVERPASS_QUERY = ('[out:json][timeout:110];'
                   'area["ISO3166-2"="US-{}"][admin_level=4]->.state;'
                   'nwr["amenity"="pharmacy"](area.state);out center;')
@@ -584,7 +585,9 @@ def address_key(street, zip_code):
     None without a number or a name.
     """
     words = street.upper().split()
-    name = [word for word in words[1:] if word not in DIRECTIONS]
+    name = words[1:]
+    if name[1:] and name[0] in DIRECTIONS and set(name[1:]) - NOT_NAMES:
+        name = name[1:]  # a direction, unless it's the name, as South St
     if not name or not words[0][0].isdigit():
         return None
     return words[0].lower(), zip_code[:5], name[0].lower()
@@ -650,12 +653,16 @@ def _overpass(query):
         for _ in range(OVERPASS_TRIES):
             check_time(OVERPASS_SECONDS)
             try:
-                return json.loads(_ask(
+                answer = json.loads(_ask(
                     server, urllib.parse.urlencode({'data': query}).encode(),
                     {'User-Agent': OSM_AGENT}, OVERPASS,
                     OVERPASS_SECONDS))
             except (OSError, ValueError) as err:
                 print(f'  {server}: {err}')
+                continue
+            if OVERPASS_REMARK not in answer:  # a remark says it broke off
+                return answer
+            print(f'  {server}: {answer[OVERPASS_REMARK]}')
     return None
 
 
@@ -698,8 +705,13 @@ def osm_point(answer, pharmacy):
 
 
 def same_street(street, road):
-    """Whether road shares a word of street's name, after its number."""
-    name = set(re.findall(r'[A-Z0-9]+', street.upper())[1:]) - NOT_NAMES
+    """
+    Whether road shares a word of street's name, after its number and
+    without a unit. A street of only NOT_NAMES, such as State St, is named
+    by its longer words.
+    """
+    words = re.findall(r'[A-Z0-9]+', UNIT.sub(r'\1', street).upper())[1:]
+    name = (set(words) - NOT_NAMES) or {w for w in words if len(w) > 2}
     return bool(name & set(re.findall(r'[A-Z0-9]+', road.upper())))
 
 
@@ -721,6 +733,8 @@ def osm_search(pharmacies, cache):
         key = urllib.parse.urlencode(query)
         if key not in answers:
             if len(answers) >= NOMINATIM_MOST:
+                print(f'  not searched, after {NOMINATIM_MOST} searches: '
+                      f'{len(pharmacies) - pharmacies.index(p)}')
                 break
             check_time()
             answers[key] = json.loads(_ask(f'{NOMINATIM}?{key}', None, {
@@ -733,9 +747,9 @@ def osm_search(pharmacies, cache):
     return found
 
 
-def read_corrections(path=CORRECTIONS):
+def read_corrections():
     """The corrections by hand, by the ID they're for."""
-    with open(path, newline='', encoding='utf-8') as corrections:
+    with open(CORRECTIONS, newline='', encoding='utf-8') as corrections:
         return {row[SOURCE_ID]: row for row in csv.DictReader(corrections)}
 
 
@@ -761,15 +775,16 @@ def correct(rows, corrections):
     return missing
 
 
-def county_of(point, census_county, areas, area_points, state_fips,
+def county_of(point, address_county, areas, area_points, state_fips,
               county_at):
     """
-    The county of a pharmacy at point: the Census's for its address, else
-    that of the nearest area. If that's in another state than state_fips,
-    the address's, as near a state line, county_at(point) gives the county
-    the point is in. areas and their area_points are sorted by latitude.
+    The county of a pharmacy at point: address_county, the Census's for its
+    address, else that of the nearest area. If that's in another state than
+    state_fips, the address's, as near a state line, county_at(point) gives
+    the county the point is in. areas and their area_points are sorted by
+    latitude.
     """
-    county = census_county or areas[nearest(point, area_points)][
+    county = address_county or areas[nearest(point, area_points)][
         areas_qry.COUNTY_FIPS]
     if not county.startswith(state_fips):
         county = county_at(point) or county

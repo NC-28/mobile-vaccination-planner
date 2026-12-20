@@ -11,6 +11,7 @@ import pytest
 
 import areas.query as areas_qry
 import data.db_connect as dbc
+import states.query as states_qry
 import vaccination_sites.build as build
 from areas.load import read_areas, tract_file
 from geo.distance import latitude
@@ -230,7 +231,20 @@ def test_the_same_address_needs_the_same_street():
     assert key == build.address_key('1 N MAIN ST', '13901')
     assert build.address_key('1 N DEARBORN ST', '13901') != (
         build.address_key('1 N LARRABEE ST', '13901'))
+    assert build.address_key('6510 SOUTH ST', '13901') != (
+        build.address_key('6510 NORTH ST', '13901'))
     assert build.address_key('MAIN ST', '13901') is None
+
+
+@pytest.mark.parametrize('street, road, same', [
+    ('3975 W POWELL RD', 'West Powell Road', True),
+    ('3975 W POWELL RD', 'West Olentangy Street', False),
+    ('1102 US HIGHWAY 271 N', 'US 271', True),
+    ('5 MAIN ST STE 101', 'US 101', False),
+    ('100 STATE ST', 'State Street', True),
+])
+def test_the_same_street(street, road, same):
+    assert build.same_street(street, road) == same
 
 
 def test_an_address_without_an_answer_is_sent_again(monkeypatch, tmp_path):
@@ -280,17 +294,18 @@ def test_corrections_are_applied():
 
 
 def test_the_county():
-    areas = sorted(read_areas(), key=lambda area: latitude(
+    """The nearest area's, and the Census's for a point across a state
+    line, from New York's areas."""
+    areas = sorted(read_areas([tract_file('NY')]), key=lambda area: latitude(
         area[dbc.LOCATION]))
     points = [area[dbc.LOCATION] for area in areas]
     an_area = areas[len(areas) // 2]
+    county = an_area[areas_qry.COUNTY_FIPS]
+
     def county_at(point):
         raise AssertionError('the Census is asked only across a state line')
     assert build.county_of(an_area[dbc.LOCATION], '', areas, points,
-                           an_area['state_fips'], county_at) == (
-        an_area[areas_qry.COUNTY_FIPS])
-    assert build.county_of(an_area[dbc.LOCATION], '36007', areas, points,
-                           '36', county_at) == '36007'
+                           county[:2], county_at) == county
     assert build.county_of(an_area[dbc.LOCATION], '', areas, points, '42',
                            lambda point: '42015') == '42015'
 
@@ -315,7 +330,8 @@ def test_the_census_county_counts_for_its_position_and_100_km(tmp_path):
     census = {npi: (None, '36007') for npi in rows}
     states = read_covered_states()
     build.add_counties(rows, census, states, {
-        state['code']: state['fips'] for state in states}, tmp_path)
+        state[states_qry.CODE]: state[states_qry.FIPS] for state in states},
+        tmp_path)
     assert {npi: row[build.COUNTY] for npi, row in rows.items()} == {
         '1871581298': '36007', '1003001934': '36001'}
 
@@ -330,6 +346,7 @@ def test_every_row_of_the_file():
         row[build.ID] for row in rows)
     assert all(bool(row[build.LATITUDE]) == bool(row[build.LONGITUDE])
                == bool(row[build.COUNTY]) for row in rows)
+    assert all(None not in row and None not in row.values() for row in rows)
 
 
 def test_every_correction_has_its_source_and_is_in_the_file():
