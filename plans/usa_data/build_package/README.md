@@ -4,7 +4,8 @@ Everything that a `/goal` run needs to build the [data plan](../README.md) witho
 in a worktree of its own, on the branch `worktree-usa-data`, and ends with a pull request. The owner merges it, and
 then loads the live database.
 
-**Status:** prepared on 2026-12-18. Nothing is built yet.
+**Status:** prepared on 2026-12-18, and being built since. Where it stands: [state/](state/README.md), on the branch
+`worktree-usa-data`.
 
 ## How to use it
 
@@ -22,7 +23,9 @@ then loads the live database.
   and what's left. The final report starts with "Goal: met", and a stop with "Goal: stopped".
 - Tried on 2026-12-18 with a small goal file of two turns, started the same way: the run read the file, the checker
   kept it going after the first turn, named what was missing, and ended it after the second.
-- Typed again, the same line goes on where the run stopped: the run starts with the first round that isn't ticked.
+- Typed again, the same line goes on where the run stopped: the run starts with the first round that isn't ticked,
+  and follows the owner's decisions in [state/](state/README.md). Something added to the line once, such as another
+  round, is written there, so the plain line keeps it.
 - goal.md approves commits and pushes on the run's branch, one pull request, and the downloads of the data plan. It
   doesn't approve loading the live database: that's for the owner, after the merge ([handoff.md](handoff.md)).
 
@@ -35,6 +38,7 @@ then loads the live database.
 | [workflow.md](workflow.md) | How the run works: start, the loop of every phase, the checks, the tools, the reports, the rules, the end | The run, at its start and after every summary |
 | [phases/](phases) | One file for each phase: its tasks, checks and rounds | The run, one phase at a time |
 | [tools/](tools) | Small scripts for the run's own database, tests and numbers. Tried on 2026-12-18 | The run |
+| [state/](state/README.md) | Where the build stands: the tracker, every round's report, what's open, and the owner's decisions. The run keeps it on its branch | The owner, to follow the build. The run, at its start |
 
 ## The phases
 

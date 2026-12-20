@@ -18,8 +18,8 @@ Every check again, from a clean start, then the pull request, and the end of the
   to `plans/usa_data/build_package/handoff.md` for what's left. No co-author or attribution line.
 - **T10.4 Its checks.** Wait until GitHub has the checks of the pull request: the tests (`build`) and both deployments
   of Vercel's preview. `gh pr checks <number> --repo NC-28/mobile-vaccination-planner`.
-- **T10.5 The end.** "The end of the run" in the workflow, in its order: C10.6 to C10.8 in the worktree, the tracker,
-  `ExitWorktree` with `keep`, item 14 into `COMPLETION_TASKS.md`, C10.9, and the final report.
+- **T10.5 The end.** "The end of the run" in the workflow, in its order: the tracker and the last commit, C10.6 to C10.8
+  in the worktree, `ExitWorktree` with `keep`, item 14 into `COMPLETION_TASKS.md`, C10.9, and the final report.
 
 ## Checks
 
@@ -33,7 +33,7 @@ Every check again, from a clean start, then the pull request, and the end of the
 | C10.6 | Git | In the worktree: `git status` is clean, and `git ls-remote --heads origin worktree-usa-data` gives `git rev-parse HEAD` |
 | C10.7 | The pull request | It's open, and `gh pr checks` shows every check as passed |
 | C10.8 | Nothing left running | Port 27128 is free, and W is gone, or the report says that deleting it was refused |
-| C10.9 | The tracker | After `ExitWorktree`: item 14 in the main folder's `COMPLETION_TASKS.md` has the boxes of the worktree's `tmp/tracker.md`, all ticked. Both counts are printed |
+| C10.9 | The tracker | After `ExitWorktree`: item 14 in the main folder's `COMPLETION_TASKS.md` has the boxes of the worktree's `plans/usa_data/build_package/state/tracker.md`, all ticked. Both counts are printed |
 
 ## Rounds
 
