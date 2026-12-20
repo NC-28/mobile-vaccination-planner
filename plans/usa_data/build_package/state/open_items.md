@@ -1,33 +1,28 @@
 # Open items
 
-**Status, 2026-12-20, after turn 35:** phases 0 to 4 are done, and phase 5's rounds 1 and 2. Next is phase 5,
-round 3. Nothing runs, the run's database is stopped with its files kept, and 35 of the 90 turns are used.
+**Status, 2026-12-20, after turn 36:** phases 0 to 4 are done, and phase 5's rounds 1 to 3. Next is phase 5,
+round 4. Nothing runs, the run's database is stopped with its files kept, and 36 of the 90 turns are used.
 
 ## Next
 
-Phase 5, round 3: The numbers are right (independent). First round 2's S4 findings 2 to 10, 13 and 14, as its report
-lists them: the test of each place against its own rule, the MongoDB test of the nearest area for every site that
-doesn't keep its source county, the NCES column names in one place, the town halls' pages by number so a missing one
-is an error, the nearest area in the place's own state (the plan's "as now"), the characteristics' answers checked
-before they're cached, the build step's request, query and writing shared, one function that groups area points by
-county, tests of checks 9 and 10 and of the refusal. Then S5, checks C5.1, C5.2, C5.5 and C5.10, the checks the fixes
-touch, and S4 again. The phase started at 54f02ed.
+Phase 5, round 4: round 3's S4 finding 1, a crash when a place names a county of a state that isn't read: refuse a
+place whose source names a county of another state before any measure, as the plan's words say, and test it with that
+state alone. Then its minor findings 2, 3, 6, 8 and 9, as round 3's report lists them, S1, S2, S3, the wiki, and S4
+again. If S4 finds nothing important, phase 5 is done, with C5.1, C5.2 and C5.4 open with their reasons. The phase
+started at 54f02ed.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh candidate_sites data` and `npm test` in
-   `frontend/`. At the end of round 2: 52 passed in `candidate_sites`, 116 in `data`, 1423 in all, and 578 in the
-   frontend. S1 takes about 13 minutes, so the Bash tool moves it to the background: wait for its notice.
-2. The built files are done: `tmp/cache/candidates` keeps what the build step read, with the `.tries` files of the 9
-   states without community centers. `tmp/scripts` has the counts of C5.1 and C5.2 (`county_sites.py`, `c52.py`,
-   `c52_cc.py`, `left_out2.py`).
+   `frontend/`. At the end of round 3: 52 passed in `candidate_sites`, 117 in `data`, 1424 in all, and 578 in the
+   frontend. S1 takes about 10 minutes, so the Bash tool moves it to the background: wait for its notice.
 
 ## Important, still open
 
 | Found in | What | For |
 | --- | --- | --- |
-| Phase 5, rounds 1 and 2 | C5.1: 10,707 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 3 |
-| Phase 5, rounds 1 and 2 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 3 |
-| Phase 5, rounds 1 and 2 | C5.4: 103 Alaska schools over 100 km from every area of their county, 88 of them from any area | Phase 5, round 3 |
-| Phase 5, round 2, S4 | Two weak tests, a lost guard for a missing town hall page, and two DRY breaks: findings 2 to 5 and 9 of round 2's report | Phase 5, round 3 |
+| Phase 5, rounds 1 to 3 | C5.1: 10,732 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,700 | Phase 5, round 4, and the owner, since no fix within the rules exists |
+| Phase 5, rounds 1 to 3 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more | Phase 5, round 4, and the owner, since no fix within the rules exists |
+| Phase 5, rounds 1 to 3 | C5.4: 109 schools over 100 km from every area of their county: 103 in Alaska, 88 of them from any area, and 6 remote ones in Utah | Phase 5, round 4, and the owner, since no fix within the rules exists |
+| Phase 5, round 3, S4 | A place whose source names a county of a state that isn't read makes read_candidates() crash | Phase 5, round 4 |
 
 ## Waiting for a later phase
 
@@ -40,7 +35,6 @@ touch, and S4 again. The phase started at 54f02ed.
 | S1 takes 713 seconds since phase 5, against 231 at the start (C0.4). Since phase 4, 304: `data/tests/test_loaders.py`, `access/tests/test_baseline.py`, `deployments/tests/conftest.py`, and the server's `test_access.py`, `test_deployments.py`, `test_sites.py` and `test_swagger.py` read the whole pharmacy file. `test_a_site_in_a_very_wide_county` takes Clark County's pharmacy from it: Nevada is among `TEST_STATES`; it also types 'NV' apart from `CLARK`, and runs for candidate sites too | Phase 4, rounds 1 and 3 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only `TEST_STATES` since round 3 |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
-| 185 places refused for another state, mostly town halls and community centers whose nearest area is across a state line, such as Fishers Island Community Center | Phase 5, round 1 | Phase 5, round 2's review | The plan's rule refuses them |
 
 ## Minor, left open, and why
 
