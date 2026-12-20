@@ -1,6 +1,6 @@
 ---
 sources: frontend/src/pages/, frontend/src/components/
-checked: e6d7e3e
+checked: 17df776
 ---
 
 # Frontend pages and parts
@@ -63,7 +63,7 @@ Shared parts, by group:
 - A map is described by words too: each map has a name and description for screen readers, the dots are hidden from them, and the same areas are in a table.
 - `frontend/src/components/RouteView.jsx` says "up to" in `NoVisitWarning()`: a chosen site with no visit still counts in the coverage, but another site may reach the same people, so their number is a limit. Unassigned sites are listed with their reason.
 - `frontend/src/components/CampaignHints.jsx` only informs. For a county where nobody lives beyond the radius it says everyone has a site in reach and a campaign would add no access: an empty plan is a normal result in some counties.
-- `SOURCES` in `frontend/src/pages/DataPage.jsx` is typed in (counts, dates, names). Each row's `from` is a list of sources, each with its link: the pharmacies have two. Its test checks them against `README.md` and the data READMEs.
+- `SOURCES` in `frontend/src/pages/DataPage.jsx` is typed in (counts, dates, names). Each row's `from` is a list of sources, each with its link: the pharmacies, schools and colleges have two. Its test checks them against `README.md` and the data READMEs.
 
 ## Tests
 

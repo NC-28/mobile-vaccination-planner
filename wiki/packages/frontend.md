@@ -1,6 +1,6 @@
 ---
 sources: frontend/src/, frontend/vite.config.js, frontend/vercel.json, frontend/package.json, frontend/index.html, frontend/README.md
-checked: e6d7e3e
+checked: 17df776
 ---
 
 # Frontend: shell, API client, build and tests

@@ -1,6 +1,6 @@
 ---
 sources: data/, geo/
-checked: e6d7e3e
+checked: 17df776
 ---
 
 # Data and geo
@@ -50,7 +50,7 @@ checked: e6d7e3e
 - `data/tests/test_db_connect.py`, on `TEST_DB`: cloud mode with a patched client, connecting on first read, the read and write functions, `id_filter()`, values MongoDB can't store, and `load_docs()` (writes only what differs, ids stay, the index, copies, a load that breaks off, no docs, one `_id` twice, and a reader never missing a doc that stays). Expected values for the geo reads come from `geo/distance.py`.
 - `data/tests/test_loaders.py` loads the real raw files with the five loaders, and expects what each `read_*()` returns. Loading twice changes nothing, and ids stay, since results and opening hours go by them.
 - `data/tests/test_checks.py`: text length, `WEEK` against Python's calendar, every set of days, every minute of the day, and bad formats.
-- `data/tests/test_state_checks.py`: check 1 on the area files of `TEST_STATES` and the county file, on a copy with one person less, and a state without its file; checks 2, 3, 5, 6 and 7 on rows typed in, each with one fault. The checks of every state run in `make check_data`, not in the tests.
+- `data/tests/test_state_checks.py`: check 1 on the area files of `TEST_STATES` and the county file, on a copy with one person less, and a state without its file; checks 2, 3, 5, 6 and 7 on rows typed in, each with one fault; checks 9 and 10 on sites typed in on Delaware's counties. The checks of every state run in `make check_data`, not in the tests.
 - `geo/tests/test_distance.py` compares `geo/distance.py` with MongoDB's own `$geoNear`, and `nearest()` with measuring every point. `geo/tests/test_points.py` covers the point functions.
 
 ## Traps
