@@ -38,7 +38,7 @@ then loads the live database.
 | [workflow.md](workflow.md) | How the run works: start, the loop of every phase, the checks, the tools, the reports, the rules, the end | The run, at its start and after every summary |
 | [phases/](phases) | One file for each phase: its tasks, checks and rounds | The run, one phase at a time |
 | [tools/](tools) | Small scripts for the run's own database, tests and numbers. Tried on 2026-12-18 | The run |
-| [state/](state/README.md) | Where the build stands: the tracker, every round's report, what's open, and the owner's decisions. The run keeps it on its branch | The owner, to follow the build. The run, at its start |
+| [state/](state/README.md) | Where the build stands and how it got there: what's open and next, the tracker, the history, every round's report, the lessons, and the owner's decisions. The run keeps it on its branch | The owner, to follow the build. The run, at its start |
 
 ## The phases
 

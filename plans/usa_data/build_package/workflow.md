@@ -20,7 +20,7 @@ needs is here or in a phase file.
 | --- | --- |
 | `plans/usa_data/` | The data plan. It says what to build and why. This build follows it, except where [README.md](README.md#what-this-build-does) says otherwise |
 | `plans/usa_data/build_package/` | This package. The run changes only its folder `state/` |
-| `plans/usa_data/build_package/state/` in the worktree, called `state/` | Where the build stands: `tracker.md`, `reports.md`, `open_items.md` and `decisions.md`, as its README says. In git, and pushed at the end of every turn, so the owner can follow it |
+| `plans/usa_data/build_package/state/` in the worktree, called `state/` | Where the build stands and how it got there: `open_items.md`, `tracker.md`, `history.md`, `reports.md`, `lessons.md` and `decisions.md`, as its README says. In git, and pushed at the end of every turn, so the owner can follow it |
 | `.claude/worktrees/usa-data` | The worktree, on the branch `worktree-usa-data`. The run works only here |
 | `tmp/` in the worktree | Git doesn't see it, and it's deleted with the worktree. `tools/` (the tools), `cache/` (what the build steps looked up), `before/` and `after/` (numbers to compare), `review/` (the reviewers' scripts) |
 | `~/.cache/usa-data` in WSL, called W | The run's own MongoDB and the test logs. Deleted at the end |
@@ -38,8 +38,9 @@ whole session there.
 
    Then `git rev-parse --show-toplevel` ends with `usa-data`, `git branch --show-current` is
    `worktree-usa-data`, and `plans/usa_data/build_package/workflow.md` is there. If not, stop.
-2. **If `state/reports.md` has a report,** the goal was started again. Run `stop.sh` first. Read the last report,
-   the tracker, `open_items.md` and `decisions.md`, and print `decisions.md`. If the owner added something to the
+2. **If `state/reports.md` has a report,** the goal was started again. Run `stop.sh` first. Read, in the order of
+   `state/README.md`: `open_items.md`, `lessons.md`, `decisions.md`, `git log --oneline -5`, the tracker and the last
+   report. Print `decisions.md`. If the owner added something to the
    goal line, write it into `decisions.md` first. Changed files in `git status` are this run's unfinished round:
    keep them, print them, and go on with them.
 3. **The push lock holds.** `git push --dry-run origin HEAD:refs/heads/not-allowed` prints "REFUSED". If not,
@@ -48,7 +49,10 @@ whole session there.
    `wsl.exe -d Ubuntu -- bash -c 'test -x ~/.local/bin/mongod && test -x ~/.venvs/sesa/bin/python && echo ready'`
    prints "ready", `node --version` works, and `gh auth status` says logged in. Port 27128 is free, or it's this
    run's MongoDB. If not, stop.
-5. **Go on.** Without `state/tracker.md`, start with phase 0. Otherwise with the first round that isn't ticked, and
+5. **It still works.** If the goal was started again: `db.sh`, `up.sh`, `tests.sh` with the folders that the last
+   round changed, `stop.sh`, and `npm test` in `frontend/`. Something may have changed between sessions, such as the
+   main folder's packages. If a check fails, finding why comes before the next round, and the report says so.
+6. **Go on.** Without `state/tracker.md`, start with phase 0. Otherwise with the first round that isn't ticked, and
    the turns go on counting from the tracker's line "Turns".
 
 ## The loop
@@ -86,12 +90,13 @@ or how tests and files are made. Everything else is minor. A minor finding may s
 - **Commits.** Every round that changed something in git ends with a commit, once its checks pass. One line, plain
   English, and no co-author or attribution line. `git add` with the names of the files, never `-A` or `.`. Use git on
   Windows, in the Bash tool. If nothing changed, the report says so. The phase files suggest messages.
-- **The state.** At the end of every turn, after its report: bring `open_items.md` up to date, commit `state/` on its
+- **The state.** At the end of every turn, after its report: add the round's row to `history.md` once its report is
+  written, bring `open_items.md` up to date, add to `lessons.md` what a new trap taught, and commit `state/` on its
   own with the message `Record phase <n>, round <m>`, and push. So `git status` is clean between turns. What goes into
   `state/` follows the rules of the repo: no phone number, no email address, and no path outside the worktree.
 - **Pushes.** `git push origin worktree-usa-data`, at the end of every turn, with the state.
 - **The tracker** is `state/tracker.md`. Tick a round when its report is printed, and a task or check when it's done
-  and has passed. The line "Turns" counts every turn.
+  and has passed. Boxes are only ticked or added, never reworded or taken out. The line "Turns" counts every turn.
 - **The reports** go word for word to the end of `state/reports.md`, and are then printed. The final report is put
   together from that file, never from memory.
 - **"Once"** behind a check means that the final run-through doesn't repeat it: it has to be done at build time, or
@@ -252,7 +257,8 @@ Phase 10 ends the run, in this order:
 
 1. In the worktree: tick everything in `state/tracker.md` that has passed, also phase 10's last round and C10.6 to
    C10.9, which come next. Write that round's report into `state/reports.md`, with "C10.6 to C10.9: in the final
-   report", bring `open_items.md` up to date, then commit and push `state/`. That's the branch's last commit.
+   report", add its row to `history.md`, bring `open_items.md` up to date, then commit and push `state/`. That's
+   the branch's last commit.
 2. Still in the worktree: C10.6 to C10.8, on that commit. Git is clean and pushed, the pull request's checks have
    passed, the database is stopped, and W is deleted by its full path (`rm -r ~/.cache/usa-data` in WSL). If
    deleting is refused, the report says so. If one of them fails, untick it, fix it, and go on: the run isn't at
