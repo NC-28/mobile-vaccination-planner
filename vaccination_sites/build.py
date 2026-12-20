@@ -664,7 +664,7 @@ def mapped_pharmacies(codes, cache):
     for code in codes:
         path = os.path.join(cache, f'osm_pharmacies_{code}.json')
         if not os.path.exists(path):
-            answer = _overpass(OVERPASS_QUERY.format(code), f'{path}.tries')
+            answer = overpass(OVERPASS_QUERY.format(code), f'{path}.tries')
             if answer is None:
                 print(f'  {code}: no answer from either Overpass server')
                 continue
@@ -680,7 +680,7 @@ def mapped_pharmacies(codes, cache):
     return mapped
 
 
-def _overpass(query, tries_path):
+def overpass(query, tries_path):
     """
     Its answer: OVERPASS_TRIES on each server, in turn. Else None. The tries
     that failed are counted in the file tries_path, so that the next run
@@ -968,8 +968,12 @@ def _share(what, part, whole):
     print(f'{what}: {part:,} of {whole:,}, {100 * part / whole:.1f}%')
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+def run(build, description, argv=None):
+    """
+    Run build(cache) with the cache folder that argv names, until it's done
+    or TIME_LIMIT has passed. Returns the exit code: 0, or STOPPED.
+    """
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--cache', required=True,
                         help='the folder for what was read')
     args = parser.parse_args(argv)
@@ -977,11 +981,15 @@ def main(argv=None):
     global stop_at
     stop_at = time.monotonic() + TIME_LIMIT
     try:
-        build_file(args.cache)
+        build(args.cache)
     except OutOfTime:
         print(f'Stopped after {TIME_LIMIT} seconds. Run it again to go on.')
         return STOPPED
     return 0
+
+
+def main(argv=None):
+    return run(build_file, __doc__.split('\n\n')[0], argv)
 
 
 if __name__ == '__main__':

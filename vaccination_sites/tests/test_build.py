@@ -415,7 +415,7 @@ def test_overpass_goes_on_with_the_next_try(monkeypatch, tmp_path):
         asked.append(url)
         return b'{"elements": []}'
     monkeypatch.setattr(build, '_ask', answer)
-    assert build._overpass('query', tries) == {'elements': []}
+    assert build.overpass('query', tries) == {'elements': []}
     assert asked == [build.OVERPASS[1]]
     assert not tries.exists()
 
@@ -431,8 +431,8 @@ def test_a_state_goes_without_after_every_try(monkeypatch, tmp_path):
             raise http.client.IncompleteRead(b'')
         return b'{"remark": "runtime error: Query timed out", "elements": []}'
     monkeypatch.setattr(build, '_ask', broke_off)
-    assert build._overpass('query', tries) is None
+    assert build.overpass('query', tries) is None
     assert asked == [server for server in build.OVERPASS
                      for _ in range(build.OVERPASS_TRIES)]
-    assert build._overpass('query', tries) is None
+    assert build.overpass('query', tries) is None
     assert len(asked) == build.OVERPASS_TRIES * len(build.OVERPASS)
