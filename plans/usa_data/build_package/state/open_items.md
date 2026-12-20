@@ -1,14 +1,33 @@
 # Open items
 
-Where the build stands, brought up to date at the end of every turn. Last: turn 27, 2026-12-20.
+**Status, 2026-12-20, after turn 28:** phases 0 to 3 are done, and the branch's last work is 885c1c0. Next is phase 4,
+round 1. Nothing runs, the run's database folder is deleted, and 28 of the 90 turns are used.
 
 ## Next
 
-Phase 4, round 1: the pharmacies in the app. Phases 0 to 3 are done.
+Phase 4, round 1: It works. T4.1 to T4.6, then checks C4.1 to C4.8, as `phases/04_pharmacies_in_the_app.md` says.
+
+1. "Start of a run" in the workflow, with its check that the tests still pass: `tests.sh vaccination_sites`, the
+   folder the last round changed, and `npm test` in `frontend/`. At the end of phase 3: 91 tests passed in
+   `vaccination_sites`, 1397 in all, and 578 in the frontend.
+2. Write `(from <HEAD>)` after phase 4's box in the tracker: S4 and S6 compare with it.
+3. Read what the phase reads first: "The record" and "What changes for New York" in `plans/usa_data/pharmacies.md`,
+   and numbers 2, 4 and 5 of `plans/usa_data/backend_changes.md`.
+4. The round needs the database (`db.sh`, `up.sh`, then `load.sh`), and `tmp/before/ny.json`, phase 0's New York,
+   for T4.6 and C4.3.
 
 ## Important, still open
 
 None.
+
+## Waiting for a later phase
+
+| What | Found in | For | Why it waits |
+| --- | --- | --- | --- |
+| A look by hand at 3 counties that are new against the 185 of `states.md` without a pharmacy: Monroe (IA), Owsley (KY), Mineral (NV) | Phase 3, round 1 | Phase 8 | T3.9: the look by hand waits until the county's state is prepared |
+| Check 6 fails in 38 states: 350 pharmacies over 5 km from the other source's position are still unsure | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
+| Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
+| Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 
 ## Minor, left open, and why
 
@@ -34,17 +53,14 @@ None.
 
 ## Checks that fail on purpose
 
-| Check | Where | Why |
-| --- | --- | --- |
-| Check 6, positions decided | 38 states: 350 pharmacies are over 5 km from the other source's position, and still unsure | The phase caps the work by hand at 30. Phase 8 writes down each state's failures |
-| Check 3, pharmacies with coordinates (C3.5) | Mississippi, 619 of 654; Montana, 221 of 234 | C3.5 allows up to 3 states under 95%. Rural addresses on numbered highways that neither the Census nor the search finds |
-| Check 11, counties without a pharmacy | 149 counties. New against the 185 of `states.md`: Monroe (IA), Owsley (KY), Mineral (NV) | The look by hand waits until phase 8 prepares their states |
+Check 6 in 38 states, and check 3 in Mississippi and Montana: see "Waiting for a later phase". `data.state_checks`
+exits with 1 while they fail.
 
 ## Limits used
 
-| Source | Used | At most |
-| --- | --- | --- |
-| OpenStreetMap's search | 2,711 searches | 3,000 |
-| The web, for corrections by hand | 91 by the run's count; the reports name 87 (81 in phase 3, round 1, and 6 in round 4) | 100 |
-| The registry's lookup service | None | 50 |
-| Overpass | All 51 states from the first server, none without | 4 tries on each server |
+| Source | Used | At most | Left |
+| --- | --- | --- | --- |
+| OpenStreetMap's search | 2,711 searches | 3,000 | 289 |
+| The web, for corrections by hand | 91 by the run's count; the reports name 87 (81 in phase 3, round 1, and 6 in round 4) | 100 | 9 |
+| The registry's lookup service | None | 50 | 50 |
+| Overpass | All 51 states from the first server, none without | 4 tries on each server, for each state | |

@@ -366,3 +366,19 @@ Pushed: 885c1c0 to origin/worktree-usa-data
 Database: stopped, port 27128 free
 Next: phase 4, round 1, in a new session, as the owner said. First, this turn moves the tracker and these reports into plans/usa_data/build_package/state/, as the owner asked
 Goal: not met yet. Left: phases 4 to 10
+
+The state folder, turn 28: what a new session needs, from research and a reference repo (the owner's decision D3)
+Reached: the state folder made ready for a new session: a status line and the next step with what it needs, the history of every round, the lessons of the environment, numbered decisions, what waits for a later phase, a read order, and a check at a session's start that the tests still pass
+Changed: on master, cca8c67: state/README.md (the files, the rules, the read order), workflow.md (Start of a run: the read order, and step 5, the check that the tests still pass; the state's rules), README.md and handoff.md; merged into the branch as a21f9a4. In state/: history.md and lessons.md, new; open_items.md and decisions.md rewritten; the tracker's Turns
+| Check | How | Real output | Passed |
+| the package edits | a script that changes nothing unless every old text is there once, tried on a copy first | workflow.md, README.md, handoff.md: changed | yes |
+| master | the tests of the push of cca8c67 | wiki: success, build: success | yes |
+| the state files | the phone and email pattern of clean.sh, and a search for paths outside the worktree and for the private repo's name | no line found | yes |
+| wiki | wiki/check.py | 0 errors, 0 pages behind | yes |
+Found: from Anthropic's article on long-running agents: a progress file and the git log read first, a list of the work whose boxes are only ticked, and a quick test at a session's start against what the last session left broken. From the reference repo's dev folders: an entry file with a read order and a dated status line, an append-only log, a list of what waits for which phase, numbered decisions that stay visible when changed, and "the code wins" over a file. Its weakness, the same facts restated in several files that drifted apart, and state kept outside git, is avoided: each fact here stands in one file, in git
+Tests changed: none
+Commit: cca8c67 Give the build's state a history, its lessons, a read order and a check at a session's start (master); a21f9a4 the merge; then the state's own commit
+Pushed: at the end of the turn, with the state
+Database: not started, port 27128 free
+Next: phase 4, round 1, in a new session
+Goal: not met yet. Left: phases 4 to 10

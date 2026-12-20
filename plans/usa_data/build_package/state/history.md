@@ -1,0 +1,24 @@
+# History
+
+How the build went, one row per round, oldest first. The run adds a row when a round's report is written. The
+details are in `reports.md`, the changes in git.
+
+| Phase | Round | Turns | Date | What it did | What the further review found, and what came next | Last commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 1 | 2026-12-19 | The worktree, the tools, the tracker, the run's database, today's numbers and the sources | Round 2, as the phase asks | none |
+| 0 | 2 | 2 | 2026-12-19 | The setup again from nothing but the tools, and an independent look at safety | Nothing important. Phase 0 done | none |
+| 1 | 1 | 3 | 2026-12-19 | The 50 area files, the states that are on (only NY), the loader, check 1 and its tests | Round 2, as the phase asks | 3e32d1f |
+| 1 | 2 | 4 | 2026-12-19 | Broken on purpose and caught; S4; four faults in the run's tools fixed | Nothing important left. Phase 1 done | 3e32d1f |
+| 2 | 1 | 5 | 2026-12-19 | The list of open pharmacies from the drug plans and the registry | Round 2, as the phase asks | 14ac6ca |
+| 2 | 2 | 6 | 2026-12-19 | S4, and the build broken on purpose four ways | Two important ones kept with their reasons; round 3, as the phase asks | 8e6313c |
+| 2 | 3 | 7 | 2026-12-19 | S5 worked out every number again; S4 again | Eight findings: round 4 | 8e6313c |
+| 2 | 4 | 8 | 2026-12-19 | The eight fixed: shop names that tie or are empty, one function for the states | Nothing important. Phase 2 done | bc9d4bd |
+| 3 | 1 | 9, 10 | 2026-12-19 | Coordinates from the Census, the supplier list and OpenStreetMap, the county, the corrections, the file, its checks | Round 2, as the phase asks | f7581fa |
+| 3 | 2 | 11 | 2026-12-19 | S4, and the phase broken on purpose four ways | Four important: round 3 | f7581fa |
+| 3 | 3 | 12 | 2026-12-19 | The county and the search's answer only where they belong; S5 on 200 positions | Two important: round 4 | 0eff5d9 |
+| 3 | 4 | 13 | 2026-12-19 | Five exact Census matches looked up by hand | Three important: round 5 | f89f344 |
+| 3 | 5 | 14 | 2026-12-19 | Overpass's tries kept across runs, directions with a stop, Eckerd in check 7 | Two important: round 6 | 0e234e2 |
+| 3 | 6 | 15 | 2026-12-19 | The supplier list matched by the first word after the number, as T3.2 says | One important, after the last round allowed: the run stopped | a9637a9 |
+| 3 | stop | 16 to 26 | 2026-12-20 | The goal started again unchanged, so it stopped again; then short answers to the goal's checker | The owner allowed a seventh round | a9637a9 |
+| 3 | 7 | 27 | 2026-12-20 | `same_street()` reads "S" as "South"; this folder made | Nothing important. Phase 3 done | 885c1c0 |
+| state | | 28 | 2026-12-20 | The state folder made ready for a new session, from research and a reference repo (D3): this history, the lessons, a read order, a status line, and a check at a session's start | Next: phase 4, round 1, in a new session | cca8c67 |
