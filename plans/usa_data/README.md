@@ -3,8 +3,9 @@
 Today the app only plans for New York State. This plan extends its data to the other 49
 states and Washington, DC. It's about the data and the backend. The frontend comes later.
 
-**Status:** planned on 2026-12-17. The sources were tested for the whole country and all
-[decisions](#decisions) are made, but nothing is built yet.
+**Status:** planned on 2026-12-17, and built on 2026-12-20 and 2026-12-21, on the branch
+`worktree-usa-data`: phases 1 to 5 of the [rollout](rollout.md), and the checks of every state, with their
+[results](states.md#checked-on-2026-12-20). Only New York is on. What is left: [rollout.md](rollout.md).
 
 ## Goal
 

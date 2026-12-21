@@ -2,6 +2,11 @@
 
 The order to build this in. Each phase ends with something that can be checked.
 
+Phases 1 to 5 were built on 2026-12-20 and 2026-12-21, on the branch `worktree-usa-data`, and every state
+was checked ([the results](states.md#checked-on-2026-12-20)). Left: loading the live database (phase 6), turning
+the other states on once the frontend can pick a state (phase 7), the refresh every three months (phase 8), and
+Puerto Rico.
+
 Don't load the live database before phase 6. Until then, the live site only changes on
 the page "Data and limits", which names the new sources once phases 1 to 5 are merged. So
 load the live database right after that merge.
@@ -14,9 +19,9 @@ Add the 51 missing area files and the list of states that are on, with only New 
 it.
 
 - [x] The [decisions](README.md#decisions) are made (2026-12-17)
-- [ ] All 51 files are in the repo, with their source and date in the README
-- [ ] Only the areas of the states on the list get loaded
-- [ ] Check 1 passes for every state
+- [x] All 51 files are in the repo, with their source and date in the README
+- [x] Only the areas of the states on the list get loaded
+- [x] Check 1 passes for every state
 
 **Done when** the database is exactly the same as before, with New York on the list.
 
@@ -26,12 +31,12 @@ The biggest phase: the new build step and the pharmacy file
 ([pharmacies.md](pharmacies.md), [coordinates.md](coordinates.md),
 [storage.md](storage.md#the-pharmacy-file)).
 
-- [ ] Build the list: the drug plans, the registry, the rules for kinds
-- [ ] Look up the coordinates with all three tools, and keep every answer
-- [ ] Settle the disagreements, and check by hand the ones that matter
-- [ ] The loader reads the new file instead of New York's list
-- [ ] The distance rule also goes by the county's areas, not only by its center
-- [ ] Checks 2 to 7, and the ones for the whole country and for New York
+- [x] Build the list: the drug plans, the registry, the rules for kinds
+- [x] Look up the coordinates with all three tools, and keep every answer
+- [x] Settle the disagreements, and check by hand the ones that matter
+- [x] The loader reads the new file instead of New York's list
+- [x] The distance rule also goes by the county's areas, not only by its center
+- [x] Checks 2 to 7, and the ones for the whole country and for New York
 
 **Done when** the pharmacies pass for New York and the two pilot states, and every New
 York county that changes by more than 5 points is explained.
@@ -41,12 +46,13 @@ York county that changes by more than 5 points is explained.
 Five sources, one at a time ([candidate_sites.md](candidate_sites.md)). Any order works.
 Town halls are the easiest, since the source stays the same.
 
-- [ ] Town halls
-- [ ] Libraries
-- [ ] Public schools, without the online ones and the ones in detention centers
-- [ ] Colleges, with the branch rule
-- [ ] Community centers, state by state
-- [ ] Checks 8 to 10
+- [x] Town halls
+- [x] Libraries
+- [x] Public schools, without the online ones and the ones in detention centers
+- [x] Colleges, with the branch rule
+- [ ] Community centers, state by state. Built for 42: Overpass failed for 9 states, and its answers
+      for DC and Minnesota came from an old copy. Ask it again for those 11
+- [x] Checks 8 to 10
 
 **Done when** each kind's numbers fit [states.md](states.md).
 
@@ -54,11 +60,11 @@ Town halls are the easiest, since the source stays the same.
 
 The other changes in [backend_changes.md](backend_changes.md).
 
-- [ ] The three indexes on the county
-- [ ] Mobile units can start anywhere in the country
+- [x] The three indexes on the county
+- [x] Mobile units can start anywhere in the country
 - [ ] County names come with their state. This waits for the frontend that picks a state
 - [ ] The API's own description. This waits too
-- [ ] The tests run on a few states, and the checks are a command of their own
+- [x] The tests run on a few states, and the checks are a command of their own
 - [ ] The data files aren't deployed with the API. This waits for the owner, since it
       changes what Vercel deploys. They fit meanwhile: about 50 MB of the 500 allowed
 
@@ -73,11 +79,11 @@ Turn on Connecticut and West Virginia in a local database.
 | Connecticut | It has an official list to compare with, and the planning regions that can go wrong |
 | West Virginia | Its addresses are the hardest to find: if it works there, it works anywhere |
 
-- [ ] Both pass every check
-- [ ] A campaign in each one, from start to finish: create, optimize, a scenario, the route
-- [ ] Time a plan for Los Angeles, Chicago, Houston and Phoenix. On Vercel, this waits
+- [x] Both pass every check
+- [x] A campaign in each one, from start to finish: create, optimize, a scenario, the route
+- [x] Time a plan for Los Angeles, Chicago, Houston and Phoenix. On Vercel, this waits
       until those states are on in the live database
-- [ ] Write down what had to be fixed by hand, and how long that took. It says what the
+- [x] Write down what had to be fixed by hand, and how long that took. It says what the
       other 48 will need
 
 **Done when** you'd trust a plan for either state as much as one for Broome.
@@ -99,9 +105,9 @@ Turn them on in groups, from the ones that need the least work by hand. The grou
 | Group | States | What to expect |
 | --- | --- | --- |
 | A | 24 | Every check that was done passed. Left: check 13, and check 11's look by hand where a county has no placed pharmacy |
-| B | 9 | 1 to 4 pharmacies still unsure, most of them looked up by hand once already |
+| B | 7 | 1 to 4 pharmacies still unsure, most of them looked up by hand once already |
 | C | 8 | Community centers missing: ask Overpass for them again |
-| D | 7 | More than one check, or many pharmacies unsure. Plan time for the work by hand |
+| D | 9 | More than one check, or many pharmacies unsure. Plan time for the work by hand |
 
 California is in group B. Los Angeles was timed in the pilot: a plan with 100 sites took 1.1 seconds at 5 km, and
 2.3 at 1 km.
@@ -113,7 +119,7 @@ show them: see below.
 
 - [ ] The first refresh of the pharmacies, three months later, following
       [storage.md](storage.md#refreshes)
-- [ ] The [docs](backend_changes.md#docs-to-bring-up-to-date-afterwards) describe the whole
+- [x] The [docs](backend_changes.md#docs-to-bring-up-to-date-afterwards) describe the whole
       country
 
 ## What could go wrong

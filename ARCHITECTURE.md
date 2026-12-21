@@ -158,13 +158,13 @@ Anyone can sign up, so the API also limits what one account or one script can do
 
 ## Data
 
-All data is downloaded once and kept in the repo. `make load_data` makes the database the same as those files, and writes only what differs.
+All data is downloaded and kept in the repo, for the 50 states and DC. A file is kept as downloaded in a package's `raw_data/`. Where a download is too big, or lists people too, a build step makes a smaller file of it in `built_data/`. `make load_data` makes the database the same as those files, and writes only what differs. It loads the areas of the states in `areas/states_on.txt` only, which is New York. `make check_data` checks the data of every state.
 
 | Data | Source |
 | --- | --- |
 | Counties and areas | US Census Bureau, [Centers of Population for the 2020 Census](https://www.census.gov/geographies/reference-files/2020/geo/2020-centers-population.html). States also use its FIPS codes |
-| Vaccination sites | Retail pharmacies in the New York State Medicaid Enrolled Provider Listing |
-| Candidate sites | Libraries, colleges and public schools from the New York State Education Department, town halls from the USGS National Map, and community centers from OpenStreetMap |
+| Vaccination sites | The retail pharmacies in the networks of Medicare's drug plans, with their names and addresses from the federal provider registry (NPPES), placed by the Census Geocoder, Medicare's supplier list, OpenStreetMap and some corrections by hand |
+| Candidate sites | Public schools and colleges from the National Center for Education Statistics, libraries from the Institute of Museum and Library Services, town halls from the USGS National Map, and community centers from OpenStreetMap |
 
 Planning doesn't need any outside service. The app uses two: OpenStreetMap draws the streets behind the map's dots, and the map works without them. Cloudflare Turnstile checks that a person is signing up, and only new accounts have to wait if it can't be reached.
 
@@ -186,11 +186,13 @@ Planning doesn't need any outside service. The app uses two: OpenStreetMap draws
 | Whom does a campaign aim to reach? | Everyone who lives there | Planning for certain ages needs other Census data |
 | What does a plan optimize? | The most people with access | It's the only objective for now |
 | How many doses does a site get? | Up to 250 | What FEMA expects a mobile clinic to give in a day |
+| Which pharmacies count? | The retail pharmacies of every state, from national sources | One source for the whole country, and a pharmacy across a state line counts for the people on this side |
+| Which states are on? | New York | The others' data is built and checked, and waits for a frontend that can pick a state |
 
 ## Limits
 
 - Distances are straight lines. A river or a mountain in between doesn't count.
 - The population is from the 2020 Census, and each area is one point.
 - Pharmacies stand in for all existing vaccination sites.
-- New York State is the only state with areas and sites. Another one needs its Census file and its own sites.
+- Only New York is on. The other states' data is in the repo and checked, with the results in [states.md](plans/usa_data/states.md#checked-on-2026-12-20). A state is turned on in `areas/states_on.txt`, once the frontend can pick one.
 - Each campaign is planned by itself: two can send out the same unit on the same day.

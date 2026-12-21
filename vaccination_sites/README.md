@@ -7,7 +7,7 @@ Built data:
 
 - `built_data/pharmacies.csv`: the open pharmacies of the 50 states and DC,
   one row each, with its provider ID, name, address, county and position.
-  `python -m vaccination_sites.build --cache <folder>` made it on 2026-12-20,
+  `python -m vaccination_sites.build --cache <folder>` made it on 2026-12-21,
   from two sources read on 2026-12-19:
   - Which pharmacies are open: the retail pharmacies in the networks of
     Medicare's drug plans, from CMS's "Monthly Prescription Drug Plan
@@ -18,8 +18,8 @@ Built data:
     file `NPPES_Data_Dissemination_December_2026_V2.zip`, with the registry
     as of 2026-12-14. https://download.cms.gov/nppes/NPI_Files.html
 - Positions come from the Census Geocoder, else Medicare's supplier list
-  (dataset ct36-nrcq), else OpenStreetMap's search, and a few by hand from
-  [`data/corrections.csv`](../data/corrections.csv). Where the Census and
+  (dataset ct36-nrcq), else OpenStreetMap's search, and 181 by hand from
+  [`data/corrections.csv`](../data/corrections.csv), each with the page it comes from. Where the Census and
   the supplier list are over 1 km apart, the one with a pharmacy mapped on
   OpenStreetMap next to it wins. The column `located_by` says which. A
   pharmacy that none of them could place has no position, and isn't loaded.

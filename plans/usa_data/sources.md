@@ -155,7 +155,7 @@ domain.
 | Page | https://nces.ed.gov/programs/edge/Geographic/SchoolLocations |
 | File | https://nces.ed.gov/programs/edge/data/EDGE_GEOCODE_PUBLICSCH_2526.zip, published December 11, 2026 |
 | Size | 30 MB. Only the `.TXT` inside is needed, 22 MB |
-| Format | Separated by `\|`, **without a header row**. Latin-1 |
+| Format | Separated by `\|`, **without a header row**. UTF-8 |
 | Columns, in order | `NCESSCH`, `LEAID`, `NAME`, `OPSTFIPS`, `STREET`, `CITY`, `STATE`, `ZIP`, `STFIP`, `CNTY`, `NMCNTY`, `LOCALE`, `LAT`, `LON`, `CBSA`, `NMCBSA`, `CBSATYPE`, `CSA`, `NMCSA`, `CD`, `SLDL`, `SLDU`, `SCHOOLYEAR` |
 
 Which schools are online only is in another NCES file, the school characteristics
@@ -191,7 +191,7 @@ domain.
 | --- | --- |
 | Page | https://www.imls.gov/research-evaluation/surveys/public-libraries-survey-pls |
 | File | https://www.imls.gov/sites/default/files/2026-06/pls_fy2024_csv.zip, 3 MB. Only `pls_fy24_outlet_pud24i.csv` inside is needed, with one row for each library building |
-| Format | Comma-separated, with a header row. Latin-1 |
+| Format | Comma-separated, with a header row. Windows-1252 |
 | Columns used | `STABR`, `FSCSKEY`, `FSCS_SEQ`, `LIBNAME`, `ADDRESS`, `CITY`, `ZIP`, `C_OUT_TY`, `STATSTRU`, `LONGITUD`, `LATITUDE`, `CENTRACT` |
 | Documentation | [User's guide](https://www.imls.gov/sites/default/files/2026-06/PublicLibrariesSurvey_FiscalYear2024_DataDocumentationandUsersGuide.pdf) |
 

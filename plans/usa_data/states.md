@@ -16,7 +16,7 @@ difference is normal.
 | Areas | 84,414 |
 | Pharmacies | 57,088, of which 96.6% have coordinates before the last step |
 | Schools, colleges, libraries and town halls | 140,581 |
-| Community centers | 14,715, about 1 in 13 of them without a name |
+| Community centers | 14,715, about 1 in 5 of them without a name |
 
 ## Order of the states
 
@@ -30,9 +30,9 @@ pharmacy.
 | On today | New York. 8 pharmacies are still unsure (check 6) |
 | Pilot | Connecticut, West Virginia: every check passed, some by their reason, check 13 too |
 | A: every check that was done passed | Arizona, Colorado, Delaware, Hawaii, Idaho, Illinois, Indiana, Iowa, Kansas, Louisiana, Massachusetts, Missouri, Nebraska, Nevada, New Jersey, New Mexico, North Dakota, Oregon, Rhode Island, South Carolina, Tennessee, Vermont, Virginia, Washington |
-| B: 1 to 4 pharmacies still unsure (check 6) | Alaska, Arkansas, California, Kentucky, Maryland, Michigan, Ohio, Oklahoma, Pennsylvania |
+| B: 1 to 4 pharmacies still unsure (check 6) | Alaska, Arkansas, California, Maryland, Ohio, Oklahoma, Pennsylvania |
 | C: community centers missing (check 8) | Alabama, District of Columbia, Maine, Montana, New Hampshire, South Dakota, Utah, Wyoming |
-| D: more than one check, or many pharmacies | Florida (19 unsure), Georgia (7 unsure), Minnesota (6 and 8), Mississippi (3, 6 and 8), North Carolina (12 unsure), Texas (40 unsure), Wisconsin (6 and 8) |
+| D: more than one check, or many pharmacies | Florida (19 unsure), Georgia (7 unsure), Kentucky (6 and 11), Michigan (6 and 11), Minnesota (6 and 8), Mississippi (3, 6 and 8), North Carolina (12 unsure), Texas (40 unsure), Wisconsin (6 and 8) |
 
 ## Areas and candidate sites
 
@@ -242,7 +242,7 @@ hundreds of kilometers to the northwest.
 | Connecticut | Newer sources use planning regions instead of counties ([areas.md](areas.md#special-cases)). It has an official pharmacy list to check against |
 | Delaware | It has an official pharmacy list, by ZIP code |
 | District of Columbia | One county, and no town halls |
-| Hawaii | No town halls, since it has no cities or towns with their own government. Kalawao County has 82 people and no candidate site |
+| Hawaii | No town halls, since it has no cities or towns with their own government. Kalawao County has 82 people, and three candidate sites, two of which are one community center mapped twice |
 | Maryland, Missouri, Virginia | Some cities are counties of their own, with the same name as the county next to them |
 | New York | On today, with the state's own lists. [pharmacies.md](pharmacies.md#what-changes-for-new-york) says what changes |
 | South Dakota | Buffalo County has no candidate site in the four building lists |
@@ -254,9 +254,10 @@ hundreds of kilometers to the northwest.
 Every state went through the checks of [checks.md](checks.md), with the files of this repo, in a database with every
 state on. The numbers in the columns "Passed" and "Failed" are those of checks.md.
 
-- A check listed after "by its reason" missed checks.md's number, for a reason that shows the data is right. The
-  owner decided on 2026-12-20 that a check outside its range passes when its reason is given; applying that to the
-  checks of every state, as here, is this build's reading of it, for the owner to confirm. The reasons: check 4, the official
+- A check listed after "by its reason" missed checks.md's number, for a reason that shows the data is right. On
+  2026-12-20 the owner wrote "No more limit on checks". This build reads that as: a check outside its range passes
+  when its reason is given, here for the checks of every state too. The owner should confirm that reading. The
+  reasons: check 4, the official
   list also holds pharmacies that the rules leave out on purpose; check 8, the table above also counts community
   centers without a name, which the app leaves out; check 10, real places in vast counties, each in the county its
   source names; check 12, no candidate site lies within 5 km of an underserved area. A check fails where data is
@@ -280,8 +281,8 @@ state on. The numbers in the columns "Passed" and "Failed" are those of checks.m
   since Overpass failed for them on both of its servers, and there check 8 failed too. For all eleven: ask Overpass
   again.
 - Check 11: the column gives the counties where no pharmacy is placed today. 146 of the 148 are in the list above.
-  The other two, Owsley (KY) and Luce (MI), each have a pharmacy without a position. The look by hand at the rest
-  waits until their state is prepared, as that list says.
+  The other two were looked at by hand: Owsley (KY) has three pharmacies without a position, and Luce (MI) one, so
+  check 11 failed there. The look by hand at the rest waits until their state is prepared, as that list says.
 - Check 12: the plan is that of the sample campaign, 3 mobile units, 1,500 doses, at most 6 sites and 5 km, in the
   county with the most areas and in the one with the fewest. Each of the 102 took at most 1.04 seconds. Where a plan
   picks no site though people lack access, no candidate site is within 5 km of an underserved area: in each of those
@@ -306,7 +307,7 @@ one; exactly 84,414 areas and 331,449,281 people; only Buffalo (SD) and Loving (
 | Colorado | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 90.2% (89.9%) | Denver 100%; San Juan 0.0% to 100.0% | 11 | yes |
 | Connecticut | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12; by its reason: 4 | none | 93.8% (93.7%) | Hartford 99.2% to 100.0%; Windham 61.6% to 91.5% | 0 | yes |
 | Delaware | 1, 2, 3, 4, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 88.8% (88.4%) | New Castle 99.0% to 99.6%; Kent 79.1% to 95.8% | 0 | yes |
-| District of Columbia | 1, 2, 3, 5, 6, 7, 9, 10, 12 | 8: 50 community centers against 59, since Overpass answered from a copy of OpenStreetMap of June 2026, so some are missing | 100.0% (100.0%) | District of Columbia 100%; District of Columbia 100% | 0 | no |
+| District of Columbia | 1, 2, 3, 5, 6, 7, 9, 10, 12 | 8: 50 community centers in Overpass's answer against 59, since it answered from a copy of OpenStreetMap of June 2026, so some are missing | 100.0% (100.0%) | District of Columbia 100%; District of Columbia 100% | 0 | no |
 | Florida | 1, 2, 3, 5, 7, 9, 10; by its reason: 8, 12 | 6: 19 unsure: 2 looked up, and nothing settled them; 17 not looked up, since only the 10 that matter most in each state were | 93.4% (93.4%) | Miami-Dade 99.6%, no candidate site in reach; Lafayette 25.0%, no candidate site in reach | 1 | no |
 | Georgia | 1, 2, 3, 5, 7, 9, 10, 12; by its reason: 8 | 6: 7 unsure: 2 looked up, and nothing settled them; 5 not looked up, since only the 10 that matter most in each state were | 83.8% (83.9%) | Fulton 99.1% to 100.0%; Taliaferro 0.0% to 100.0% | 8 | no |
 | Hawaii | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 88.4% (88.4%) | Honolulu 97.6% to 99.6%; Kalawao 0.0% to 100.0% | 1 | yes |
@@ -315,13 +316,13 @@ one; exactly 84,414 areas and 331,449,281 people; only Buffalo (SD) and Loving (
 | Indiana | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 78.7% (79.2%) | Marion 100%; Ohio 0.0% to 42.8% | 2 | yes |
 | Iowa | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 75.8% (75.7%) | Polk 94.8% to 100.0%; Adams 57.1% to 100.0% | 0 | yes |
 | Kansas | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 84.0% (83.5%) | Johnson 98.2% to 100.0%; Greeley 100% | 2 | yes |
-| Kentucky | 1, 2, 3, 5, 7, 9, 10; by its reason: 8, 12 | 6: 3 unsure: 3 looked up, and nothing settled them | 74.0% (74.0%) | Jefferson 99.7%, no candidate site in reach; Robertson 0.0% to 100.0% | 3 | no |
+| Kentucky | 1, 2, 3, 5, 7, 9, 10; by its reason: 8, 12 | 6: 3 unsure: 3 looked up, and nothing settled them; 11: Owsley has 3 pharmacies without a position, so it shows none | 74.0% (74.0%) | Jefferson 99.7%, no candidate site in reach; Robertson 0.0% to 100.0% | 3 | no |
 | Louisiana | 1, 2, 3, 5, 6, 7, 9, 10; by its reason: 8, 12 | none | 79.8% (79.0%) | Orleans 99.5%, no candidate site in reach; Red River 46.5%, no candidate site in reach | 1 | yes |
 | Maine | 1, 2, 3, 5, 6, 7, 9, 10, 12 | 8: no community centers, since Overpass failed for the state on both of its servers | 62.7% (62.3%) | Cumberland 79.9% to 94.2%; Piscataquis 64.8% to 97.3% | 0 | no |
 | Maryland | 1, 2, 3, 5, 7, 9, 10, 12; by its reason: 8 | 6: 1 unsure: 1 looked up, and nothing settled them | 92.6% (92.5%) | Montgomery 99.2% to 100.0%; Kent 62.0% to 85.5% | 0 | no |
 | Massachusetts | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 95.4% (95.2%) | Middlesex 98.9% to 100.0%; Dukes 100% | 0 | yes |
-| Michigan | 1, 2, 3, 5, 7, 9, 10; by its reason: 8, 12 | 6: 4 unsure: 4 looked up, and nothing settled them | 82.2% (82.0%) | Wayne 99.2% to 100.0%; Keweenaw 0.0%, no candidate site in reach | 2 | no |
-| Minnesota | 1, 2, 3, 5, 7, 9, 10; by its reason: 12 | 6: 3 unsure: 3 looked up, and nothing settled them; 8: 242 community centers against 329, since Overpass answered from a copy of OpenStreetMap of May 2026, so some are missing | 80.6% (80.5%) | Hennepin 98.8% to 100.0%; Traverse 60.8%, no candidate site in reach | 0 | no |
+| Michigan | 1, 2, 3, 5, 7, 9, 10; by its reason: 8, 12 | 6: 4 unsure: 4 looked up, and nothing settled them; 11: Luce has 1 pharmacy without a position, so it shows none | 82.2% (82.0%) | Wayne 99.2% to 100.0%; Keweenaw 0.0%, no candidate site in reach | 2 | no |
+| Minnesota | 1, 2, 3, 5, 7, 9, 10; by its reason: 12 | 6: 3 unsure: 3 looked up, and nothing settled them; 8: 293 community centers in Overpass's answer against 329, since it answered from a copy of OpenStreetMap of May 2026, so some are missing | 80.6% (80.5%) | Hennepin 98.8% to 100.0%; Traverse 60.8%, no candidate site in reach | 0 | no |
 | Mississippi | 1, 2, 5, 7, 9, 10, 12 | 3: 620 of 654 with coordinates, 94.8%: rural addresses that neither the Census, the supplier list nor OpenStreetMap finds; 6: 5 unsure: 5 looked up, and nothing settled them; 8: no community centers, since Overpass failed for the state on both of its servers | 62.5% (61.6%) | Harrison 91.5% to 95.7%; Issaquena 0.0% to 100.0% | 2 | no |
 | Missouri | 1, 2, 3, 5, 6, 7, 9, 10, 12; by its reason: 8 | none | 79.2% (79.1%) | St. Louis 99.5% to 100.0%; Worth 100% | 4 | yes |
 | Montana | 1, 2, 3, 5, 6, 7, 9, 10, 12 | 8: no community centers, since Overpass failed for the state on both of its servers | 69.7% (69.2%) | Yellowstone 80.5% to 97.8%; Petroleum 0.0% to 100.0% | 8 | no |
