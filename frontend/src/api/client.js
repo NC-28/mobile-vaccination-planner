@@ -36,7 +36,7 @@ export const SCENARIOS_KEY = 'Scenarios'
 // COUNTIES_RESP in server/area_endpoints.py
 export const COUNTIES_KEY = 'Counties'
 
-// the only state with areas and sites
+// the only state that's on
 const STATE = 'NY'
 export const COUNTIES_PATH = `${STATES_PATH}/${STATE}/counties`
 
