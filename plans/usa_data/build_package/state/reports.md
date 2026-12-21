@@ -881,3 +881,21 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 8, round 5
 Goal: not met yet. Left: phase 8, round 5, T8.3, T8.4, C8.1; phases 9 and 10, the pull request and item 14
+
+Phase 8, round 5: check 8 failed in DC and MN, whose Overpass answers are old, the groups again, and the minor findings. Turn 52
+Reached: round 4's findings, then the rows, groups, C8.1, S6, wiki/check.py and S4 again from 7e02958. No data changed, so S1, S2, S3 and the plans stand from round 4
+Changed: plans/usa_data/states.md (check 8 failed where a state's Overpass answer is from an older month than the newest ones and its community centers fall short: DC, June 2026, 50 against 59; MN, May 2026, 242 against 329; the note on check 8 and the reading of D4 named for the owner to confirm; "Ready" as every check that was done, with check 13 and check 11's look by hand where a county has no placed pharmacy; Publix #1646's store page linked; the groups A 24, B 9, C 8, D 7); plans/usa_data/rollout.md (the same groups; group B's text); not in git: tmp/scripts/table8.py reads each answer's date
+| Check | How | Real output | Passed |
+| the answers' dates | osm3s.timestamp_osm_base of each Overpass answer of community centers | 2026-12-20: 40; DC 2026-06-01T08:52:28Z; MN 2026-05-31T22:37:44Z; 9 states without an answer | as found |
+| C8.1 | table8.py run again, against the 51 rows of states.md; the groups against the rows by script | the same; "groups: A 24, B 9, C 8, D 7; states with NY and the pilot: 51; ready: 26" | yes |
+| wiki | wiki/check.py | "0 errors, 0 pages behind." | yes |
+| S6 | clean.sh 7e02958 | "no email address and no phone number in what the phase added" | yes |
+| C8.3, C8.4 | as round 4: no data changed | 102 plans, the slowest 1.04 s; back to NY, 5,411 areas, the diff empty | yes |
+| S4 | a new subagent with the first prompt and round 4's findings, tmp/review/08d | no important finding; round 4's important finding and four of its five minor ones fixed, the fifth mostly | yes |
+Found: by S4: fixed, DC and MN fail check 8 with their reason, and the reason holds in the other 40 (every answer within 3.2% of states.md's table, and the kept count equal to the named count in all 42); "Ready" and check 11's wording; the store page; group B's text (24 of its 25 unsure were looked up); the 51 rows worked out again without table8.py, all agreeing; the 181 corrections, each applied, each at its source's point, no state over 9 new. Minor, left for phase 9, whose T9.5 brings the plan's documents up to date and whose S4 reviews them: the reading of D4 should name both halves as the build's, since decisions.md holds only "No more limit on checks. continue"; Owsley (KY) has three pharmacies without a position, not one, and by the section's own rule check 11 fails in KY and MI, whose pharmacies there have none, which moves both from group B to D; Minnesota's "242 against 329" mixes the 51 unnamed with the 36 missing from the old copy (293 in the answer); the Hawaii note says Kalawao has no candidate site, where it has 3 since the checks; one line of 125 characters. Note, not in git: a dead line in table8.py. The further review against the phase, line by line: T8.1 to T8.5 done, C8.1 to C8.5 passed, C8.3 by D4 with its reason. Nothing important: phase 8 is done after 5 rounds, its minimum 2
+Tests changed: none
+Commit: 49f7a89 Fail check 8 where Overpass answered from an old copy, and say what is left in every state
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 9, round 1
+Goal: not met yet. Left: phases 9 and 10, the pull request and item 14

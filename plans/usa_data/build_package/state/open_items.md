@@ -1,27 +1,25 @@
 # Open items
 
-**Status, 2026-12-21, after turn 51:** phases 0 to 7 are done, and phase 8's rounds 1 to 4. Round 4's S4 found one
-important finding, so next is phase 8, round 5 (at most 6). Nothing runs, the run's database is stopped with its files
-kept, and 51 of the 90 turns are used.
+**Status, 2026-12-21, after turn 52:** phases 0 to 8 are done. Next is phase 9, round 1. Nothing runs, the run's
+database is stopped with its files kept, and 52 of the 90 turns are used.
 
 ## Next
 
-Phase 8, round 5: round 4's findings, then the rows again, S6, wiki/check.py if a source changed, and S4 again from
-7e02958. No data changes, so S1 and S2 only if something they read changes.
+Phase 9, round 1: It works. T9.1 to T9.6, checks C9.1 to C9.5: README.md, ARCHITECTURE.md,
+docs/data/geospatial_design.md, the READMEs of areas, vaccination_sites and candidate_sites, the plan (its README's
+status, rollout.md's ticks), and the search for what's outdated. Read "Docs to bring up to date afterwards" in
+`plans/usa_data/backend_changes.md` first, and the rows below that wait for phase 9. Write phase 9's start commit
+after its box in the tracker when it starts.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of round 4: 1431 passed in all in 286 seconds, and 578 in the frontend.
-2. The rows come from `tmp/scripts/table8.py`, the notes from `tmp/after/section8_head.md`; replace the section from
-   its heading to the end, with Windows line ends. S4's scripts: `tmp/review/08c`.
-3. DC's and MN's Overpass answers: `tmp/cache/candidates/osm_community_centres_DC.json` and `_MN.json`, their
-   `osm3s.timestamp_osm_base` from May and June 2026.
+   in `frontend/`. At the end of phase 8: 1431 passed in all in 286 seconds, and 578 in the frontend.
+2. C9.5 asks every number in the changed docs to be what `county_numbers.py --counts` and the files give: with only
+   NY on, 52 states, 3,221 counties, 5,411 areas, 56,061 vaccination sites and 151,463 candidate sites.
+3. states.md's rows come from `tmp/scripts/table8.py`, its notes from `tmp/after/section8_head.md`.
 
 ## Important, still open
 
-| Found in | What | The fix planned |
-| --- | --- | --- |
-| Phase 8, round 4, S4 | DC and MN pass check 8 "by its reason", but Overpass answered both from an old copy of OpenStreetMap: DC 50 against 59, none unnamed; MN 36 missing beyond the unnamed | Check 8 failed in both, with that reason; DC to group C, MN to D; the groups A 24, B 9, C 8, D 7 in states.md and rollout.md |
-| Phase 8, round 4, S4, minor | "every check passed" next to "two checks are left"; check 11 left only where a county has no placed pharmacy; Publix #1646's page not named in states.md; rollout's group B text and California; D4 applied to the checks of every state, the run's reading | Reworded; the store page's address in the note; the reading named for the owner to confirm |
+None.
 
 ## Passed by D4, with their reasons
 
@@ -40,6 +38,8 @@ Phase 8, round 5: round 4's findings, then the rows again, S6, wiki/check.py if 
 | Check 3 under 95%: Mississippi, 620 of 654. Montana passes since phase 8 | Phase 3, round 1 | The owner, as above | Rural addresses that no source finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
+| states.md, from phase 8's last S4: the reading of D4 should name both halves as the build's, since decisions.md holds only "No more limit on checks. continue"; Owsley (KY) has three pharmacies without a position, and by the section's rule check 11 fails in KY and MI (both from group B to D, in rollout.md too); Minnesota's row should give 293 in the answer against 329; the Hawaii note says Kalawao has no candidate site, where it has 3; one line of 125 characters | Phase 8, round 5 | Phase 9, T9.5 | Words of the plan's documents, which T9.5 brings up to date and phase 9's S4 reviews |
+| Whether a check of checks.md passes "by its reason", as states.md reads the owner's D4 for the checks of every state | Phase 8, rounds 4 and 5 | The owner, after the run | states.md says it's the build's reading, for the owner to confirm; phase 10's final report names it |
 | states.md's summary says about 1 in 13 community centers has no name; in the 42 states' answers, 2,821 of 13,553, about 1 in 5 | Phase 8, round 3, S4 | Phase 9, T9.5 | A measurement of the plan's, from 2026-12-17 |
 | 95 named community centers are mapped twice, a node and a way of one name within 100 m, among them 2 of Kalawao's 3 candidate sites | Phase 8, round 4, S4 | The owner | Older than phase 8, and under 1% of 10,732; the places' build step would need a rule for it |
 | Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1, written into `states.md` | Phase 5, round 8 | The owner | C5.4 passed by D4 with its reason |
