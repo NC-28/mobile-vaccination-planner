@@ -9,11 +9,10 @@ downloaded, built_data/ those that candidate_sites/build.py makes, and
 README.md says where each one came from. The rules are in
 plans/usa_data/candidate_sites.md.
 
-A site's county is the one its source names, if the 2020 Census has it and
-one of its areas is within MAX_KM_FROM_COUNTY of the place. Otherwise, and
-always in Connecticut, it's the county of the nearest area of the state that
-its source names. A place whose source names a county of another state is
-refused.
+A site's county is the one its source names, if the 2020 Census has it.
+Otherwise, and always in Connecticut, it's the county of the nearest area of
+the state that its source names. A place whose source names a county of
+another state is refused.
 Places that can't be used are skipped and counted by reason. The sites that
 people added stay as they are.
 
@@ -33,8 +32,7 @@ import counties.query as counties_qry
 import data.db_connect as dbc
 import states.query as states_qry
 from counties.load import read_counties
-from counties.query import MAX_KM_FROM_COUNTY
-from geo.distance import latitude, nearest, within_km
+from geo.distance import latitude, nearest
 from geo.points import make_point
 from security.owners import owned_by
 from states.load import read_covered_states
@@ -246,12 +244,11 @@ def read_candidates(codes=None):
     codes = set(states if codes is None else codes)
     counties = {county[counties_qry.FIPS]: county
                 for county in read_counties()}
-    state_areas, county_points = {}, {}
+    state_areas = {}
     for code in codes:
         areas = sorted(areas_load.read_areas([areas_load.tract_file(code)]),
                        key=lambda area: latitude(area[dbc.LOCATION]))
         state_areas[code] = areas, [area[dbc.LOCATION] for area in areas]
-        county_points.update(areas_load.points_by_county(areas))
 
     buildings, skipped = read_buildings(codes)
     sites = []
@@ -260,8 +257,7 @@ def read_candidates(codes=None):
         if named and named[counties_qry.STATE_FIPS] != states[building.state]:
             skipped.append((OTHER_STATE, building))
             continue
-        fips = county_of(building, counties, *state_areas[building.state],
-                         county_points)
+        fips = county_of(building, counties, *state_areas[building.state])
         county = counties[fips]
         sites.append({
             qry.NAME: building.name,
@@ -275,19 +271,15 @@ def read_candidates(codes=None):
     return sites, skipped
 
 
-def county_of(building, counties, areas, area_points, county_points):
+def county_of(building, counties, areas, area_points):
     """
     The FIPS code of a building's county: the one its source names, if it's
-    in counties, by FIPS, and one of its county_points is within
-    MAX_KM_FROM_COUNTY. Otherwise, and always in Connecticut, the county of
+    in counties, by FIPS. Otherwise, and always in Connecticut, the county of
     the nearest of areas, those of the building's state, whose points
     area_points are, sorted by latitude.
     """
-    fips = building.county
-    if (building.state != CONNECTICUT and fips in counties
-            and within_km(building.location, county_points[fips],
-                          MAX_KM_FROM_COUNTY)):
-        return fips
+    if building.state != CONNECTICUT and building.county in counties:
+        return building.county
     return areas[nearest(building.location, area_points)][
         areas_qry.COUNTY_FIPS]
 

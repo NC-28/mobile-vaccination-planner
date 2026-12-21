@@ -21,8 +21,7 @@ import data.db_connect as dbc
 import states.query as states_qry
 import vaccination_sites.query as sites_qry
 from data.checks import check_fields
-from counties.query import MAX_KM_FROM_COUNTY
-from geo.distance import latitude, within_km
+from geo.distance import latitude
 from geo.points import make_point, to_lat_lon
 from security.security import OWNER
 
@@ -102,17 +101,15 @@ def test_the_county_in_connecticut():
     areas = sorted(areas_load.read_areas([areas_load.tract_file('CT')]),
                    key=lambda area: latitude(area[dbc.LOCATION]))
     points = [area[dbc.LOCATION] for area in areas]
-    county_points = areas_load.points_by_county(areas)
     counties = {county[counties_qry.FIPS]: county
                 for county in counties_load.read_counties()}
     area = next(area for area in areas
-                if area[areas_qry.COUNTY_FIPS] != '09001'
-                and within_km(area[dbc.LOCATION], county_points['09001'],
-                              MAX_KM_FROM_COUNTY))
+                if area[areas_qry.COUNTY_FIPS] != '09001')
     building = load.Building(None, 'Town Hall', '', load.CONNECTICUT, '09001',
                              area[dbc.LOCATION])
-    assert load.county_of(building, counties, areas, points,
-                          county_points) == area[areas_qry.COUNTY_FIPS]
+    assert '09001' in counties
+    assert load.county_of(building, counties, areas,
+                          points) == area[areas_qry.COUNTY_FIPS]
 
 
 @pytest.fixture(scope='module')
@@ -207,7 +204,7 @@ def test_states_areas():
     areas = areas_load.read_areas(
         [areas_load.tract_file(code) for code in areas_load.TEST_STATES])
     dbc.load_docs(areas_qry.AREAS_COLLECTION, areas, db=dbc.TEST_DB)
-    yield areas_load.points_by_county(areas)
+    yield
     dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
 
 
@@ -221,21 +218,20 @@ def test_each_site_has_its_source_county_or_the_nearest_areas(
         test_states_areas, source_places, read_result):
     """
     The county its source names, outside Connecticut, where the 2020 Census
-    has it and an area of it is within MAX_KM_FROM_COUNTY. Else the county
-    of the nearest area of its source's state, as MongoDB finds it, not the
-    loader's distance code.
+    has it, however far. Else the county of the nearest area of its
+    source's state, as MongoDB finds it, not the loader's distance code.
     """
     state_fips = {state[states_qry.CODE]: state[states_qry.FIPS]
                   for state in load.read_covered_states()}
+    census = {county[counties_qry.FIPS]
+              for county in counties_load.read_counties()}
     named = {key: (state, county) for (key, (state, county, _))
              in source_places}
     kept = nearest = 0
     for site in read_result[0]:
         state, county = named[place_key(site[qry.SITE_TYPE], site[qry.NAME],
                                         site[dbc.LOCATION])]
-        if state != load.CONNECTICUT and within_km(
-                site[dbc.LOCATION], test_states_areas.get(county, []),
-                MAX_KM_FROM_COUNTY):
+        if state != load.CONNECTICUT and county in census:
             assert site[qry.COUNTY_FIPS] == county
             kept += 1
         else:
