@@ -1,34 +1,42 @@
 # Open items
 
-**Status, 2026-12-20, after turn 39:** stopped. Phases 0 to 4 are done, and phase 5 has had its six rounds, the
-most the workflow allows, with C5.1 still important. Nothing runs, the run's database is stopped with its files kept,
-and 39 of the 90 turns are used.
+**Status, 2026-12-20, after turn 40:** phases 0 to 4 are done, and phase 5's rounds 1 to 7. The owner's D4 lifts
+the limits of checks: C5.1 and C5.2 pass with their reasons. Next is phase 5, round 8. Nothing runs, the run's
+database is stopped with its files kept, and 40 of the 90 turns are used.
 
 ## Next
 
-The owner's decision on C5.1, C5.2 and C5.4, which can't pass within the rules: the plan's ranges don't fit what the
-sources hold, as rounds 1 to 6 show. For example:
+Phase 5, round 8: round 7's S4 findings.
 
-- that they pass with the reasons that the reports give, so phase 5 is done once C5.9 has no other important finding;
-- more tries of Overpass for the 9 states without community centers (AL, ME, MS, MT, NH, SD, UT, WI, WY): delete
-  their `.tries` files in `tmp/cache/candidates` and run the build step again; even then about 11,600 have a name;
-- a seventh round for phase 5, and for what.
+- Important 1: `county_of()` keeps the source's county whenever the 2020 Census has it, as candidate_sites.md
+  says, without the 100 km condition; the nearest area's county only for the rest and in Connecticut. Its test
+  holds that rule. Some sites in Alaska, Utah and Nevada change county, so C5.3, C5.4 and C5.5 run again.
+- Important 2: `test_checks_9_and_10_find_their_faults` builds check 10's sentence from `TOO_FAR` and `LOCATION`
+  again, and check 9's "has none" gets a constant in `data/state_checks.py`.
+- Minor 6, 7 and 8: the reports call check 10's lines sites, not schools; Overpass's answer keys named in one place;
+  the comment of `ENCODING` in `candidate_sites/build.py`.
+- Then `load.sh` with every state on, S3, S1, S2 if the README or page changes, the wiki, and S4 again. C5.4 passes
+  by D4 if its reason is found. The phase started at 54f02ed.
 
-The owner adds it to the goal line, which the run writes into `decisions.md`, and starts the goal again. Then:
-
-1. "Start of a run" in the workflow, with `tests.sh candidate_sites vaccination_sites data` and `npm test` in
-   `frontend/`. At the end of round 6: 55 passed in `candidate_sites`, 93 in `vaccination_sites`, 117 in `data`,
-   1427 in all, and 578 in the frontend. S1 takes about 9 minutes, so the Bash tool moves it to the background: wait
-   for its notice, and start S4 only after S1 has passed.
-2. What the decision allows. The phase started at 54f02ed. Then phase 6.
+1. If it's a new session: "Start of a run" in the workflow, with `tests.sh candidate_sites vaccination_sites data`
+   and `npm test` in `frontend/`. At the end of round 7: 55 passed in `candidate_sites`, 93 in `vaccination_sites`,
+   117 in `data`, 1427 in all, and 578 in the frontend. S1 takes about 9 minutes, so the Bash tool moves it to the
+   background: wait for its notice, and start S4 only after S1 has passed.
 
 ## Important, still open
 
 | Found in | What | For |
 | --- | --- | --- |
-| Phase 5, rounds 1 to 6 | C5.1: 10,732 community centers with a name, under 12,200. 9 states went without, since Overpass's first server was at capacity and its second gave errors; and nationally 1 in 5 have no name, not the 1 in 13 the range assumes, so all 51 states would give about 11,600. Check 8 fails in those 9 states too. MN's and DC's answers hold data from May and June 2026 | The owner: the run stopped after round 6 |
-| Phase 5, rounds 1 to 6 | C5.2: 477 schools in a detention center, against 607. The plan's own words find no more. About 2,800 community centers have no name, where the plan expects about 1,100 | The owner: the run stopped after round 6 |
-| Phase 5, rounds 1 to 6 | C5.4: 109 schools over 100 km from every area of their county: 103 in Alaska, 88 of them from any area, and 6 remote ones in Utah. The lines of round 6's S3 are in `tmp/s3_round6.txt` | The owner: the run stopped after round 6 |
+| Phase 5, round 7 | `county_of()` keeps the source's county only when one of its areas is within 100 km, which T5.3 doesn't say: about 25 remote schools move to a neighbor county | Phase 5, round 8 |
+| Phase 5, round 7 | `test_checks_9_and_10_find_their_faults` types check 10's sentence and "has none" | Phase 5, round 8 |
+| Phase 5, rounds 1 to 7 | C5.4: 109 sites over 100 km from every area of their county, 103 in Alaska and 6 in Utah, before round 8's change of the county rule | Phase 5, round 8: measured again, and passes by D4 if its reason is found |
+
+## Passed by D4, with their reasons
+
+| Check | Measured | Reason |
+| --- | --- | --- |
+| C5.1 | 10,732 community centers with a name, against 12,200 to 15,000 | 9 states went without after their 8 tries of Overpass (AL, ME, MS, MT, NH, SD, UT, WI, WY); about 1 in 5 has no name, not 1 in 13, so all 51 would give about 11,600. MN's and DC's answers hold data from May and June 2026 |
+| C5.2 | 477 schools in a detention center, against 607 | The plan's words match 477 names in the file, 484 anywhere on a line. The 9 states have no community centers, and DC and MN are 15% and 11% under states.md |
 
 ## Waiting for a later phase
 
@@ -39,7 +47,7 @@ The owner adds it to the goal line, which the run writes into `decisions.md`, an
 | Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | S1 takes 713 seconds since phase 5, against 231 at the start (C0.4). Since phase 4, 304: `data/tests/test_loaders.py`, `access/tests/test_baseline.py`, `deployments/tests/conftest.py`, and the server's `test_access.py`, `test_deployments.py`, `test_sites.py` and `test_swagger.py` read the whole pharmacy file. `test_a_site_in_a_very_wide_county` takes Clark County's pharmacy from it: Nevada is among `TEST_STATES`; it also types 'NV' apart from `CLARK`, and runs for candidate sites too | Phase 4, rounds 1 and 3 | Phase 6, T6.2 and C6.2 | C6.2 allows a quarter more than C0.4. The loader's own tests read only `TEST_STATES` since round 3 |
-| The tests of `deployments`, `routing` and the server still load the candidate sites of every state, about 154,000 against 7,240 before: `deployments/tests/conftest.py`, `deployments/tests/test_route.py`, `routing/tests/conftest.py`, `server/tests/test_deployments.py` | Phase 5, rounds 2 to 6 | Phase 6, T6.2 | Only `candidate_sites`' own tests read the states that are on |
+| The tests of `deployments`, `routing` and the server still load the candidate sites of every state, about 154,000 against 7,240 before: `deployments/tests/conftest.py`, `deployments/tests/test_route.py`, `routing/tests/conftest.py`, `server/tests/test_deployments.py` | Phase 5, rounds 2 to 6 | Phase 6, T6.2 | Only `candidate_sites`' own tests read the states that are on. Also `test_a_state_without_its_area_file_fails` reads every source file only to skip it, and `data/tests/test_loaders.py` reads every state's places |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
@@ -73,10 +81,10 @@ The owner adds it to the goal line, which the run writes into `decisions.md`, an
 | 5, rounds 3 to 6 | A place gets a county of the state its source names, so one that lies across a state line is refused only when its source names another state's county (9 places); a town hall or a Connecticut place across the line gets a far county of its named state, and only check 10 would show it | The plan's rule or this one is the owner's call. The wiki says how it works |
 | 5, rounds 3 to 6 | The test of each place takes its reasons from the rule functions | The typed tests hold each rule apart |
 | 5, rounds 3 to 6 | `nces_online_schools.csv` holds the 79 schools new since the characteristics that are named online too, which T5.2 doesn't say | candidate_sites.md's rule needs them, and only the build step can tell them. The README and the wiki say so |
-| 5, round 6 | `ENCODING` replaced 'utf-8' in the pharmacy build step's own caches too, and `candidate_sites/build.py` reads the characteristics' answers with it | Round 5's S4 asked for the cache reads; the value is the same. No round left |
-| 5, round 6 | `vaccination_sites/README.md`'s sentence about running the build again changed in round 5, a side fix | It said the same as the places' README, which round 5 fixed. No round left |
+| 5, round 6 | `ENCODING` replaced 'utf-8' in the pharmacy build step's own caches too, and `candidate_sites/build.py` reads the characteristics' answers with it | Round 5's S4 asked for the cache reads: the module's own files in its one encoding, the same value |
+| 5, round 6 | `vaccination_sites/README.md`'s sentence about running the build again changed in round 5, a side fix | It was wrong, since the build never prints "done", and said the same as the places' README, which round 5 fixed |
+| 5, round 7 | One more try of Overpass for the 9 states without community centers would close check 8 there | Each used the 8 tries that the workflow allows, and D4 lifts the limits of checks, not of the sources |
 | 5, round 6 | c6a604c and e86ef0c each hold three changes | Committed and pushed; a rewrite of the branch's history isn't the run's |
-| 5, round 6 | A state that went without community centers is never asked again, since its `.tries` file stays at the limit, and the README doesn't say to delete those files | No round left. "Next" above says how |
 
 ## Checks that fail on purpose
 

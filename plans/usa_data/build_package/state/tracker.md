@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 39
+Turns: 40
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -133,8 +133,8 @@ Start: 2a63c55
   - [x] T5.6 The checks
   - [x] T5.7 Tests
   - [x] T5.8 New York afterwards
-  - [ ] C5.1 How many of each
-  - [ ] C5.2 What's left out, and each state
+  - [x] C5.1 How many of each
+  - [x] C5.2 What's left out, and each state
   - [x] C5.3 Counties without any site
   - [ ] C5.4 Where they are
   - [x] C5.5 Broome
@@ -149,6 +149,8 @@ Start: 2a63c55
   - [x] Round 4: a place that names a county of another state refused first, the build step's writing shared, and the review's minor findings
   - [x] Round 5: the library survey's Windows encoding, a load of some states touching only them, one encoding for the built files, two README lines
   - [x] Round 6: the built files' encoding where they're read, the test of checks 9 and 10 written out, the colleges' office and closed cases
+  - [x] Round 7: the owner's decision D4: C5.1, C5.2 and C5.4 with their reasons, the README on asking a state again, and S4
+  - [ ] Round 8: the source's county as T5.3 says it, check 10's sentence from its constants, Overpass's keys named, and S4
 - [ ] Phase 6: The rest of the backend
   - [ ] T6.1 Indexes
   - [ ] T6.2 Quick tests
