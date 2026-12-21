@@ -1,6 +1,6 @@
 ---
 sources: states/, counties/, areas/, vaccination_sites/, candidate_sites/, docs/data/geospatial_design.md
-checked: 87b1022
+checked: 47789a8
 ---
 
 # Places: states, counties, areas, vaccination sites, candidate sites
