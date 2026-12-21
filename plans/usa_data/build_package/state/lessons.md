@@ -27,8 +27,9 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - Git converts Windows line ends here (`core.autocrlf`). A raw file that has them stays byte for byte only with a line
   in `.gitattributes`, such as `candidate_sites/raw_data/*.txt -text`. `git ls-files --eol` shows how git keeps it.
 - A `cd` in a Bash command moved the session again, into `tmp/downloads`. Download with `-o <path>` from the top.
-- S1 takes over 10 minutes since phase 5, so the Bash tool moves it to the background: wait for its notice, and run
-  nothing else on the database meanwhile.
+- S1 took over 10 minutes in phase 5, and about 4.5 since phase 6 read only `TEST_STATES`: give it the timeout of
+  600000. If the Bash tool moves it to the background, wait for its notice, and run nothing else on the database
+  meanwhile.
 - Stopping `npm run preview` as a task leaves Vite listening. Find the process on the port, check its command line,
   and stop it.
 
@@ -50,6 +51,9 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
   differs on every line: put CRLF back before the commit.
 - Start S4 only after S1 has passed: in phase 5, round 5, S1 found a regression after S4 had started, and S4 had to
   be stopped and started again on the corrected code.
+- An S1 that's stopped before its end leaves what its fixtures stored in `seDB_test`, since their teardowns never
+  run. A site with an owner then stays, because the loader keeps people's own sites, and the server's access tests
+  fail (17 == 18 in turn 44). The failed run's teardowns drop it: run S1 again before looking for a bug.
 - Undo a break made on purpose with `git checkout` only once the fix it tries is committed: a checkout before that
   takes the fix away too, and the tool refuses it.
 - A reviewer may call a finding minor and still name a project rule, or the other way round. The workflow's definition

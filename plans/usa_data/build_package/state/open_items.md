@@ -1,24 +1,25 @@
 # Open items
 
-**Status, 2026-12-20, after turn 43:** phases 0 to 5 are done, and phase 6's round 1. Round 2 was begun and stopped
-at the owner's word (D5), with S1 stopped before its result. Next is phase 6, round 2, from its start, in a new
-session. Nothing runs, the run's database is stopped with its files kept, and 43 of the 90 turns are used.
+**Status, 2026-12-20, after turn 44:** phases 0 to 5 are done, and phase 6's rounds 1 and 2. Next is phase 6,
+round 3, for two findings that are important by the workflow's rules. Nothing runs, the run's database is stopped
+with its files kept, and 44 of the 90 turns are used.
 
 ## Next
 
-Phase 6, round 2: It holds (independent). S4 from d3c1f4e, asked as the phase says whether any test is now weaker
-than before or skips something that only the whole data would show; checks C6.2, C6.6 to C6.8. Then phase 7.
-
-S1 of turn 43 was still in the server's tests after about 6 minutes, where round 1's whole run took 273
-seconds: run S1 alone first, and if it takes over 289 seconds, find the server's slowest tests (`--durations`).
+Phase 6, round 3: the findings of round 2's S4, then S1, S2 at the end of the phase, S6, wiki/check.py, and S4 again
+from d3c1f4e (C6.8). Then phase 7.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh data states access routing` and `npm test`
-   in `frontend/`. At the end of round 1: 1431 passed in all in 273 seconds (at most 289 for C6.2), and 578 in the
+   in `frontend/`. At the end of round 2: 1431 passed in all in 266 seconds (at most 289 for C6.2), and 578 in the
    frontend. Start S4 only after S1 has passed.
 
 ## Important, still open
 
-None.
+| Found in | What | The fix planned |
+| --- | --- | --- |
+| Phase 6, round 2, S4 | `states/tests/test_load.py:58` compares `in_states()`'s filter dict, so it repeats how the code looks; and no test loads sites without codes, the path of `make load_data`, and sees a stray one deleted | A test that loads a small file of real pharmacy rows with codes, keeping another state's site, and without codes, deleting it; the dict test goes |
+| Phase 6, round 2, S4 | `wiki/flows/data-load.md:45` holds the seconds and memory measured on this computer in this build | Those words out; the wiki keeps what the code does |
+| Phase 6, round 2, S4, minor | `wiki/packages/places.md:40` names the dict test for the deletion; `wiki/testing.md:22` doesn't say that those tests pair the areas of the states that are on with the sites of `TEST_STATES`, true only while `states_on.txt` is within `TEST_STATES`; `raw_sites`'s docstring in `server/tests/test_sites.py:96` | Correct them with the fix above |
 
 ## Passed by D4, with their reasons
 
@@ -77,6 +78,8 @@ None.
 | 5, round 8 | The refusal loses real places, such as Pleasant Valley Elem/Jr High in Owyhee ID, whose address is in Oregon: one of the 9 | The plan's rule; the owner's call |
 | 5, round 8 | `candidate_sites/build.py` types GeoJSON's own words, 'type', 'Feature', 'Point' and 'FeatureCollection' | Written in one place, and no code reads them: the loader reads only `GEOMETRY`'s `COORDINATES` and `PROPERTIES` |
 | 6, round 1 | `test_a_state_without_its_area_file_fails` reads every source file of the places for none of them | A few seconds: the places' files are national, so any state's read reads them all |
+| 6, round 2 | `vaccination_sites/load.py` reads a pharmacy's state by its address's `STATE_CODE` and deletes by its county's state | Check 5 holds them to be the same, 0 of 56,056 differ, and the wiki says so |
+| 6, round 2 | No test holds that a pharmacy load with codes keeps the other states' sites | Only tests pass codes, and the shared `in_states()` filter has that test in the places' loader. Round 3's test of the load may cover it |
 | 5, round 6 | c6a604c and e86ef0c each hold three changes | Committed and pushed; a rewrite of the branch's history isn't the run's |
 
 ## Checks that fail on purpose
