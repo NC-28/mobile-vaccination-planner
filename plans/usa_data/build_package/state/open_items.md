@@ -1,28 +1,27 @@
 # Open items
 
-**Status, 2026-12-21, after turn 50:** phases 0 to 7 are done, and phase 8's rounds 1 to 3. Round 3's S4 found
-important findings, so next is phase 8, round 4 (at most 6). Nothing runs, the run's database is stopped with its files
-kept, and 50 of the 90 turns are used.
+**Status, 2026-12-21, after turn 51:** phases 0 to 7 are done, and phase 8's rounds 1 to 4. Round 4's S4 found one
+important finding, so next is phase 8, round 5 (at most 6). Nothing runs, the run's database is stopped with its files
+kept, and 51 of the 90 turns are used.
 
 ## Next
 
-Phase 8, round 4: round 3's findings, then S3 for all 51, S1, wiki/check.py, S6, S2 and S4 again from 7e02958.
+Phase 8, round 5: round 4's findings, then the rows again, S6, wiki/check.py if a source changed, and S4 again from
+7e02958. No data changes, so S1 and S2 only if something they read changes.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of round 3: 1431 passed in all in 283 seconds, and 578 in the frontend.
-2. The rows of states.md come from `tmp/scripts/table8.py` (S3's output in `tmp/after/s3_all.txt`, the plans in
-   `tmp/after/plans8.jsonl`); its notes from `tmp/after/section8_head.md`. Write both again, then replace the
-   section from its heading to the end, with Windows line ends, as round 3 did.
-3. Kalispell and Marlton: their supplier list points are in `tmp/after/zcta8.json`; why, the supplier list's page.
+   in `frontend/`. At the end of round 4: 1431 passed in all in 286 seconds, and 578 in the frontend.
+2. The rows come from `tmp/scripts/table8.py`, the notes from `tmp/after/section8_head.md`; replace the section from
+   its heading to the end, with Windows line ends. S4's scripts: `tmp/review/08c`.
+3. DC's and MN's Overpass answers: `tmp/cache/candidates/osm_community_centres_DC.json` and `_MN.json`, their
+   `osm3s.timestamp_osm_base` from May and June 2026.
 
 ## Important, still open
 
 | Found in | What | The fix planned |
 | --- | --- | --- |
-| Phase 8, round 3, S4 | 1508881129 Kalispell and 1871636894 Marlton went out wrongly: the Census's match dropped the street's direction, and its point is in another town's ZIP code area (59936, 08055), the supplier list's in the pharmacy's own | Each decided one by one, to the supplier list's point, with its page as why |
-| Phase 8, round 3, S4 | Check 8 shown passed in 39 states against the named community centers, where states.md's table counts every one; check 4 in CT the same kind of case, shown failed | One rule, by the owner's decision D4: passed by its reason where the data is right and only the reference or the check's assumption is off (checks 4, 8's unnamed ones, 10, 12), marked in the rows; failed where data is missing or unsure (3, 6, 8 without any) |
-| Phase 8, round 3, S4 | "Ready" and rollout.md's group A leave out that check 13 was done only in the pilot and check 11's look by hand is open | Both named in "Ready", in the groups and in rollout.md |
-| Phase 8, round 3, S4, minor | The plans' time (0.96 s, not 1.02); Texas's check 4 share as checks.md asks; Delaware's wording; rollout's group B advice; "1 remote places" | Corrected with the above |
+| Phase 8, round 4, S4 | DC and MN pass check 8 "by its reason", but Overpass answered both from an old copy of OpenStreetMap: DC 50 against 59, none unnamed; MN 36 missing beyond the unnamed | Check 8 failed in both, with that reason; DC to group C, MN to D; the groups A 24, B 9, C 8, D 7 in states.md and rollout.md |
+| Phase 8, round 4, S4, minor | "every check passed" next to "two checks are left"; check 11 left only where a county has no placed pharmacy; Publix #1646's page not named in states.md; rollout's group B text and California; D4 applied to the checks of every state, the run's reading | Reworded; the store page's address in the note; the reading named for the owner to confirm |
 
 ## Passed by D4, with their reasons
 
@@ -42,6 +41,7 @@ Phase 8, round 4: round 3's findings, then S3 for all 51, S1, wiki/check.py, S6,
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
 | states.md's summary says about 1 in 13 community centers has no name; in the 42 states' answers, 2,821 of 13,553, about 1 in 5 | Phase 8, round 3, S4 | Phase 9, T9.5 | A measurement of the plan's, from 2026-12-17 |
+| 95 named community centers are mapped twice, a node and a way of one name within 100 m, among them 2 of Kalawao's 3 candidate sites | Phase 8, round 4, S4 | The owner | Older than phase 8, and under 1% of 10,732; the places' build step would need a rule for it |
 | Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1, written into `states.md` | Phase 5, round 8 | The owner | C5.4 passed by D4 with its reason |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
