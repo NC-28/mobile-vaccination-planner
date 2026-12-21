@@ -10,6 +10,8 @@ import data.db_connect as dbc
 import states.load as load
 from geo.points import to_lat_lon
 
+FIELD = 'state_fips'  # any field that holds a state's FIPS code
+
 
 def read_rows(path, encoding='utf-8'):
     with open(path, newline='', encoding=encoding) as f:
@@ -51,3 +53,13 @@ def test_state_missing_from_census_stops_the_load(tmp_path, csv_rows):
         writer.writerow(row)
     with pytest.raises(ValueError, match='Bad row'):
         load.read_states(path)
+
+
+def test_in_states_finds_the_docs_of_those_states(csv_rows):
+    """By their FIPS codes, from the Census file; for None, every doc."""
+    census = read_rows(load.CENSUS_STATES, encoding='utf-8-sig')
+    census_fips = {row['STNAME']: row['STATEFP'] for row in census}
+    few = csv_rows[:3]
+    assert load.in_states(FIELD, [row['Abbrev'] for row in few]) == {
+        FIELD: {'$in': [census_fips[row['State']] for row in few]}}
+    assert load.in_states(FIELD, None) == {}

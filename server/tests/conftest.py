@@ -2,6 +2,7 @@ import functools
 
 import pytest
 
+import areas.load as areas_load
 import data.db_connect as dbc
 import security.accounts as accounts
 import server.shared as shared
@@ -10,10 +11,12 @@ import server.shared as shared
 @pytest.fixture(scope='session')
 def read_raw():
     """
-    Gives the sites a loader reads from its raw files, read only once: the
-    candidate site files take several seconds. Copy a site to change it.
+    Gives the sites a loader reads from its raw files in the states of
+    TEST_STATES, read only once: the candidate site files take several
+    seconds. Copy a site to change it.
     """
-    return functools.cache(lambda read_sites: read_sites()[0])
+    return functools.cache(
+        lambda read_sites: read_sites(codes=areas_load.TEST_STATES)[0])
 
 
 @pytest.fixture

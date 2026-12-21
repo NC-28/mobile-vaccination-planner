@@ -24,7 +24,7 @@ from counties.load import read_counties
 from counties.query import MAX_KM_FROM_COUNTY
 from geo.points import make_point
 from security.owners import owned_by
-from states.load import read_covered_states
+from states.load import in_states, read_covered_states
 
 DEFAULT_CAPACITY = 100  # the optimizer doesn't use it
 
@@ -34,15 +34,17 @@ BAD_LOCATION = (f'invalid, in no county, or over {MAX_KM_FROM_COUNTY} km '
                 'from its county')
 
 
-def read_sites(file_path=build.BUILT_FILE):
+def read_sites(file_path=build.BUILT_FILE, codes=None):
     """
-    Return (sites, skipped): a document for each usable row, and a
-    (reason, row) pair for each skipped row.
+    Return (sites, skipped): a document for each usable row of the states
+    with these codes, by default every state, and a (reason, row) pair for
+    each skipped row.
     """
     counties = {county[counties_qry.FIPS]: county
                 for county in read_counties()}
     with open(file_path, newline='', encoding=build.ENCODING) as csvfile:
-        rows = list(csv.DictReader(csvfile))
+        rows = [row for row in csv.DictReader(csvfile)
+                if codes is None or row[build.STATE_CODE] in codes]
     # the areas of the states that the file's counties are in
     in_file = {counties[row[build.COUNTY]][counties_qry.STATE_FIPS]
                for row in rows if row[build.COUNTY] in counties}
@@ -85,15 +87,18 @@ def _to_doc(row, counties, area_points):
     }, None
 
 
-def load_sites(db=dbc.SE_DB, file_path=build.BUILT_FILE):
+def load_sites(db=dbc.SE_DB, file_path=build.BUILT_FILE, codes=None):
     """
     Make the sites in the vaccination_sites collection that nobody owns the
-    same as the usable pharmacies of the file.
+    same as the usable pharmacies of the file in the states with these
+    codes, by default every state. With codes, other states' sites stay as
+    they are.
     Returns the skipped (reason, row) pairs.
     """
-    sites, skipped = read_sites(file_path)
-    dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db,
-                  index=qry.COUNTY_FIPS)
+    sites, skipped = read_sites(file_path, codes)
+    dbc.load_docs(qry.SITES_COLLECTION, sites,
+                  {**owned_by(None), **in_states(qry.STATE_FIPS, codes)},
+                  db=db, index=qry.COUNTY_FIPS)
     return skipped
 
 

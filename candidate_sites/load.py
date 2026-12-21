@@ -35,7 +35,7 @@ from counties.load import read_counties
 from geo.distance import latitude, nearest
 from geo.points import make_point
 from security.owners import owned_by
-from states.load import read_covered_states
+from states.load import in_states, read_covered_states
 
 # The service's answers, 2,000 places each, by name: a missing one is an
 # error, since the load would delete its sites otherwise
@@ -292,13 +292,9 @@ def load_candidates(db=dbc.SE_DB, codes=None):
     Returns the skipped (reason, place) pairs.
     """
     sites, skipped = read_candidates(codes)
-    loaded = {**owned_by(None)}
-    if codes is not None:
-        states = {state[states_qry.CODE]: state[states_qry.FIPS]
-                  for state in read_covered_states()}
-        loaded[qry.STATE_FIPS] = {'$in': [states[code] for code in codes]}
-    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, loaded, db=db,
-                  index=qry.COUNTY_FIPS)
+    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites,
+                  {**owned_by(None), **in_states(qry.STATE_FIPS, codes)},
+                  db=db, index=qry.COUNTY_FIPS)
     return skipped
 
 

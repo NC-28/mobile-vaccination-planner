@@ -1,8 +1,10 @@
 """
 Tests for what the five loaders have in common: each makes its collection the
-same as its source files, and writes only what differs.
+same as its source files, and writes only what differs. The site loaders load
+the states of TEST_STATES, never every state.
 """
 from collections import Counter
+from functools import partial
 
 import pytest
 
@@ -19,6 +21,7 @@ import vaccination_sites.load as sites_load
 import vaccination_sites.query as sites_qry
 
 NAME = 'name'
+FEW = areas_load.TEST_STATES
 IXSCAN = 'IXSCAN'  # MongoDB's step that reads an index
 # collection -> its loader, and what reads its source files
 LOADERS = {
@@ -29,10 +32,11 @@ LOADERS = {
     areas_qry.AREAS_COLLECTION: (
         areas_load.load_areas, areas_load.read_areas),
     sites_qry.SITES_COLLECTION: (
-        sites_load.load_sites, lambda: sites_load.read_sites()[0]),
+        partial(sites_load.load_sites, codes=FEW),
+        lambda: sites_load.read_sites(codes=FEW)[0]),
     candidates_qry.CANDIDATES_COLLECTION: (
-        candidates_load.load_candidates,
-        lambda: candidates_load.read_candidates()[0]),
+        partial(candidates_load.load_candidates, codes=FEW),
+        lambda: candidates_load.read_candidates(FEW)[0]),
 }
 # collection -> the field of its county, which most lookups go by
 BY_COUNTY = {
@@ -70,14 +74,19 @@ def test_loading_again_changes_nothing(collection):
 
 
 def test_loading_puts_right_what_differs(collection):
-    """One is missing, one has changed and one isn't in the files."""
+    """
+    One is missing, one has changed, and one isn't in the files, though it's
+    like a stored one, in its state.
+    """
     load, read_files = LOADERS[collection]
     before = stored(collection)
     missing, changed, *same = before
     found = dbc.get_collection(collection, db=dbc.TEST_DB)
     found.delete_one({NAME: missing[NAME]})
     found.update_one({NAME: changed[NAME]}, {'$set': {NAME: 'Changed'}})
-    found.insert_one({NAME: 'Not in the files'})
+    found.insert_one({**{field: value for field, value in changed.items()
+                         if field != dbc.MONGO_ID},
+                      NAME: 'Not in the files'})
     touched = {missing[NAME], changed[NAME]}
     load(db=dbc.TEST_DB)
     after = stored(collection)

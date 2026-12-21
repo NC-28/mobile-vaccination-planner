@@ -51,6 +51,17 @@ def read_covered_states():
     return [state for state in read_states() if state[CODE] not in LATER]
 
 
+def in_states(field, codes):
+    """
+    A filter for the docs whose field holds the FIPS code of one of the
+    states with these codes, such as NY. For None, it's for every doc.
+    """
+    if codes is None:
+        return {}
+    fips = {state[CODE]: state[FIPS] for state in read_covered_states()}
+    return {field: {'$in': [fips[code] for code in codes]}}
+
+
 def _to_doc(row, fips_by_name):
     fips = fips_by_name[row['State']]
     return {
