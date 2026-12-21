@@ -19,20 +19,28 @@ const year = (text) => text.slice(0, 4)
 const ROWS = {
   'Areas and their people': { readme: ['5,411 census tracts'], page: ['5,411 areas'], asOf: '2020 Census' },
   'Vaccination sites': {
-    readme: ['4,208 pharmacies, 22 of them just across the state line'],
-    page: ['4,208 pharmacies, 22 of them just across the state line'],
-    asOf: day(SITES.match(/dataset last updated (\d{4}-\d\d-\d\d)/)[1]),
+    readme: ['4,674 pharmacies in New York, and those of the other states'],
+    page: ['4,674 pharmacies in New York, and those of the other states'],
+    asOf: `${day(SITES.match(/networks as of (\d{4}-\d\d-\d\d)/)[1])} for the networks, ${day(SITES.match(/registry as of (\d{4}-\d\d-\d\d)/)[1])} for the registry`,
   },
-  'Public schools, libraries and colleges': {
-    readme: ['4,391 public schools', '762 libraries', '332 colleges'],
-    page: ['4,391 schools', '762 libraries', '332 colleges'],
-    asOf: `${day(PLACES.match(/downloaded on (\d{4}-\d\d-\d\d), renamed/)[1])}, when it was downloaded. The service gives no date`,
+  'Public schools': {
+    readme: ['4,831 public schools'],
+    page: ['4,831'],
+    asOf: `${(([, years, published]) => `The school year ${years}, published ${day(published)}`)(
+      PLACES.match(/school year (\d{4}-\d\d), published (\d{4}-\d\d-\d\d)/))}, and the characteristics of ${PLACES.match(/characteristics of (\d{4}-\d\d)/)[1]}`,
   },
+  Colleges: {
+    readme: ['305 colleges'],
+    page: ['305'],
+    asOf: `${(([, years, published]) => `${years}, published ${day(published)}`)(
+      PLACES.match(/program for (\d{4}-\d\d), published (\d{4}-\d\d-\d\d)/))}, and the directory of ${PLACES.match(/directory of (\d{4})/)[1]}`,
+  },
+  Libraries: { readme: ['1,055 libraries'], page: ['1,055'], asOf: `The survey of ${PLACES.match(/Public Libraries Survey (\d{4})/)[1]}` },
   'City, town and village halls': {
     readme: ['1,220 town halls'],
     page: ['1,220'],
     asOf: (([, first, last, got]) => `${day(got)}, when it was downloaded. Its records are from ${year(first)} to ${year(last)}`)(
-      PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. The query response is saved as downloaded on (\d{4}-\d\d-\d\d)/)),
+      PLACES.match(/between (\S+) and (\S+) \(`LOADDATE`\)\. Each file is a query response saved as downloaded on (\d{4}-\d\d-\d\d)/)),
   },
   'Community centers': { readme: ['535 community centers'], page: ['535'], asOf: day(PLACES.match(/data as of (\d{4}-\d\d-\d\d)/)[1]) },
   'Streets behind the maps': { readme: [], page: ["None. They're only to look at, and no number depends on them"], asOf: 'Today' },
@@ -56,9 +64,8 @@ test('every source with its date, its numbers and its link, as the docs have the
       expect(count).toContain(phrase)
     }
   }
-  // the page of the medicaid list is /d/, its file in the README /resource/
   for (const link of within(screen.getByRole('table')).getAllByRole('link')) {
-    expect(DOCS).toContain(link.getAttribute('href').replace('/d/', '/resource/'))
+    expect(DOCS).toContain(link.getAttribute('href'))
   }
   expect(container.textContent).toContain('Every loaded candidate site counts as big enough for 250 doses a day.')
   expect(screen.getByRole('link', { name: 'Open Database License' }).getAttribute('href')).toBe('https://www.openstreetmap.org/copyright')

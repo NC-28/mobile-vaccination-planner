@@ -18,6 +18,8 @@ from states.query import CODE, FIPS, STATES_COLLECTION
 RAW_DATA = os.path.join(os.path.dirname(__file__), 'raw_data')
 STATES_CSV = os.path.join(RAW_DATA, 'states.csv')
 CENSUS_STATES = os.path.join(RAW_DATA, 'census_states.txt')
+# not in the data of the 50 states and DC: Puerto Rico comes later
+LATER = ('PR',)
 
 
 def read_census_fips(file_path=CENSUS_STATES):
@@ -42,6 +44,22 @@ def read_states(file_path=STATES_CSV, census_path=CENSUS_STATES):
             except (KeyError, ValueError) as err:
                 raise ValueError(f'Bad row in {file_path}: {row}') from err
     return states
+
+
+def read_covered_states():
+    """Return the 50 states and DC: every state but those of LATER."""
+    return [state for state in read_states() if state[CODE] not in LATER]
+
+
+def in_states(field, codes):
+    """
+    A filter for the docs whose field holds the FIPS code of one of the
+    states with these codes, such as NY. For None, it's for every doc.
+    """
+    if codes is None:
+        return {}
+    fips = {state[CODE]: state[FIPS] for state in read_covered_states()}
+    return {field: {'$in': [fips[code] for code in codes]}}
 
 
 def _to_doc(row, fips_by_name):

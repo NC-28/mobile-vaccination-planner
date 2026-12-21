@@ -253,10 +253,11 @@ def create_geo_index(collection, db=SE_DB):
 
 
 @require_db
-def load_docs(collection, docs, filt=None, db=SE_DB):
+def load_docs(collection, docs, filt=None, db=SE_DB, index=None):
     """
     Make the docs in a collection that match filt the same as docs, writing
-    only what differs, and make sure it has its create_geo_index(). A doc
+    only what differs, and make sure it has its create_geo_index(), and an
+    index on the field index, if one is given, for lookups by it. A doc
     that's already stored keeps its _id. What's new is written before what's
     gone is deleted, so whoever reads meanwhile never misses one that stays.
     If this breaks off, doing it again puts it right.
@@ -270,6 +271,8 @@ def load_docs(collection, docs, filt=None, db=SE_DB):
     if by_id and len({doc[MONGO_ID] for doc in docs}) < len(docs):
         raise ValueError(f'{SAME_ID} {collection}')
     create_geo_index(collection, db=db)
+    if index:
+        client[db][collection].create_index(index)
     to_write = defaultdict(list)  # several docs can be the same
     for doc in docs:
         to_write[_contents(doc, by_id)].append(doc)

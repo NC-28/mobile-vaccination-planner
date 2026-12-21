@@ -1,6 +1,6 @@
 ---
 sources: campaigns/, mobile_units/, examples/
-checked: e8827bd
+checked: be6c53f
 ---
 
 # Campaigns, mobile units and the form helpers
@@ -20,7 +20,7 @@ checked: e8827bd
 - `server/campaign_endpoints.py` calls `campaigns/query.py` and `campaigns/form.py`, and `server/mobile_unit_endpoints.py` calls `mobile_units/query.py`. A campaign's `version` is made there (`version_of()`, `check_version()`). `as_shown()` lists the `actions` a campaign allows from `STATE_TABLE`, so the frontend needn't know them. It still copies which states can't be edited (`NOT_EDITABLE`) and the question for each action in `frontend/src/pages/CampaignsPage.jsx`, and the order of the states (`STEPS`) in `frontend/src/components/StatusScale.jsx`.
 - `deployments/optimize.py`: `optimize_campaign()` calls `next_status()` first. Its `_run()`, which scenarios use too, calls `check_settings()`. Then `optimize_campaign()` calls `save_results()`. `deployments/demo.py` and `deployments/route.py` also use these queries, and `routing/unit_assignment.py` reads unit fields by the names in `mobile_units/query.py`.
 - `campaigns/query.py` reads `areas` (a county must have areas) and `mobile_units` (through `get_units()`), and deletes results through `deployments/query.py`. It checks values with `check_radius()` and `check_count()` from `access/validation.py`, and `check_fields()` and `check_date()` from `data/checks.py`.
-- `mobile_units/query.py` reads `counties`: a base must be within `MAX_KM_FROM_COUNTY` of some county's center.
+- `mobile_units/query.py` reads `counties` and `areas`: a base must be within `MAX_KM_FROM_COUNTY` of some county's center or of the nearest area, which `read_nearest()` finds with the index on `location`. The center stays in the rule, since only the areas of the states that are on are loaded. The east of Kern County, California, is farther than that from every center.
 - Both store with `add()` and read with `owned_by()` from `security/owners.py`.
 - `campaigns/form.py` reads `areas` and `counties` for the county choices, `DEFAULT_CAPACITY` from `candidate_sites/query.py` and `DEFAULT_RADIUS_KM` from `access/validation.py`. The frontend's tests use a saved copy of the form, `frontend/src/testdata/form.json`.
 - The mobile unit form isn't described by the API. Its fields are in `frontend/src/pages/UnitsPage.jsx`.
@@ -42,6 +42,7 @@ checked: e8827bd
 ## Tests
 
 - `campaigns/tests/test_query.py`, `campaigns/tests/test_form.py` and `mobile_units/tests/` run on the test database. `campaigns/tests/test_lifecycle.py` and `examples/tests/` need none. Expected values come from `read_areas()` and `read_counties()` (the raw files), the diagram in `ARCHITECTURE.md`, and named constants. The tests read the database directly, not through the functions under test.
+- `mobile_units/tests/test_query.py` loads California's areas into the test database for a base near Ridgecrest, which only an area lets in, and one at sea.
 - `campaigns/tests/test_lifecycle.py` reads the `stateDiagram-v2` block in `ARCHITECTURE.md` and compares it with `STATE_TABLE`.
 - `campaigns/tests/test_query.py`: one case per bad field, the status after each kind of edit, conflicts, results deleted when no longer named, deleting, limits, owners. A test fails when a setting is added to `SETTINGS` without a test of its own.
 - `campaigns/tests/test_form.py` fills a campaign using only the description, and `add_campaign()` must accept it. `test_the_form_has_every_field` fails until a new field is in the form.

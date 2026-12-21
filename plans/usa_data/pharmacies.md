@@ -39,7 +39,13 @@ Look each ID up in the registry's monthly file. All 67,848 were in it.
 
 - **Name:** the shop name (type 3, "doing business as", in the second file), since the
   legal name is often a company nobody knows: "Wal-Mart Stores East LP" is "Walmart
-  Pharmacy 10-5087". 55,802 have one. The others go by their legal name.
+  Pharmacy 10-5087". 55,801 have one that isn't empty. The others go by their legal name.
+  Of several shop names, the newest counts, by the date the registry gives
+  it: the old ones stay in the registry. Of names from the same date, the
+  one that sorts last, and an empty name is none. Found while building: 11 stores
+  that Walgreens took over from Rite Aid still had their "Rite Aid" name
+  first, and 2 had no other. A shop name that starts with "Rite Aid" gives
+  way to the legal name, since that chain closed all its stores in 2025.
 - **Address:** the practice location, never the mailing address. Only the first five
   digits of the ZIP code.
 
@@ -88,8 +94,9 @@ The record in the database stays as it is today:
 | `capacity` | 100, as now. The optimizer doesn't use it |
 | `active` | True |
 
-When the same name is at the same address twice, keep one. That's about 300. Different
-pharmacies at one address all stay: about 1,000 addresses have more than one.
+When the same name is at the same address twice, keep one: 104 on 2026-12-19, comparing
+the name, street, city, state and ZIP code. Different pharmacies at one address all stay:
+242 addresses, by street and ZIP code, have more than one.
 
 Pharmacies are loaded for the whole country in one go, also while only some states are
 on. An area near a state line needs the pharmacies on the other side. This replaces
@@ -130,6 +137,9 @@ same pharmacy with its address written in another way.
 - **It doesn't prove that a pharmacy gives vaccines.** The app makes that assumption
   today too.
 - **Rural positions.** See [coordinates.md](coordinates.md#what-a-wrong-position-does).
+- **Names from the same date.** Of several shop names from a pharmacy's newest date, the
+  one that sorts last counts. For 67 CVS stores in Schnucks supermarkets, that's their old
+  name, "SCHNUCKS PHARMACY". A name changes nothing in who has access.
 
 ## What changes for New York
 

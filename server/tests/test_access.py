@@ -48,7 +48,7 @@ def loaded_data():
     """The real data in the test database, dropped afterwards."""
     states_load.load_states(db=dbc.TEST_DB)
     counties_load.load_counties(db=dbc.TEST_DB)
-    vs_load.load_sites(db=dbc.TEST_DB)
+    vs_load.load_sites(db=dbc.TEST_DB, codes=areas_load.TEST_STATES)
     # areas go in backwards, so no test can pass just by the stored order
     dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
     dbc.create_many(areas_qry.AREAS_COLLECTION, areas_load.read_areas()[::-1],

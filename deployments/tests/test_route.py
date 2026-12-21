@@ -6,6 +6,7 @@ are now, and compare its distances with MongoDB's.
 import pytest
 from bson import ObjectId
 
+import areas.load as areas_load
 import campaigns.lifecycle as lc
 import campaigns.query as campaigns_qry
 import candidate_sites.load as candidates_load
@@ -271,7 +272,8 @@ def test_sites_that_are_gone(results):
     assert candidates_qry.delete_site(gone, db=dbc.TEST_DB)
     assert plan(results) == before
     dbc.drop(candidates_qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
-    candidates_load.load_candidates(db=dbc.TEST_DB)
+    candidates_load.load_candidates(db=dbc.TEST_DB,
+                                    codes=areas_load.TEST_STATES)
     assert not any(candidates_qry.get_site(site_id, db=dbc.TEST_DB)
                    for site_id in ids(results[SELECTED_SITES]))
     assert plan(results) == before

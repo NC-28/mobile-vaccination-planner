@@ -1,6 +1,6 @@
 ---
 sources: data/db_connect.py, campaigns/lifecycle.py, campaigns/query.py, docs/access_contract.md, deployments/query.py, deployments/optimize.py, deployments/route.py, frontend/src/pages/HowPage.jsx, frontend/src/grid.js, access/optimizer.py, access/baseline.py, access/coverage.py, access/validation.py, candidate_sites/query.py, routing/schedule.py, server/campaign_endpoints.py, security/accounts.py, security/owners.py, security/captcha.py, security/security.py
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Glossary
@@ -26,7 +26,7 @@ A Deployed campaign has nothing to do with Vercel, and a deployment of a campaig
 | Access | A vaccination site that's active is within the radius of an area's point, in a straight line | `area_has_access()` in `access/baseline.py` |
 | Underserved | An area without access | `underserved_areas()` in `access/baseline.py` |
 | Radius | The service radius in km | `radius_km` on a campaign, `?radius=` in the API, `DEFAULT_RADIUS_KM` in `access/validation.py` |
-| Vaccination site | A pharmacy on the state's Medicaid list, or one a person added. The optimizer calls it a provider | collection `vaccination_sites`, `get_access_providers()` |
+| Vaccination site | A pharmacy in Medicare's drug plan networks, or one a person added. The optimizer calls it a provider | collection `vaccination_sites`, `get_access_providers()` |
 | Candidate site | A place that could host a clinic for a day: a school, library, college, town hall or community center. The site's pages call it a place | collection `candidate_sites`, `SITE_TYPES` in `candidate_sites/query.py` |
 | Loaded, own | A loaded item came from `make load_data` and has no owner. An own item was added by a person and has their `owner` | `owner`, `owned_by()` and `seen_by()` in `security/owners.py` |
 | Square | A letter and a number, like C4, to find something on the map | `frontend/src/grid.js` |

@@ -19,7 +19,7 @@ import SitesPage, { ADDED_BY, CLOSED, KINDS, OPEN, SITE_TYPES, YOU } from './Sit
 const COUNTY = '36007'
 const OTHER_COUNTY = '36107'
 const PICKER = <input aria-label="County" />
-const REASON = 'location is over 100 km from the center of its county'
+const REASON = 'location is over 100 km from the center of its county and from each of its areas'
 const HOURS = { days: ['Mon', 'Wed'], start: '09:00', end: '17:00' }
 
 // the sites of each kind: my own, one of them with something special, and the

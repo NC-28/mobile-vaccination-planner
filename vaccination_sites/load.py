@@ -2,8 +2,10 @@
 """
 Load pharmacies into the vaccination_sites collection.
 
-raw_data/medicaid_pharmacies.csv holds the pharmacy rows of the NYS Medicaid
-Enrolled Provider Listing, with its content kept exactly as downloaded.
+built_data/pharmacies.csv holds the open pharmacies of the 50 states and DC,
+most with their position and county. vaccination_sites/build.py makes it, and
+README.md says from what. Every state's pharmacies are loaded, also while
+the state is off, since an area near a state line needs those across it.
 Rows that can't be used are skipped and counted by reason. The sites that
 people added stay as they are.
 
@@ -11,99 +13,72 @@ Run from the repo root: python -m vaccination_sites.load
 """
 import collections
 import csv
-import os
 
+import areas.load as areas_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import states.query as states_qry
+import vaccination_sites.build as build
 import vaccination_sites.query as qry
-from areas.load import read_areas
 from counties.load import read_counties
 from counties.query import MAX_KM_FROM_COUNTY
-from geo.distance import distance_km
 from geo.points import make_point
 from security.owners import owned_by
-from states.load import read_states
-
-MEDICAID_PHARMACIES = os.path.join(os.path.dirname(__file__), 'raw_data',
-                                   'medicaid_pharmacies.csv')
+from states.load import in_states, read_covered_states
 
 DEFAULT_CAPACITY = 100  # the optimizer doesn't use it
-BORDER_KM = 10  # out-of-state sites this close to an area are kept
-
-# Values in the listing
-CLOSED_CHAIN = 'RITE AID'  # closed all its stores in 2025
-OUT_OF_STATE = 'OUT OF STATE'  # the county given outside New York
 
 # Why a row is skipped
-CLOSED = f'{CLOSED_CHAIN} (closed)'
-BAD_LOCATION = f'invalid or over {MAX_KM_FROM_COUNTY} km from its county'
-NOT_NEAR_AREA = f'out of state and over {BORDER_KM} km from every area'
-REPEAT = 'same pharmacy at the same location'
+NO_COORDINATES = 'no coordinates'
+BAD_LOCATION = (f'invalid, in no county, or over {MAX_KM_FROM_COUNTY} km '
+                'from its county')
 
 
-def county_key(name):
-    """Match 'St. Lawrence' (Census) with 'ST LAWRENCE' (the listing)."""
-    return name.upper().replace('.', '').replace(' ', '')
-
-
-def read_sites(file_path=MEDICAID_PHARMACIES):
+def read_sites(file_path=build.BUILT_FILE, codes=None):
     """
-    Return (sites, skipped): a document for each usable row, and a
-    (reason, row) pair for each skipped row.
+    Return (sites, skipped): a document for each usable row of the states
+    with these codes, by default every state, and a (reason, row) pair for
+    each skipped row.
     """
-    state_codes = {state[states_qry.FIPS]: state[states_qry.CODE]
-                   for state in read_states()}
-    counties = collections.defaultdict(list)  # state code -> its counties
-    for county in read_counties():
-        counties[state_codes[county[counties_qry.STATE_FIPS]]].append(county)
-    area_points = [area[dbc.LOCATION] for area in read_areas()]
+    counties = {county[counties_qry.FIPS]: county
+                for county in read_counties()}
+    with open(file_path, newline='', encoding=build.ENCODING) as csvfile:
+        rows = [row for row in csv.DictReader(csvfile)
+                if codes is None or row[build.STATE_CODE] in codes]
+    # the areas of the states that the file's counties are in
+    in_file = {counties[row[build.COUNTY]][counties_qry.STATE_FIPS]
+               for row in rows if row[build.COUNTY] in counties}
+    area_points = areas_load.points_by_county(areas_load.read_areas(
+        [areas_load.tract_file(state[states_qry.CODE])
+         for state in read_covered_states()
+         if state[states_qry.FIPS] in in_file]))
 
-    sites, skipped, loaded = [], [], set()
-    with open(file_path, newline='', encoding='utf-8') as csvfile:
-        for row in csv.DictReader(csvfile):
-            # Different pharmacies can share coordinates, so include the ID.
-            key = (row['mmis_id'], row['latitude'], row['longitude'])
-            if key in loaded:
-                site, reason = None, REPEAT
-            else:
-                site, reason = _to_doc(row, counties[row['state']],
-                                       area_points)
-            if site:
-                loaded.add(key)
-                sites.append(site)
-            else:
-                skipped.append((reason, row))
+    sites, skipped = [], []
+    for row in rows:
+        site, reason = _to_doc(row, counties, area_points)
+        if site:
+            sites.append(site)
+        else:
+            skipped.append((reason, row))
     return sites, skipped
 
 
 def _to_doc(row, counties, area_points):
-    """
-    Return (site, None), or (None, reason) if the row is skipped.
-    counties are those in the row's state.
-    """
-    if CLOSED_CHAIN in row['mmis_name'].upper():
-        return None, CLOSED
+    """Return (site, None), or (None, reason) if the row is skipped."""
+    if not row[build.LATITUDE] and not row[build.LONGITUDE]:
+        return None, NO_COORDINATES
+    county = counties.get(row[build.COUNTY])
     try:
-        location = make_point(row['latitude'], row['longitude'])
+        location = make_point(row[build.LATITUDE], row[build.LONGITUDE])
     except ValueError:
         return None, BAD_LOCATION
-    if row['county'] == OUT_OF_STATE:
-        if all(distance_km(location, p) > BORDER_KM for p in area_points):
-            return None, NOT_NEAR_AREA
-        county = min(counties,
-                     key=lambda c: distance_km(location, c[dbc.LOCATION]))
-    else:
-        name = county_key(row['county'])
-        county = next((c for c in counties
-                       if county_key(c[counties_qry.NAME]) == name), None)
-        if (not county or distance_km(location, county[dbc.LOCATION])
-                > MAX_KM_FROM_COUNTY):
-            return None, BAD_LOCATION
+    if not county or not qry.near_county(location, county,
+                                         area_points[row[build.COUNTY]]):
+        return None, BAD_LOCATION
     return {
-        qry.NAME: row['mmis_name'],
-        qry.ADDRESS: (f"{row['service_address']}, {row['city']}, "
-                      f"{row['state']} {row['zip_code']}"),
+        qry.NAME: row[build.NAME],
+        qry.ADDRESS: (f'{row[build.STREET_NAME]}, {row[build.TOWN]}, '
+                      f'{row[build.STATE_CODE]} {row[build.ZIP_CODE]}'),
         qry.STATE_FIPS: county[counties_qry.STATE_FIPS],
         qry.COUNTY_FIPS: county[counties_qry.FIPS],
         dbc.LOCATION: location,
@@ -112,14 +87,18 @@ def _to_doc(row, counties, area_points):
     }, None
 
 
-def load_sites(db=dbc.SE_DB):
+def load_sites(db=dbc.SE_DB, file_path=build.BUILT_FILE, codes=None):
     """
     Make the sites in the vaccination_sites collection that nobody owns the
-    same as the usable pharmacies.
+    same as the usable pharmacies of the file in the states with these
+    codes, by default every state. With codes, other states' sites stay as
+    they are.
     Returns the skipped (reason, row) pairs.
     """
-    sites, skipped = read_sites()
-    dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db)
+    sites, skipped = read_sites(file_path, codes)
+    dbc.load_docs(qry.SITES_COLLECTION, sites,
+                  {**owned_by(None), **in_states(qry.STATE_FIPS, codes)},
+                  db=db, index=qry.COUNTY_FIPS)
     return skipped
 
 

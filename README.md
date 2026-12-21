@@ -24,12 +24,13 @@ account.
 
 ## What it covers
 
-- **New York State:** all 62 counties, as 5,411 census tracts. Other states aren't
-  loaded.
-- **Existing vaccination sites:** 4,208 pharmacies, 22 of them just across the
-  state line, since they count for people on this side.
-- **Where a clinic could go:** 7,240 places: 4,391 public schools, 1,220 town halls,
-  762 libraries, 535 community centers and 332 colleges.
+- **New York State:** all 62 counties, as 5,411 census tracts. The data of the
+  other 49 states and DC is built and checked too, but they aren't on yet: they
+  wait for a frontend that can pick a state.
+- **Existing vaccination sites:** 4,674 pharmacies in New York, and those of the
+  other states, since one across the state line counts for people on this side.
+- **Where a clinic could go:** 7,946 places: 4,831 public schools, 1,220 town halls,
+  1,055 libraries, 535 community centers and 305 colleges.
 
 ## What it doesn't
 
@@ -111,7 +112,7 @@ Run these from the top folder of the repo:
 python3 -m venv .venv
 source .venv/bin/activate
 make dev_env        # install the Python packages
-make load_data      # load the New York data into MongoDB
+make load_data      # load the data into MongoDB
 cp .env.example .env
 set -a; source .env; set +a
 bash local.sh       # start the API
@@ -125,7 +126,15 @@ yes. Without it, nobody can sign up. Load the file again in every new terminal.
 
 `make load_data` can be run again at any time. It only writes what has changed in
 the source files, and leaves alone what people with an account added: their own
-sites, campaigns, results and mobile units.
+sites, campaigns, results and mobile units. It loads the pharmacies and places of
+every state, and the areas of the states listed in `areas/states_on.txt`, which
+is only New York.
+
+`make check_data` runs checks 1 to 3, 5 to 7, 9 and 10 of
+[the checks](plans/usa_data/checks.md) on the data of every state, from the
+files and without a database. Some states fail one, as
+[the results](plans/usa_data/states.md#checked-on-2026-12-21) say, so it exits
+with 1.
 
 ### Frontend
 
@@ -387,10 +396,14 @@ the tests have passed.
 ## Data sources
 
 - **Population and locations:** US Census Bureau, 2020 Centers of Population
-- **Vaccination sites:** retail pharmacies in the New York State Medicaid
-  Enrolled Provider Listing
-- **Libraries, colleges and public schools:** New York State Education
-  Department
+- **Vaccination sites:** the retail pharmacies in the networks of Medicare's
+  drug plans, with their names and addresses from the federal provider registry
+  (NPPES), placed by the Census Geocoder, Medicare's supplier list and
+  OpenStreetMap
+- **Public schools and colleges:** the National Center for Education
+  Statistics (NCES)
+- **Libraries:** the Public Libraries Survey of the Institute of Museum and
+  Library Services
 - **Town halls:** USGS National Map
 - **Community centers and the map's streets:** © OpenStreetMap contributors,
   available under the

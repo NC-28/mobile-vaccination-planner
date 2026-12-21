@@ -1,0 +1,236 @@
+## 14. The whole USA: data
+
+> The app covers New York only. This item builds the data of every state and DC: areas, pharmacies and the places
+> that could host a clinic, from national sources, with checks for each state. New York switches to the same
+> sources. Only New York is on afterwards: the other states wait for a frontend that can pick a state.
+>
+> Decided 2026-12-17: the plan in `plans/usa_data`, with its decisions. One run without the owner, in the worktree
+> `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
+> owner merges. Loading the live database is left to the owner.
+
+Turns: 57
+Start: 2a63c55
+
+- [x] Phase 0: Setup and how it is now (from 2a63c55)
+  - [x] T0.1 The worktree
+  - [x] T0.2 The tools
+  - [x] T0.3 The tracker
+  - [x] T0.4 The database
+  - [x] T0.5 How it is now
+  - [x] T0.6 The sources today
+  - [x] T0.7 An independent look at safety
+  - [x] C0.1 The worktree (once)
+  - [x] C0.2 The push lock (once)
+  - [x] C0.3 The wrong database is refused (once)
+  - [x] C0.4 Today's tests pass (once)
+  - [x] C0.5 Today's data (once)
+  - [x] C0.6 Broome today (once)
+  - [x] C0.7 New York today (once)
+  - [x] C0.8 The sources (once)
+  - [x] C0.9 The branch is on GitHub (once)
+  - [x] C0.10 Nothing reaches real data (once)
+  - [x] Round 1: Get the setup to work
+  - [x] Round 2: Again, and an independent look (independent)
+- [x] Phase 1: Areas for every state (from 2a63c55)
+  - [x] T1.1 The files
+  - [x] T1.2 Which states are on
+  - [x] T1.3 The README
+  - [x] T1.4 The data checks
+  - [x] T1.5 Tests
+  - [x] C1.1 The files (once)
+  - [x] C1.2 Check 1 for all states
+  - [x] C1.3 Only New York is loaded
+  - [x] C1.4 Turning states on and off
+  - [x] C1.5 Broome is the same
+  - [x] C1.6 Tests
+  - [x] C1.7 Independent review (once)
+  - [x] C1.8 Clean
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+- [x] Phase 2: The pharmacy list (from 3e32d1f)
+  - [x] T2.1 The build step
+  - [x] T2.2 Which pharmacies are open
+  - [x] T2.3 Names, addresses and kinds
+  - [x] T2.4 The rules
+  - [x] T2.5 One for each shop
+  - [x] T2.6 The result
+  - [x] T2.7 Tests
+  - [x] C2.1 The drug plan file (once)
+  - [x] C2.2 The registry (once)
+  - [x] C2.3 The rules (once)
+  - [x] C2.4 Against the industry's count (once)
+  - [x] C2.5 No Rite Aid (once)
+  - [x] C2.6 New York's official list (once)
+  - [x] C2.7 Nothing personal (once)
+  - [x] C2.8 Reading the registry (once)
+  - [x] C2.9 Tests
+  - [x] C2.10 Independent review (once)
+  - [x] C2.11 The numbers (once)
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+  - [x] Round 3: The numbers are right (independent)
+  - [x] Round 4: an empty shop name, a tie between shop names, and the review's minor findings
+- [x] Phase 3: Where each pharmacy is (from bc9d4bd)
+  - [x] T3.1 The Census Geocoder
+  - [x] T3.2 Medicare's supplier list
+  - [x] T3.3 Mapped pharmacies
+  - [x] T3.4 When the two disagree
+  - [x] T3.5 OpenStreetMap's search
+  - [x] T3.6 By hand
+  - [x] T3.7 The county
+  - [x] T3.8 The file
+  - [x] T3.9 The checks
+  - [x] T3.10 The official lists
+  - [x] T3.11 Tests
+  - [x] C3.1 The Census found (once)
+  - [x] C3.2 With the supplier list (once)
+  - [x] C3.3 After OpenStreetMap's search
+  - [x] C3.4 Disagreements
+  - [x] C3.5 Every state
+  - [x] C3.6 People near a pharmacy
+  - [x] C3.7 The official lists (once)
+  - [x] C3.8 The right state and county
+  - [x] C3.9 Corrections
+  - [x] C3.10 The file
+  - [x] C3.11 Care with the sources (once)
+  - [x] C3.12 Tests
+  - [x] C3.13 Independent review (once)
+  - [x] C3.14 The positions (once)
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+  - [x] Round 3: The positions are right (independent)
+  - [x] Round 4: the exact Census matches that a far supplier position replaced, and the review's minor findings
+  - [x] Round 5: Overpass's tries, directions with a period, Eckerd in check 7, and the review's minor findings
+  - [x] Round 6: the address as T3.2 says it, the street as T3.5 says it, and the review's minor findings
+  - [x] Round 7: same_street() reads a direction and its letters alike (a seventh round, allowed by the owner)
+- [x] Phase 4: Pharmacies in the app (from 06ae91a)
+  - [x] T4.1 The loader
+  - [x] T4.2 The distance rule of vaccination sites
+  - [x] T4.3 The distance rule of mobile units
+  - [x] T4.4 What describes the pharmacies
+  - [x] T4.5 Tests
+  - [x] T4.6 New York afterwards
+  - [x] C4.1 Loading
+  - [x] C4.2 Broome is the same
+  - [x] C4.3 New York
+  - [x] C4.4 Very wide counties
+  - [x] C4.5 Mobile units
+  - [x] C4.6 States that are off
+  - [x] C4.7 The site
+  - [x] C4.8 Tests
+  - [x] C4.9 Independent review (once)
+  - [x] C4.10 The numbers (once)
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+  - [x] Round 3: New York is right (independent)
+  - [x] Round 4: the review's minor findings: a row near another county's areas, the wiki on what the tests read, tribal pharmacies on the data page, the corrections file's link
+- [x] Phase 5: Candidate sites (from 54f02ed)
+  - [x] T5.1 The downloads
+  - [x] T5.2 The built files
+  - [x] T5.3 The loader
+  - [x] T5.4 What goes
+  - [x] T5.5 What describes the places
+  - [x] T5.6 The checks
+  - [x] T5.7 Tests
+  - [x] T5.8 New York afterwards
+  - [x] C5.1 How many of each
+  - [x] C5.2 What's left out, and each state
+  - [x] C5.3 Counties without any site
+  - [x] C5.4 Where they are
+  - [x] C5.5 Broome
+  - [x] C5.6 Nothing personal
+  - [x] C5.7 The site
+  - [x] C5.8 Tests
+  - [x] C5.9 Independent review (once)
+  - [x] C5.10 The numbers (once)
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+  - [x] Round 3: The numbers are right (independent)
+  - [x] Round 4: a place that names a county of another state refused first, the build step's writing shared, and the review's minor findings
+  - [x] Round 5: the library survey's Windows encoding, a load of some states touching only them, one encoding for the built files, two README lines
+  - [x] Round 6: the built files' encoding where they're read, the test of checks 9 and 10 written out, the colleges' office and closed cases
+  - [x] Round 7: the owner's decision D4: C5.1, C5.2 and C5.4 with their reasons, the README on asking a state again, and S4
+  - [x] Round 8: the source's county as T5.3 says it, check 10's sentence from its constants, Overpass's keys named, and S4
+- [x] Phase 6: The rest of the backend (from d3c1f4e)
+  - [x] T6.1 Indexes
+  - [x] T6.2 Quick tests
+  - [x] T6.3 Loading the whole country
+  - [x] T6.4 The memory for repeated plans
+  - [x] C6.1 Indexes
+  - [x] C6.2 Quick tests
+  - [x] C6.3 Loading the whole country (once)
+  - [x] C6.4 Size (once)
+  - [x] C6.5 The cache (once)
+  - [x] C6.6 Back to New York
+  - [x] C6.7 Tests
+  - [x] C6.8 Independent review (once)
+  - [x] Round 1: It works
+  - [x] Round 2: It holds (independent)
+  - [x] Round 3: a test of the load with and without codes in place of the filter's dict test, the wiki without this computer's measurements, and the lines on what the tests read
+- [x] Phase 7: Pilot in Connecticut and West Virginia (from ca3b32d)
+  - [x] T7.1 Turn them on, in the run's database only
+  - [x] T7.2 Every check
+  - [x] T7.3 A campaign from start to finish
+  - [x] T7.4 Speed
+  - [x] T7.5 What it took
+  - [x] T7.6 Back
+  - [x] C7.1 Every check of both states (once)
+  - [x] C7.2 Connecticut's official list (once)
+  - [x] C7.3 The results make sense (once)
+  - [x] C7.4 A campaign in Hartford (once)
+  - [x] C7.5 A campaign in Kanawha (once)
+  - [x] C7.6 Speed (once)
+  - [x] C7.7 Back to New York (once)
+  - [x] C7.8 Tests, if anything changed (once)
+  - [x] C7.9 Independent look at the results (once)
+  - [x] Round 1: It works
+  - [x] Round 2: A second look (independent)
+- [x] Phase 8: Every state checked (from 7e02958)
+  - [x] T8.1 The checks of every state
+  - [x] T8.2 A plan in every state
+  - [x] T8.3 Fix what the rules allow
+  - [x] T8.4 The results
+  - [x] T8.5 Back
+  - [x] C8.1 A result for every state (once)
+  - [x] C8.2 The whole country (once)
+  - [x] C8.3 Plans (once)
+  - [x] C8.4 Back to New York (once)
+  - [x] C8.5 Independent look (once)
+  - [x] Round 1: It works
+  - [x] Round 2: A second look (independent)
+  - [x] Round 3: the corrections that S4 found wrong, the ZIP code rule where it agrees with the Census, and states.md's checks 4 and 8 with rollout.md's groups
+  - [x] Round 4: Kalispell and Marlton decided one by one, one rule for the checks outside their range by D4, "Ready" with checks 11 and 13 named, and the minor findings
+  - [x] Round 5: check 8 failed in DC and MN, whose Overpass answers are old, the groups again, and the minor findings
+- [x] Phase 9: Docs (from 0f9cf15)
+  - [x] T9.1 README.md
+  - [x] T9.2 ARCHITECTURE.md
+  - [x] T9.3 docs/data/geospatial_design.md
+  - [x] T9.4 The READMEs of the packages
+  - [x] T9.5 The plan
+  - [x] T9.6 Nothing outdated
+  - [x] C9.1 The site
+  - [x] C9.2 Tests
+  - [x] C9.3 Nothing outdated
+  - [x] C9.4 Links
+  - [x] C9.5 True to the data
+  - [x] C9.6 Independent review (once)
+  - [x] Round 1: It works
+  - [x] Round 2: A second look (independent)
+  - [x] Round 3: the five important findings of S4 on the docs, and its minor ones
+- [x] Phase 10: The final check and the pull request (from 0f0cce4)
+  - [x] T10.1 The last run-through
+  - [x] T10.2 Git
+  - [x] T10.3 The pull request
+  - [x] T10.4 Its checks
+  - [x] T10.5 The end
+  - [x] C10.1 Tests
+  - [x] C10.2 The site
+  - [x] C10.3 Every state
+  - [x] C10.4 From a clean start
+  - [x] C10.5 Broome
+  - [x] C10.6 Git
+  - [x] C10.7 The pull request
+  - [x] C10.8 Nothing left running
+  - [x] C10.9 The tracker
+  - [x] Round 1: The run-through
+  - [x] Round 2: The pull request and the end

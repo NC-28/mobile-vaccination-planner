@@ -1,6 +1,6 @@
 ---
 sources: server/campaign_endpoints.py, server/deployment_endpoints.py, campaigns/lifecycle.py, campaigns/query.py, deployments/, access/optimizer.py, access/cache.py, routing/, server/shared.py, frontend/src/api/client.js, frontend/src/pages/CampaignsPage.jsx, frontend/src/pages/ResultsPage.jsx, frontend/src/components/RunDetails.jsx
-checked: e8827bd
+checked: 8d37fb8
 ---
 
 # A plan: optimize, results, route, scenario, compare

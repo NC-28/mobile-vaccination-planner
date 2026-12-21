@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from bson import ObjectId
 
@@ -9,7 +11,8 @@ import counties.query as counties_qry
 import data.db_connect as dbc
 import vaccination_sites.query as qry
 from data.checks import MAX_TEXT
-from geo.distance import distance_km
+from geo.distance import EARTH_RADIUS_KM, distance_km, latitude
+from geo.points import make_point, to_lat_lon
 from security.security import OWNER
 
 RADIUS_KM = 5  # the default service radius
@@ -361,6 +364,48 @@ def test_an_id_with_no_site(loaded_sites, site_id):
     assert qry.get_site(site_id, db=dbc.TEST_DB) is None
     assert qry.update_site(site_id, {}, db=dbc.TEST_DB) is False
     assert qry.delete_site(site_id, db=dbc.TEST_DB) is False
+
+
+def test_a_site_in_a_state_that_is_off(new_site, indexed_areas):
+    """Near its county's center, though the database has none of its areas."""
+    on = {area[counties_qry.STATE_FIPS] for area in areas_load.read_areas()}
+    county = next(county for county in counties_load.read_counties()
+                  if county[counties_qry.STATE_FIPS] not in on)
+    site = {**new_site, qry.STATE_FIPS: county[counties_qry.STATE_FIPS],
+            qry.COUNTY_FIPS: county[counties_qry.FIPS],
+            dbc.LOCATION: county[dbc.LOCATION]}
+    site_id = qry.add_site(site, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**site, qry.ID: site_id}
+
+
+def test_a_site_exactly_at_the_limit(new_site, indexed_areas):
+    """
+    Due north of its county's northernmost area, as far as
+    MAX_KM_FROM_COUNTY allows to the last bit, a site is added. A bit
+    farther, it's refused: the center and the other areas are farther still.
+    """
+    north = max((area[dbc.LOCATION] for area in areas_load.read_areas()
+                 if area[areas_qry.COUNTY_FIPS] == new_site[qry.COUNTY_FIPS]),
+                key=latitude)
+    lat, lon = to_lat_lon(north)
+
+    def farther(edge):
+        return math.nextafter(edge, 90)
+
+    edge = lat + math.degrees(counties_qry.MAX_KM_FROM_COUNTY
+                              / EARTH_RADIUS_KM)
+    while (distance_km(make_point(edge, lon), north)
+           > counties_qry.MAX_KM_FROM_COUNTY):
+        edge = math.nextafter(edge, -90)
+    while (distance_km(make_point(farther(edge), lon), north)
+           <= counties_qry.MAX_KM_FROM_COUNTY):
+        edge = farther(edge)
+    site = {**new_site, dbc.LOCATION: make_point(edge, lon)}
+    site_id = qry.add_site(site, db=dbc.TEST_DB)
+    assert qry.get_site(site_id, db=dbc.TEST_DB) == {**site, qry.ID: site_id}
+    beyond = {**new_site, dbc.LOCATION: make_point(farther(edge), lon)}
+    with pytest.raises(ValueError, match=qry.TOO_FAR):
+        qry.add_site(beyond, db=dbc.TEST_DB)
 
 
 def test_invalid_sites_are_not_added(new_site, bad_changes):

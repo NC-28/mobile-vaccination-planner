@@ -6,7 +6,7 @@ import pytest
 
 from access.baseline import area_has_access, providers_in_range
 from access.geo import distance_km
-from areas.load import read_areas
+from areas.load import TEST_STATES, read_areas
 from geo.distance import MAX_DISTANCE_KM
 from geo.points import make_point
 from vaccination_sites.load import read_sites
@@ -39,7 +39,7 @@ def real_places():
     by_county = {}
     for area in read_areas():
         by_county.setdefault(area["county_fips"], area)
-    sites = read_sites()[0]
+    sites = read_sites(codes=TEST_STATES)[0]
     return [(area, sites, [distance_km(area["location"], site["location"])
                            for site in sites]) for area in by_county.values()]
 

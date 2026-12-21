@@ -5,17 +5,18 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 
 ## Scope
 
-- State: New York (FIPS `"36"`).
+- States: the 50 states and DC have their data in the repo. A state is on when
+  `areas/states_on.txt` lists it, and only New York (FIPS `"36"`) is.
 - Population areas: 2020 census tracts.
 - Populations are 2020 Census counts, the latest full count. Newer yearly
   figures are only survey estimates.
 - Loaded data:
   - all states and all US counties
-  - every New York tract
-  - every New York vaccination site, plus sites in neighboring states within
-    10 km of a New York area, so areas near the state line can count them
-  - every New York public library, public school, college, town hall and
-    named community centre as a candidate site
+  - the tracts of the states that are on
+  - the pharmacies of every state, since one across a state line counts for the
+    areas near it
+  - the public schools, colleges, public libraries, town halls and named
+    community centers of every state, as candidate sites
 - Demo county: Broome (FIPS `"36007"`), the city of Binghamton and its
   rural surroundings. It was picked by running the access code and the
   optimizer on every New York county at the default radius. In New York City,
@@ -23,9 +24,10 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
   the optimizer has nothing to add. Broome is mid-sized, has a real gap
   outside the city, has many candidate sites that reach it, and gains clearly
   more coverage with each extra site.
-- The areas loader loads every Census tract file in `areas/raw_data/`, so
-  adding a state means adding its file.
-- Campaigns with a service radius above 10 km would need a wider border strip.
+- The areas loader loads the tract files of the states in
+  `areas/states_on.txt`, so turning a state on means adding its code there.
+  Whether a state is ready for that is in the results of its checks, in
+  `plans/usa_data/states.md`.
 
 ## Packages
 
@@ -33,7 +35,7 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 | --- | --- |
 | `data/` | `db_connect.py`: connection, CRUD, 2dsphere indexes, nearest and radius queries |
 | `geo/` | GeoJSON points, coordinate validation, distance, unit conversion. Shared by every package. |
-| `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One per collection: `raw_data/` (downloaded files), `load.py`, `query.py`, `tests/`, `makefile` |
+| `states/`, `counties/`, `areas/`, `vaccination_sites/`, `candidate_sites/` | One per collection: `load.py`, `query.py`, `tests/`, `makefile`, and `raw_data/` (downloaded files). `vaccination_sites/` has `built_data/` and `build.py` instead of `raw_data/`, and `candidate_sites/` has both |
 
 ## Conventions
 
@@ -58,12 +60,15 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 | --- | --- | --- |
 | `states` | `code`, `name`, `fips`, `location` | `states/raw_data/states.csv`, with FIPS codes from the Census 2020 Centers of Population state file |
 | `counties` | `fips`, `name`, `state_fips`, `population`, `location` | Census 2020 Centers of Population, county file |
-| `areas` | `geoid`, `name`, `state_fips`, `county_fips`, `population`, `target_population`, `location` | Census 2020 Centers of Population, New York tract file |
-| `vaccination_sites` | `name`, `address`, `state_fips`, `county_fips`, `location`, `capacity`, `active` | NYS Medicaid Enrolled Provider Listing (health.data.ny.gov), retail pharmacy rows |
-| `candidate_sites` | `name`, `address`, `site_type`, `state_fips`, `county_fips`, `location`, `capacity`, `availability` | NYS Education Department libraries, colleges and public schools; USGS town halls; OpenStreetMap community centres (see `candidate_sites/README.md`) |
+| `areas` | `geoid`, `name`, `state_fips`, `county_fips`, `population`, `target_population`, `location` | Census 2020 Centers of Population, the tract files of the states that are on |
+| `vaccination_sites` | `name`, `address`, `state_fips`, `county_fips`, `location`, `capacity`, `active` | `vaccination_sites/built_data/pharmacies.csv`: the retail pharmacies in the networks of Medicare's drug plans, named by the federal provider registry, NPPES (see `vaccination_sites/README.md`) |
+| `candidate_sites` | `name`, `address`, `site_type`, `state_fips`, `county_fips`, `location`, `capacity`, `availability` | NCES public schools and colleges; IMLS public libraries; USGS town halls; OpenStreetMap community centers (see `candidate_sites/README.md`) |
 
-Retail pharmacies stand in for existing vaccination sites. The Medicaid
-listing is updated weekly and gives each pharmacy's street address and location.
+Retail pharmacies stand in for existing vaccination sites. The build step
+`python -m vaccination_sites.build --cache <folder>` makes the pharmacy file from
+the drug plans' networks and the registry, and gives each pharmacy it can place a position:
+from the Census Geocoder, else from Medicare's supplier list, else from
+OpenStreetMap's search, and some by hand from `data/corrections.csv`.
 
 A site that a person added through the app also has an `owner`, their username. The
 loaded ones have none. The same goes for both kinds of sites.
@@ -163,19 +168,29 @@ sites and radius it was worked out from, so one for old data isn't used again.
 - Downloaded source files are kept in each package's `raw_data/` with their
   content exactly as downloaded, renamed after what they hold (for example
   `census_counties.txt`). The package README records each file's original
-  name, source URL and download date. Loaders do any matching and filtering.
-  One file is the exception: of the community centers' tags, only the 6 that the
-  loader reads are kept, since others are email addresses and phone numbers.
-- `make load_data` makes each collection the same as its raw files, and writes
+  name, source URL and download date. Loaders do the matching and filtering of
+  these files. Which pharmacies are in the pharmacy file is the build step's.
+- A download that is too big, that lists people too, or that comes from a web
+  service page by page, is read by a build step
+  (`python -m vaccination_sites.build --cache <folder>`, and the same for
+  `candidate_sites`), which writes only the rows and columns used into the
+  package's `built_data/`:
+  the pharmacies, the libraries, the colleges' types, the online schools and the
+  community centers, of which only the tags the loader reads are kept, since
+  others are email addresses and phone numbers. The package README says how each
+  is made.
+- `make load_data` loads the areas of the states in `areas/states_on.txt`, and
+  the counties, pharmacies and candidate sites of every state. It makes each
+  collection the same as its files, and writes
   only what differs. It says how much that was: nothing, if no file has
   changed. What's new is written before what's gone is deleted, so the app keeps
   working meanwhile, and a load that broke off is put right by the next one.
   What stays the same keeps its id.
 - For both kinds of sites, it only looks at those without an `owner`, so the ones
   people added stay as they are.
-- A missing raw file is an error, and changes nothing in its collection. Only
-  the areas take whatever files there are, one for each state, so there it's an
-  error if none is left.
+- A missing file is an error, and changes nothing in its collection. The areas
+  loader reads the files of the states in `areas/states_on.txt`: a listed state
+  without a file is an error, and so is an empty list.
 - While a changed file is loaded, the old and the new version of a site can both
   be there for a moment. A plan's coverage doesn't change by that, since the
   second one reaches nobody new.
@@ -192,17 +207,33 @@ Loaders:
   out of range, and raise an error naming it. States, counties and areas use
   their GEOID as `_id`, and two with the same one are refused.
 - The vaccination site loader skips rows it can't use and prints how many it
-  skipped and why: Rite Aid rows (the chain closed all its stores in 2025),
-  repeats of the same pharmacy at the same location (different pharmacies can
-  share one), invalid locations or ones over 100 km from the listed county's
-  center of population, and out-of-state sites over 10 km from every New York
-  area.
-- The candidate site loader skips buildings without a name. A site's county
-  is the one its source names, unless none of that county's areas is within
-  100 km of the site (a wrong label); then, and when the source names no
-  county, it is the county of the nearest tract. Long counties like Suffolk
-  put real sites over 100 km from the county's center of population, so
-  candidate sites are measured against the county's areas instead.
+  skipped and why: rows without a position, and invalid positions, in no
+  county, or over 100 km from both the county's center of population and every
+  area of the county. Which pharmacies are in the file is the build step's:
+  no Rite Aid (the chain closed all its stores in 2025), one row for each shop,
+  and the rules of `plans/usa_data/pharmacies.md`.
+- The candidate site loader skips places by the rules of
+  `plans/usa_data/candidate_sites.md`, and prints how many it skipped and why:
+  no name, outside the 50 states and DC, an online school, a school in a
+  detention center, a college without degrees, only an office or closed, a
+  branch of such a college, a college in no directory yet, a college program in
+  a prison, a bookmobile or books by mail, a library closed for now, and a place
+  in another state than its source names. A site's county is the one its source
+  names, where the 2020 Census has it, however far. Else, and always in
+  Connecticut, it is the county of the nearest area of its state. Long counties
+  like Suffolk put real sites over 100 km from the county's center of
+  population, so check 10 and the API measure a candidate site against the
+  county's areas instead.
+
+Data checks: `make check_data` runs `data/state_checks.py` for each of the 50
+states and DC, from the files and without a database. It runs checks 1 to 3, 5
+to 7, 9 and 10 of `plans/usa_data/checks.md`: the areas add up, the number of
+pharmacies for the people, how many have a position, whether the two tools agree
+on it, the pharmacies' state, the closed chains, a candidate site in every county,
+and each candidate site's distance to its county's areas. It prints the
+candidate sites of each kind and the counties without a pharmacy, checks 8 and 11,
+without a result. The results of every state, with the other checks, are in
+`plans/usa_data/states.md`.
 
 API writes: `add_site` and `update_site` raise `ValueError` with the reason,
 so the API should answer 400. An update is checked as the whole site after
@@ -219,9 +250,9 @@ the change. The rules:
 - `availability`, if a candidate site has it, names at least one day and none
   twice, and its start is before its end.
 - `county_fips` is a county in the site's `state_fips`.
-- A vaccination site is within 100 km of its county's center of population; a
-  candidate site is within 100 km of an area in its county. This catches
-  swapped lat/lon and placeholder coordinates like 0, 0.
+- A vaccination site is within 100 km of its county's center of population or
+  of one of its areas; a candidate site is within 100 km of an area in its
+  county. This catches swapped lat/lon and placeholder coordinates like 0, 0.
 - MongoDB can store it: `db_connect`'s `create` and `update` raise `ValueError`
   for a whole number above 2^63 - 1 or a null byte in a field name.
 

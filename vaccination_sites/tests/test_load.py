@@ -1,9 +1,8 @@
 """
-Expected values come from the raw listing, the Census files and MongoDB,
-so these tests check the loader against its sources rather than against
-copied numbers.
+Expected values come from the built pharmacy file, the Census files and
+MongoDB, so these tests check the loader against its sources rather than
+against copied numbers. They read the rows of the states of TEST_STATES.
 """
-import csv
 from collections import Counter
 
 import pytest
@@ -14,46 +13,79 @@ import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
 import states.load as states_load
+import states.query as states_qry
+import vaccination_sites.build as build
 import vaccination_sites.load as load
 import vaccination_sites.query as qry
 from data.checks import check_fields
-from geo.points import make_point, to_lat_lon
+from geo.distance import within_km
+from geo.points import to_lat_lon
 from security.security import OWNER
 
 
 @pytest.fixture(scope='module')
-def listing_rows():
-    with open(load.MEDICAID_PHARMACIES, newline='', encoding='utf-8') as f:
-        return list(csv.DictReader(f))
+def read_result(few_states_file):
+    return load.read_sites(few_states_file)
 
 
-@pytest.fixture(scope='module')
-def read_result():
-    return load.read_sites()
-
-
-def test_sites_are_the_rows_not_skipped(listing_rows, read_result):
-    """Every row is skipped or becomes a site with its own name and point."""
-    sites, skipped = read_result
-
-    def raw(row):
-        return row['mmis_name'], row['latitude'], row['longitude']
-
-    kept = (Counter(map(raw, listing_rows))
-            - Counter(raw(row) for _, row in skipped))
-    expected = Counter()
-    for (name, lat, lon), n in kept.items():
-        expected[name, float(lat), float(lon)] += n
-    found = Counter()
-    for site in sites:
-        lat, lon = to_lat_lon(site[dbc.LOCATION])
-        found[site['name'], lat, lon] += 1
+def test_every_row_with_coordinates_is_a_site(file_rows, read_result):
+    """With its name, address, county and point, and its county's state."""
+    state_fips = {county[counties_qry.FIPS]: county[counties_qry.STATE_FIPS]
+                  for county in counties_load.read_counties()}
+    expected = Counter(
+        (row[build.NAME],
+         f'{row[build.STREET_NAME]}, {row[build.TOWN]}, '
+         f'{row[build.STATE_CODE]} {row[build.ZIP_CODE]}',
+         state_fips[row[build.COUNTY]], row[build.COUNTY],
+         float(row[build.LATITUDE]), float(row[build.LONGITUDE]))
+        for row in file_rows if row[build.LATITUDE])
+    found = Counter(
+        (site[qry.NAME], site[qry.ADDRESS], site[qry.STATE_FIPS],
+         site[qry.COUNTY_FIPS], *to_lat_lon(site[dbc.LOCATION]))
+        for site in read_result[0])
     assert found == expected
 
 
-def test_closed_chain_is_not_loaded(read_result):
-    names = [site['name'].upper() for site in read_result[0]]
-    assert not [name for name in names if load.CLOSED_CHAIN in name]
+def test_only_rows_without_coordinates_are_skipped(file_rows, read_result):
+    assert read_result[1] == [(load.NO_COORDINATES, row) for row in file_rows
+                              if not row[build.LATITUDE]]
+
+
+@pytest.mark.parametrize('change', [
+    {build.LONGITUDE: ''},
+    {build.COUNTY: '36999'},
+], ids=['one coordinate', 'no such county'])
+def test_a_row_that_cannot_be_used_is_skipped(file_rows, change,
+                                              pharmacy_file):
+    row = {**next(row for row in file_rows if row[build.LATITUDE]), **change}
+    assert load.read_sites(pharmacy_file([row])) == (
+        [], [(load.BAD_LOCATION, row)])
+
+
+def test_a_row_near_another_county_is_skipped(file_rows, pharmacy_file):
+    """
+    At the center of another county of its state, among that county's
+    areas, but over MAX_KM_FROM_COUNTY from its own county's center and
+    areas.
+    """
+    row = next(row for row in file_rows
+               if row[build.LATITUDE] and row[build.STATE_CODE] == 'NY')
+    counties = {county[counties_qry.FIPS]: county
+                for county in counties_load.read_counties()}
+    own = counties[row[build.COUNTY]]
+    own_places = [own[dbc.LOCATION]] + [
+        area[dbc.LOCATION] for area in areas_load.read_areas(
+            [areas_load.tract_file(row[build.STATE_CODE])])
+        if area[areas_qry.COUNTY_FIPS] == row[build.COUNTY]]
+    other = next(county for county in counties.values()
+                 if county[counties_qry.STATE_FIPS]
+                 == own[counties_qry.STATE_FIPS]
+                 and not within_km(county[dbc.LOCATION], own_places,
+                                   counties_qry.MAX_KM_FROM_COUNTY))
+    lat, lon = to_lat_lon(other[dbc.LOCATION])
+    far = {**row, build.LATITUDE: repr(lat), build.LONGITUDE: repr(lon)}
+    assert load.read_sites(pharmacy_file([far])) == (
+        [], [(load.BAD_LOCATION, far)])
 
 
 def test_every_site_has_fields_that_fit(read_result):
@@ -61,63 +93,41 @@ def test_every_site_has_fields_that_fit(read_result):
         check_fields(site, qry.FIELDS, qry.TEXT_FIELDS)
 
 
-def test_listing_counties_match_census_counties(listing_rows):
-    """A county name that matched nothing would drop its pharmacies."""
-    state_fips = {s['code']: s['fips'] for s in states_load.read_states()}
-    census = {(c['state_fips'], load.county_key(c['name']))
-              for c in counties_load.read_counties()}
-    listed = {(state_fips[r['state']], load.county_key(r['county']))
-              for r in listing_rows if r['county'] != load.OUT_OF_STATE}
-    assert listed <= census
-
-
-def test_rows_skipped_for_location_are_far_from_their_county(
-        indexed_counties, read_result):
-    """MongoDB confirms each row skipped for its location is too far away."""
-    state_fips = {s['code']: s['fips'] for s in states_load.read_states()}
-    for reason, row in read_result[1]:
-        if reason != load.BAD_LOCATION:
-            continue
-        try:
-            point = make_point(row['latitude'], row['longitude'])
-        except ValueError:
-            continue  # unusable coordinates are reason enough
-        nearby = dbc.read_within(counties_qry.COUNTIES_COLLECTION, point,
-                                 load.MAX_KM_FROM_COUNTY, db=dbc.TEST_DB)
-        own = (state_fips[row['state']], load.county_key(row['county']))
-        assert own not in {(c['state_fips'], load.county_key(c['name']))
-                           for c in nearby}
-
-
-def test_out_of_state_sites_follow_the_border_rule(indexed_areas,
-                                                   read_result):
-    """MongoDB, not the loader's distance code, finds the nearby areas."""
-    sites, skipped = read_result
-    # Out of state means outside every state that has areas loaded.
-    area_states = {a['state_fips'] for a in areas_load.read_areas()}
-
-    def near_an_area(point):
-        return dbc.read_within(areas_qry.AREAS_COLLECTION, point,
-                               load.BORDER_KM, db=dbc.TEST_DB) != []
-
-    out_of_state = [s[dbc.LOCATION] for s in sites
-                    if s['state_fips'] not in area_states]
-    too_far = [make_point(row['latitude'], row['longitude'])
-               for reason, row in skipped if reason == load.NOT_NEAR_AREA]
-    assert all(near_an_area(point) for point in out_of_state)
-    assert not any(near_an_area(point) for point in too_far)
-
-
-def test_loading_again_keeps_peoples_own_sites(read_result):
+def test_loading_again_keeps_peoples_own_sites(few_states_file,
+                                               read_result):
     """With their ids, also the ones that are just like a loaded one."""
-    load.load_sites(db=dbc.TEST_DB)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
     ids = [dbc.create(
         qry.SITES_COLLECTION, {**read_result[0][0], OWNER: owner},
         db=dbc.TEST_DB).inserted_id for owner in ('planner', 'plan')]
     before = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
-    load.load_sites(db=dbc.TEST_DB)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
     after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
     dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
     assert after == before
     assert [site[dbc.MONGO_ID] for site in after
             if site.get(OWNER)] == list(map(str, ids))
+
+
+def test_loading_some_states_keeps_the_others(few_states_file, read_result):
+    """
+    With their ids. A load of every state, as make load_data does, deletes a
+    site that isn't in the file, whichever state it's in.
+    """
+    elsewhere = next(
+        state[states_qry.FIPS] for state in states_load.read_covered_states()
+        if state[states_qry.CODE] not in areas_load.TEST_STATES)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
+    before = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.create(qry.SITES_COLLECTION,
+               {**read_result[0][0], qry.STATE_FIPS: elsewhere},
+               db=dbc.TEST_DB)
+    with_it = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file,
+                    codes=areas_load.TEST_STATES)
+    kept = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
+    after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
+    assert kept == with_it
+    assert after == before

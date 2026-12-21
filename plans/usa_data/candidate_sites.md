@@ -20,6 +20,9 @@ For the 50 states and DC:
 | Community centers | 14,715 | about 1,100 without a name | about 13,600 | 535 | about the same |
 | **Together** | | | **about 154,000** | **7,240** | **about 7,900** |
 
+That was planned on 2026-12-17. On 2026-12-20, OpenStreetMap's answers for 42 states had 13,553 community centers,
+about 1 in 5 without a name, so 10,732 were loaded, and 151,463 candidate sites in all.
+
 The source count for libraries already leaves out bookmobiles, books by mail and
 closed libraries. Every state's numbers are in [states.md](states.md#areas-and-candidate-sites).
 

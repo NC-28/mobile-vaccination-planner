@@ -1,6 +1,6 @@
 ---
 sources: routing/, docs/routing.md
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Routing
@@ -41,7 +41,7 @@ The rules are in [`docs/routing.md`](../../docs/routing.md): "Rules" (who goes, 
 
 - `routing/tests/test_schedule.py`: random cases checked against a slow way (every day and hour, or trying every placement). `fits()` is compared with `can_place()`, a brute-force check written in the test. Fixed cases cover waiting for a closed site.
 - `routing/tests/test_unit_assignment.py`: fixed cases with typed-in vans and sites, plus one run of 2,000 random cases that checks what is always true and that all four reasons occur. Expected values are typed in or computed by an independent check in the test.
-- `routing/tests/test_route_planner.py`: small fixed cases, and one test against MongoDB: for about a dozen real candidate sites of each county (every n-th one), starting from another of them, each stop must be the nearest one left, asked from the database with `dbc.read_nearest()`. `routing/tests/conftest.py` loads the candidates into the test database and drops them after. This is the only routing test that needs MongoDB.
+- `routing/tests/test_route_planner.py`: small fixed cases, and one test against MongoDB: for about a dozen real candidate sites of each county (every n-th one), starting from another of them, each stop must be the nearest one left, asked from the database with `dbc.read_nearest()`. `routing/tests/conftest.py` loads the candidates of `TEST_STATES` into the test database and drops them after. This is the only routing test that needs MongoDB.
 - `plan_route()` is tested in `deployments/tests/test_route.py`.
 
 ## Traps

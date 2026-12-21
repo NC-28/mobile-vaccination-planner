@@ -47,6 +47,11 @@ load_data: FORCE
 	python3 -m vaccination_sites.load
 	python3 -m candidate_sites.load
 
+# Check the data of the 50 states and DC, from the files, without a database.
+# Some states only: python3 -m data.state_checks CT WV
+check_data: FORCE
+	python3 -m data.state_checks
+
 # Save one account's mobile units and campaigns in data/bkup/demo.json, or give
 # the saved ones to an account: make load_demo OWNER=<username>
 # For the cloud database, add CLOUD_MONGO=1, as above.

@@ -1,6 +1,6 @@
 ---
 sources: deployments/, server/deployment_endpoints.py, data/bkup/demo.json, makefile
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Deployments
@@ -36,7 +36,7 @@ In this code a "deployment" is a plan's saved results or a scenario, not a relea
 
 ## Tests
 
-The tests use the test database with the real counties, areas and sites (`deployments/tests/conftest.py`).
+The tests use the test database with the real counties, areas and sites, the sites of `TEST_STATES` only (`deployments/tests/conftest.py`).
 
 - `deployments/tests/test_optimize.py`: `check()` works out the greedy picks, gains, doses and metrics again from MongoDB and the units' fields, and compares. Also saving, conflicts while the optimizer runs, scenarios in every status, `MAX_SCENARIOS`, own sites counting only for their owner, and refused changes. A change to how sites are picked or doses split must change `check()` too.
 - `deployments/tests/test_route.py`: each site visited once, distances against MongoDB's own (`$geoNear`), changed or deleted units, opening hours, gone sites, no units.

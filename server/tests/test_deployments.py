@@ -79,8 +79,8 @@ def loaded_places():
     """The real counties, areas and sites in the test database."""
     counties_load.load_counties(db=dbc.TEST_DB)
     areas_load.load_areas(db=dbc.TEST_DB)
-    vs_load.load_sites(db=dbc.TEST_DB)
-    cs_load.load_candidates(db=dbc.TEST_DB)
+    vs_load.load_sites(db=dbc.TEST_DB, codes=areas_load.TEST_STATES)
+    cs_load.load_candidates(db=dbc.TEST_DB, codes=areas_load.TEST_STATES)
     yield
     for collection in PLACES:
         dbc.drop(collection, db=dbc.TEST_DB)

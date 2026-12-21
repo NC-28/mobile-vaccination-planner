@@ -6,7 +6,9 @@ geo.distance with MongoDB's own distances.
 import pytest
 
 import data.db_connect as dbc
-from geo.distance import distance_km, km_to_meters
+from areas.load import read_areas
+from counties.load import read_counties
+from geo.distance import distance_km, km_to_meters, latitude, nearest
 from geo.points import make_point
 
 COLLECTION = 'geo_distance_tests'
@@ -37,3 +39,15 @@ def mongo_meters():
 def test_distances_match_mongodb(mongo_meters):
     python_meters = [km_to_meters(distance_km(ORIGIN, p)) for p in POINTS]
     assert python_meters == pytest.approx(mongo_meters)
+
+
+def test_nearest_is_the_closest_of_all():
+    """Against measuring every point: the areas of the states that are on,
+    from every 50th county of the country."""
+    points = sorted((area[dbc.LOCATION] for area in read_areas()),
+                    key=latitude)
+    for county in read_counties()[::50]:
+        found = nearest(county[dbc.LOCATION], points)
+        assert distance_km(county[dbc.LOCATION], points[found]) == min(
+            distance_km(county[dbc.LOCATION], point) for point in points)
+    assert nearest(make_point(0, 0), []) is None

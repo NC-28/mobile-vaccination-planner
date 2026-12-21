@@ -11,8 +11,11 @@ import data.db_connect as dbc
 
 @pytest.fixture(scope='module')
 def loaded_candidates():
-    """Load the candidates into the test database, and drop them afterwards."""
-    load.load_candidates(db=dbc.TEST_DB)
+    """
+    Load the candidates of the states that are on into the test database,
+    and drop them afterwards.
+    """
+    load.load_candidates(db=dbc.TEST_DB, codes=areas_load.read_states_on())
     yield
     dbc.drop(qry.CANDIDATES_COLLECTION, db=dbc.TEST_DB)
 

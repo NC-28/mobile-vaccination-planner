@@ -1,6 +1,6 @@
 ---
 sources: local.sh, frontend/.env.localapi, frontend/.env.development, frontend/.env.production, common.mk, data/db_connect.py, security/accounts.py, server/shared.py, server/tests/conftest.py, frontend/vite.config.js, frontend/src/dates.js, frontend/src/testdata/setup.js, frontend/src/limits.test.js, frontend/src/pages/PrivacyPage.test.jsx, frontend/src/components/CountyMap.jsx, frontend/src/components/SelectedSitesTable.jsx, frontend/src/styles/map.css, .github/workflows/main.yml, requirements.txt, wsgi.py
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Pitfalls

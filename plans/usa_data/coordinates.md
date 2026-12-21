@@ -41,6 +41,12 @@ less often: they're 27% of the ones it misses, and 12% of the ones it finds.
 Look for the same address. The tests only compared the house number and the ZIP code.
 Compare the street name too, since two different places can share those.
 
+Found while building: the build compares the first word of the street, without stops,
+as the build package says. That word can be a direction that two streets share: one
+pharmacy at 9675 NW 117th Ave got the point of 9675 NW 41st St, 6.4 km off, and is
+corrected by hand. Where one house number, ZIP code and first word have two places over
+1 km apart in the supplier list, neither is taken.
+
 ### 3. OpenStreetMap's search
 
 At most one search a second, with a name for the script in each request. Keep every
@@ -82,6 +88,17 @@ Don't use OpenStreetMap's *search* to decide. In the US it
 so it agrees with the Census even when both are wrong. Use the mapped
 pharmacies (`amenity=pharmacy`).
 
+Found while building, on 2026-12-19: where the supplier list's point lands in
+another town that has a mapped pharmacy, the rule takes it, in a city or not.
+26 pharmacies took a position over 5 km from the Census's. In 18 of them, the
+Census had matched another street or town, and the supplier list was right in
+every one that was looked at. In the other 8, the Census had matched the
+address exactly, in its ZIP code. It was right 5 times, in the Bronx, Floral
+Park, Clinton (Indiana), Ogden (Iowa) and Livingston (New Jersey), which are
+corrected by hand, and wrong 3 times, in John Day (Oregon) and Moorpark
+(California). A mapped pharmacy with the same name would decide better, but
+the mapped pharmacies are kept without names.
+
 ## What a wrong position does
 
 In a city, nothing: the next pharmacy is around the corner. In a rural county, a lot.
@@ -101,6 +118,11 @@ right, and start at the top.
 | Anything else | The county of the nearest area, as for candidate sites |
 
 Then check that the pharmacy is within 100 km of an area in that county.
+
+Found while building: near a state line, the nearest area's center can be
+across it. So where the nearest area's county is in another state than the
+address, the Census Geocoder is asked which county the point is in. That
+happened 10 times, and every time the point was in the address's state.
 
 ## What gets kept
 

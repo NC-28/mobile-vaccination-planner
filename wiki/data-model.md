@@ -1,6 +1,6 @@
 ---
 sources: data/db_connect.py, states/query.py, counties/query.py, areas/query.py, vaccination_sites/query.py, candidate_sites/query.py, mobile_units/query.py, campaigns/query.py, deployments/query.py, security/accounts.py, security/owners.py
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Data model
@@ -12,8 +12,8 @@ Who writes and reads each collection, its ids and indexes, who owns what, and wh
 | Collection | Written by | Read by | `_id` |
 | --- | --- | --- | --- |
 | `states` | `states/load.py` | `states/query.py`, for `/states` | the state's FIPS |
-| `counties` | `counties/load.py` | `counties/query.py`, `vaccination_sites/query.py` (a site must be near its county's center, which also starts the search for providers), `mobile_units/query.py` (a base must be near some county's center), `campaigns/form.py` | the 5-digit county FIPS |
-| `areas` | `areas/load.py` | `areas/query.py`, `campaigns/query.py` (a county must have areas), `campaigns/form.py`, the two site packages | the 11-digit GEOID |
+| `counties` | `counties/load.py` | `counties/query.py`, `vaccination_sites/query.py` (a site must be near its county's center or one of its areas; the center also starts the search for providers), `mobile_units/query.py` (a base must be near some county's center or the nearest area), `campaigns/form.py` | the 5-digit county FIPS |
+| `areas` | `areas/load.py` | `areas/query.py`, `campaigns/query.py` (a county must have areas), `campaigns/form.py`, the two site packages, `mobile_units/query.py` (the nearest area, by the index on `location`) | the 11-digit GEOID |
 | `vaccination_sites` | `vaccination_sites/load.py` (no owner), and people through `/vaccination-sites` | `vaccination_sites/query.py`: the map, the access reports, the optimizer | made by MongoDB |
 | `candidate_sites` | `candidate_sites/load.py` (no owner), and people through `/candidate-sites` | `candidate_sites/query.py`: the map, the optimizer, routes (opening hours), `deployments/demo.py` | made by MongoDB |
 | `mobile_units` | people, through `mobile_units/query.py` | `campaigns/query.py` (which units go), `deployments/route.py` | made by MongoDB |
@@ -32,7 +32,7 @@ Who writes and reads each collection, its ids and indexes, who owns what, and wh
 ## Indexes
 
 - The five loaded collections get a 2dsphere index on `location` from `load_docs()`. The nearest and radius queries in `data/db_connect.py` need it. A database where `make load_data` never ran has no index, and those queries fail.
-- No other index is made. The username is unique because it's the `_id`.
+- `areas`, `vaccination_sites` and `candidate_sites` also get an index on `county_fips`, which their loaders give `load_docs()` as `index`: most lookups go by county, and without it each would read the country's documents. No other index is made. The username is unique because it's the `_id`.
 
 ## Owners
 

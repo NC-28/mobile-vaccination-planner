@@ -1,6 +1,6 @@
 ---
 sources: server/account_endpoints.py, server/shared.py, security/accounts.py, security/captcha.py, data/checks.py, frontend/src/api/client.js, frontend/src/App.jsx, frontend/src/next.js, frontend/src/account.js, frontend/src/components/AccountForm.jsx, frontend/src/components/PersonCheck.jsx, frontend/src/pages/AccountPage.jsx, frontend/src/components/Header.jsx
-checked: e8827bd
+checked: 8d37fb8
 ---
 
 # Sign up, log in, and the login
