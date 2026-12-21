@@ -988,3 +988,18 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free; W holds the new database until round 2 deletes it
 Next: phase 10, round 2: the pull request, its checks, and the end of the run
 Goal: not met yet. Left: phase 10, round 2: the pull request and its checks, C10.6 to C10.9, item 14 and the final report
+
+Phase 10, round 2: The pull request and the end. Turn 57
+Reached: T10.3 to T10.5 and checks C10.6 to C10.9, in the order of "The end of the run" in the workflow
+Changed: nothing in git but the state; the pull request opened
+| Check | How | Real output | Passed |
+| T10.3 | gh pr create --repo NC-28/mobile-vaccination-planner --base master --head worktree-usa-data, titled "Build the data of every state, with New York on the national sources", its text in plain English, without a co-author or attribution line | https://github.com/NC-28/mobile-vaccination-planner/pull/5 | yes |
+| T10.4 | gh pr checks 5, on 7a6a43d | build: pass, 6m5s; wiki: pass, 5s; Vercel – vaccination-planner: pass, "Deployment has completed"; Vercel – vaccination-planner-api: pass, "Deployment has completed"; Vercel Preview Comments: pass | yes |
+| C10.6 to C10.9 | in the final report | | |
+Found: the run's own further review against the phase: T10.3 and T10.4 done as it says; T10.5 follows the workflow's order, with C10.6 to C10.9 after this record. Nothing important
+Tests changed: none
+Commit: nothing changed in git
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free; W deleted after this record, in C10.8
+Next: the end of the run: C10.6 to C10.8, ExitWorktree, item 14, C10.9 and the final report
+Goal: not met yet. Left: C10.6 to C10.9, item 14 and the final report, after this record

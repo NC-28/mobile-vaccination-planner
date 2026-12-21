@@ -1,23 +1,19 @@
 # Open items
 
-**Status, 2026-12-21, after turn 56:** phases 0 to 9 are done, and phase 10's round 1, the run-through, with every
-check passed. Next is phase 10, round 2: the pull request and the end. Nothing runs, the run's database is stopped, and
-56 of the 90 turns are used.
+**Status, 2026-12-21, after turn 57:** the build is done: phases 0 to 10, every box of the tracker ticked, and the
+pull request open, https://github.com/NC-28/mobile-vaccination-planner/pull/5, with every check passed. The run ends
+with C10.6 to C10.9 and its final report, after this record. Nothing runs, and 57 of the 90 turns are used.
 
 ## Next
 
-Phase 10, round 2: T10.3 to T10.5 and C10.6 to C10.9, in the order of "The end of the run" in the workflow: the pull
-request (`gh pr create --repo NC-28/mobile-vaccination-planner --base master --head worktree-usa-data`, titled "Build
-the data of every state, with New York on the national sources"), its checks (`gh pr checks <number> --repo
-NC-28/mobile-vaccination-planner`: build, and both Vercel previews), the tracker and the last commit, C10.6 to C10.8,
-`ExitWorktree` with `keep`, item 14 into the main folder's `COMPLETION_TASKS.md`, C10.9, and the final report.
+For the owner: "After the run" in `plans/usa_data/build_package/handoff.md`: read the pull request, merge it, then load
+the live database. Then:
 
-1. The pull request's text, in plain English: what's new, how it was checked (the main numbers), what changes for New
-   York, that the live database isn't loaded yet, and a link to `plans/usa_data/build_package/handoff.md`. No
-   co-author or attribution line.
-2. Left for the owner, for the final report: confirming the reading of D4 in states.md; loading the live database;
-   the saved live answers in `frontend/src/testdata/vaccinationSites.json` and the example page, which change once
-   the live database is loaded; the community centers mapped twice.
+1. Confirm or correct the reading of D4 in `plans/usa_data/states.md`: a check of checks.md passes "by its reason"
+   where the data is right and only the check's reference or assumption is off.
+2. `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the
+   Medicaid list: saved answers, which change once the live database is loaded.
+3. What else is left, and why: `plans/usa_data/rollout.md`, and the rows below.
 
 ## Important, still open
 
