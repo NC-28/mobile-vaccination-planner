@@ -46,6 +46,7 @@ LOCATED_SHARE = 0.95
 COUNTED_KINDS = (candidates_qry.SCHOOL, candidates_qry.COLLEGE,
                  candidates_qry.LIBRARY, candidates_qry.TOWN_HALL)
 WITHOUT_SITE = ('48301', '15005', '46017')
+NO_SITE = 'has none'
 PASSED = 'passed'
 FAILED = 'FAILED'
 NOT_A_STATE = 'is not one of the 50 states and DC'
@@ -106,7 +107,7 @@ def candidate_checks(sites, counties, areas):
     county_points = areas_load.points_by_county(areas)
     return {
         SITES_BY_COUNTY: [
-            f'{fips} {county[counties_qry.NAME]} has none'
+            f'{fips} {county[counties_qry.NAME]} {NO_SITE}'
             for fips, county in sorted(counties.items())
             if fips not in with_site and fips not in WITHOUT_SITE],
         SITES_NEAR: [
