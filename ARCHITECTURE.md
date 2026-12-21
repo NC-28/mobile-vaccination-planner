@@ -158,7 +158,7 @@ Anyone can sign up, so the API also limits what one account or one script can do
 
 ## Data
 
-All data is downloaded and kept in the repo, for the 50 states and DC. A file is kept as downloaded in a package's `raw_data/`. Where a download is too big, or lists people too, a build step makes a smaller file of it in `built_data/`. `make load_data` makes the database the same as those files, and writes only what differs. It loads the areas of the states in `areas/states_on.txt` only, which is New York. `make check_data` checks the data of every state.
+All data is downloaded and kept in the repo, for the 50 states and DC. A file is kept as downloaded in a package's `raw_data/`. Where a download is too big, lists people too, or comes from a web service page by page, a build step makes a smaller file of it in `built_data/`. `make load_data` makes the database the same as those files, and writes only what differs. It loads the areas of the states in `areas/states_on.txt` only, which is New York. `make check_data` checks the data of every state.
 
 | Data | Source |
 | --- | --- |

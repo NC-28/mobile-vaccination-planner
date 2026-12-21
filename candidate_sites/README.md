@@ -18,7 +18,7 @@ how many places each rule leaves out.
 - County: the one the source names, if the 2020 Census has it, however far
   the place is from the county's people. Otherwise the county of the nearest
   census tract of the state that the source names: so for town halls and
-  community centres, which name no county, and always in Connecticut, whose
+  community centers, which name no county, and always in Connecticut, whose
   sources name planning regions. A place whose source names a county of
   another state is refused, and listed.
 - Capacity: 250 doses for every site, the "approximately 250 vaccinations/day
@@ -90,7 +90,7 @@ Public domain. Records were loaded into the service between 2018-10-02 and
 and so on. The service returns the field names in lowercase. Hawaii and DC
 have none.
 
-## Community centres
+## Community centers
 
 `built_data/osm_community_centres.geojson`: every `amenity=community_centre`
 of OpenStreetMap in each state, © OpenStreetMap contributors, available
@@ -110,4 +110,4 @@ Minnesota and DC, whose answers had the data of 2026-05-31 and 2026-06-01.
 Overpass's first server was at capacity that day, and its second gave only
 errors, so these 9 states have none: Alabama, Maine, Mississippi, Montana,
 New Hampshire, South Dakota, Utah, Wisconsin and Wyoming. About 1 in 5
-community centres has no name, and isn't loaded.
+community centers has no name, and isn't loaded.

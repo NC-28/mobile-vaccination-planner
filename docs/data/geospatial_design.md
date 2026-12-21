@@ -66,7 +66,7 @@ queries the rest of the app uses. Only `data/db_connect.py` talks to MongoDB.
 
 Retail pharmacies stand in for existing vaccination sites. The build step
 `python -m vaccination_sites.build --cache <folder>` makes the pharmacy file from
-the drug plans' networks and the registry, and gives each pharmacy a position:
+the drug plans' networks and the registry, and gives each pharmacy it can place a position:
 from the Census Geocoder, else from Medicare's supplier list, else from
 OpenStreetMap's search, and some by hand from `data/corrections.csv`.
 
@@ -170,17 +170,18 @@ sites and radius it was worked out from, so one for old data isn't used again.
   `census_counties.txt`). The package README records each file's original
   name, source URL and download date. Loaders do the matching and filtering of
   these files. Which pharmacies are in the pharmacy file is the build step's.
-- A download that is too big, or that lists people too, is read by a build step
+- A download that is too big, that lists people too, or that comes from a web
+  service page by page, is read by a build step
   (`python -m vaccination_sites.build --cache <folder>`, and the same for
-  `candidate_sites`),
-  which writes only the rows and columns used into the package's `built_data/`:
+  `candidate_sites`), which writes only the rows and columns used into the
+  package's `built_data/`:
   the pharmacies, the libraries, the colleges' types, the online schools and the
   community centers, of which only the tags the loader reads are kept, since
   others are email addresses and phone numbers. The package README says how each
   is made.
 - `make load_data` loads the areas of the states in `areas/states_on.txt`, and
-  the counties, pharmacies and candidate sites of every state.
-- `make load_data` makes each collection the same as its files, and writes
+  the counties, pharmacies and candidate sites of every state. It makes each
+  collection the same as its files, and writes
   only what differs. It says how much that was: nothing, if no file has
   changed. What's new is written before what's gone is deleted, so the app keeps
   working meanwhile, and a load that broke off is put right by the next one.
@@ -227,8 +228,9 @@ Loaders:
 Data checks: `make check_data` runs `data/state_checks.py` for each of the 50
 states and DC, from the files and without a database. It runs checks 1 to 3, 5
 to 7, 9 and 10 of `plans/usa_data/checks.md`: the areas add up, the number of
-pharmacies for the people, their positions, their state, the closed chains, a
-candidate site in every county, and their distance to their county. It prints the
+pharmacies for the people, how many have a position, whether the two tools agree
+on it, the pharmacies' state, the closed chains, a candidate site in every county,
+and each candidate site's distance to its county's areas. It prints the
 candidate sites of each kind and the counties without a pharmacy, checks 8 and 11,
 without a result. The results of every state, with the other checks, are in
 `plans/usa_data/states.md`.

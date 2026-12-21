@@ -5,7 +5,8 @@ The order to build this in. Each phase ends with something that can be checked.
 Phases 1 to 5 were built from 2026-12-19 to 2026-12-21, on the branch `worktree-usa-data`, and every state
 was checked ([the results](states.md#checked-on-2026-12-21)). Left: loading the live database (phase 6), which
 the owner does after the merge; turning the other states on (phase 7), once the frontend can pick a state; the
-refresh every three months (phase 8); and Puerto Rico, which waits by [decision 5](README.md#decisions).
+refresh every three months (phase 8); and Puerto Rico, which waits by [decision 5](README.md#decisions). The
+boxes below that are open say what isn't done yet.
 
 Don't load the live database before phase 6. Until then, the live site only changes on
 the page "Data and limits", which names the new sources once phases 1 to 5 are merged. So
@@ -81,7 +82,8 @@ Turn on Connecticut and West Virginia in a local database.
 | Connecticut | It has an official list to compare with, and the planning regions that can go wrong |
 | West Virginia | Its addresses are the hardest to find: if it works there, it works anywhere |
 
-- [x] Both pass every check, Connecticut's check 4 by its reason, which the owner should confirm
+- [x] Both pass every check, some by their reason (Connecticut's check 4, West Virginia's check 8), which
+      the owner should confirm
 - [x] A campaign in each one, from start to finish: create, optimize, a scenario, the route
 - [x] Time a plan for Los Angeles, Chicago, Houston and Phoenix. On Vercel, this waits
       until those states are on in the live database

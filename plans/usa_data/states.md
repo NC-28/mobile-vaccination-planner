@@ -20,7 +20,7 @@ difference is normal.
 
 ## Order of the states
 
-The groups are for [rollout.md](rollout.md). Since the checks of 2026-12-20, they go by what is
+The groups are for [rollout.md](rollout.md). Since the checks of 2026-12-20 and 2026-12-21, they go by what is
 left to do, from the least. The details are in [Checked on 2026-12-21](#checked-on-2026-12-21). In every state
 but Connecticut and West Virginia, check 13 is left too, and check 11's look by hand where a county has no placed
 pharmacy.

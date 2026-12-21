@@ -130,10 +130,11 @@ sites, campaigns, results and mobile units. It loads the pharmacies and places o
 every state, and the areas of the states listed in `areas/states_on.txt`, which
 is only New York.
 
-`make check_data` checks the data of every state from the files, without a
-database, as [the checks](plans/usa_data/checks.md) say. Some states fail a
-check for a known reason, written in
-[the results](plans/usa_data/states.md#checked-on-2026-12-21), so it exits with 1.
+`make check_data` runs checks 1 to 3, 5 to 7, 9 and 10 of
+[the checks](plans/usa_data/checks.md) on the data of every state, from the
+files and without a database. Some states fail one, as
+[the results](plans/usa_data/states.md#checked-on-2026-12-21) say, so it exits
+with 1.
 
 ### Frontend
 
