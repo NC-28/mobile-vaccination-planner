@@ -3,9 +3,10 @@
 Today the app only plans for New York State. This plan extends its data to the other 49
 states and Washington, DC. It's about the data and the backend. The frontend comes later.
 
-**Status:** planned on 2026-12-17, and built on 2026-12-20 and 2026-12-21, on the branch
-`worktree-usa-data`: phases 1 to 5 of the [rollout](rollout.md), and the checks of every state, with their
-[results](states.md#checked-on-2026-12-20). Only New York is on. What is left: [rollout.md](rollout.md).
+**Status:** planned on 2026-12-17, and built from 2026-12-19 to 2026-12-21, on the branch
+`worktree-usa-data`: phases 1 to 5 of the [rollout](rollout.md), and the checks of every state, with
+their [results](states.md#checked-on-2026-12-21). Only New York is on. What is left:
+[rollout.md](rollout.md).
 
 ## Goal
 
@@ -21,15 +22,15 @@ A state is complete when it has all of these, and passes the [checks](checks.md)
 
 ## In numbers
 
-| | Today | Whole country |
+| | New York, before this build | Whole country, built |
 | --- | --- | --- |
 | States | New York | 50, and Washington, DC |
 | Counties | 62 | 3,143 |
 | Areas | 5,411 | 84,414 |
 | People | 20 million | 331 million |
-| Pharmacies | 4,208 | about 56,000 |
-| Candidate sites | 7,240 | about 154,000 |
-| Database, of 512 MB that are free | 5.5 MB | about 85 MB |
+| Pharmacies | 4,208 | 56,061 with a position |
+| Candidate sites | 7,240 | 151,463 |
+| Database, of 512 MB that are free | 5.5 MB | 85.5 MB |
 | Cost | $0 | $0 |
 
 ## The design in short

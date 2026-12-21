@@ -18,11 +18,14 @@ Built data:
     file `NPPES_Data_Dissemination_December_2026_V2.zip`, with the registry
     as of 2026-12-14. https://download.cms.gov/nppes/NPI_Files.html
 - Positions come from the Census Geocoder, else Medicare's supplier list
-  (dataset ct36-nrcq), else OpenStreetMap's search, and 181 by hand from
-  [`data/corrections.csv`](../data/corrections.csv), each with the page it comes from. Where the Census and
-  the supplier list are over 1 km apart, the one with a pharmacy mapped on
-  OpenStreetMap next to it wins. The column `located_by` says which. A
-  pharmacy that none of them could place has no position, and isn't loaded.
+  (dataset ct36-nrcq), else OpenStreetMap's search. Where the Census and the
+  supplier list are over 1 km apart, the one with a pharmacy mapped on
+  OpenStreetMap next to it wins. [`data/corrections.csv`](../data/corrections.csv)
+  corrects 180 positions by hand and leaves out 1 pharmacy, each with the page
+  it comes from. The column `located_by` says which: `census`,
+  `supplier_list`, `openstreetmap`, also for a correction from OpenStreetMap's
+  page, or `by_hand`. A pharmacy that none of them could place has no
+  position, and isn't loaded.
 - The two sources are 2.3 and 1.1 GB, and the registry lists people too, so
   the file keeps only the pharmacies and the columns used, as
   [decided](../plans/usa_data/README.md#decisions). How it's built:

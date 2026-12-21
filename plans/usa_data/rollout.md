@@ -2,10 +2,10 @@
 
 The order to build this in. Each phase ends with something that can be checked.
 
-Phases 1 to 5 were built on 2026-12-20 and 2026-12-21, on the branch `worktree-usa-data`, and every state
-was checked ([the results](states.md#checked-on-2026-12-20)). Left: loading the live database (phase 6), turning
-the other states on once the frontend can pick a state (phase 7), the refresh every three months (phase 8), and
-Puerto Rico.
+Phases 1 to 5 were built from 2026-12-19 to 2026-12-21, on the branch `worktree-usa-data`, and every state
+was checked ([the results](states.md#checked-on-2026-12-21)). Left: loading the live database (phase 6), which
+the owner does after the merge; turning the other states on (phase 7), once the frontend can pick a state; the
+refresh every three months (phase 8); and Puerto Rico, which waits by [decision 5](README.md#decisions).
 
 Don't load the live database before phase 6. Until then, the live site only changes on
 the page "Data and limits", which names the new sources once phases 1 to 5 are merged. So
@@ -38,6 +38,8 @@ The biggest phase: the new build step and the pharmacy file
 - [x] The distance rule also goes by the county's areas, not only by its center
 - [x] Checks 2 to 7, and the ones for the whole country and for New York
 
+New York still has 8 pharmacies unsure (check 6), so this phase isn't done for New York yet.
+
 **Done when** the pharmacies pass for New York and the two pilot states, and every New
 York county that changes by more than 5 points is explained.
 
@@ -51,7 +53,7 @@ Town halls are the easiest, since the source stays the same.
 - [x] Public schools, without the online ones and the ones in detention centers
 - [x] Colleges, with the branch rule
 - [ ] Community centers, state by state. Built for 42: Overpass failed for 9 states, and its answers
-      for DC and Minnesota came from an old copy. Ask it again for those 11
+      for DC and Minnesota came from an old copy. Ask it again for those 11.
 - [x] Checks 8 to 10
 
 **Done when** each kind's numbers fit [states.md](states.md).
@@ -79,12 +81,12 @@ Turn on Connecticut and West Virginia in a local database.
 | Connecticut | It has an official list to compare with, and the planning regions that can go wrong |
 | West Virginia | Its addresses are the hardest to find: if it works there, it works anywhere |
 
-- [x] Both pass every check
+- [x] Both pass every check, Connecticut's check 4 by its reason, which the owner should confirm
 - [x] A campaign in each one, from start to finish: create, optimize, a scenario, the route
 - [x] Time a plan for Los Angeles, Chicago, Houston and Phoenix. On Vercel, this waits
       until those states are on in the live database
-- [x] Write down what had to be fixed by hand, and how long that took. It says what the
-      other 48 will need
+- [x] Write down what had to be fixed by hand, and how long that took: [the pilot](states.md#the-pilot). It says
+      what the other 48 will need
 
 **Done when** you'd trust a plan for either state as much as one for Broome.
 

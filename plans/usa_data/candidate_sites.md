@@ -17,7 +17,7 @@ For the 50 states and DC:
 | Colleges | 6,274 | 2,049 | 4,225 | 332 | 305 |
 | Libraries | 16,701 | none | 16,701 | 762 | 1,055 |
 | Town halls | 20,448 | none | 20,448 | 1,220 | 1,220 |
-| Community centers | 14,715 | about 1,100 without a name | about 13,600 | 535 | about the same |
+| Community centers | 14,715 | about 1,100 without a name, by the count of 2026-12-17; about 1 in 5, by the answers of 2026-12-20 | about 13,600 | 535 | about the same |
 | **Together** | | | **about 154,000** | **7,240** | **about 7,900** |
 
 The source count for libraries already leaves out bookmobiles, books by mail and

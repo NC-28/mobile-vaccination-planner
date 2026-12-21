@@ -16,12 +16,12 @@ difference is normal.
 | Areas | 84,414 |
 | Pharmacies | 57,088, of which 96.6% have coordinates before the last step |
 | Schools, colleges, libraries and town halls | 140,581 |
-| Community centers | 14,715, about 1 in 5 of them without a name |
+| Community centers | 14,715. In the answers of 2026-12-20, about 1 in 5 has no name |
 
 ## Order of the states
 
 The groups are for [rollout.md](rollout.md). Since the checks of 2026-12-20, they go by what is
-left to do, from the least. The details are in [Checked on 2026-12-20](#checked-on-2026-12-20). In every state
+left to do, from the least. The details are in [Checked on 2026-12-21](#checked-on-2026-12-21). In every state
 but Connecticut and West Virginia, check 13 is left too, and check 11's look by hand where a county has no placed
 pharmacy.
 
@@ -249,7 +249,25 @@ hundreds of kilometers to the northwest.
 | Texas | The most counties (254). Only 84% of its addresses are found by the Census, and 40% of the missing ones are on highways or numbered roads. It has an official pharmacy list to check against. Loving County has 64 people and no candidate site |
 | West Virginia | The hardest to locate: the Census finds only 74%. That's why it's in the pilot |
 
-## Checked on 2026-12-20
+## The pilot
+
+Connecticut and West Virginia were turned on in a database of their own on 2026-12-20, and checked as
+[rollout.md](rollout.md#phase-5-pilot) says.
+
+- Connecticut needed nothing by hand. 88.6% of its official list is in the pharmacy file, and 95.9% of the pharmacies
+  kept are on the list.
+- West Virginia needed 9 corrections by hand, in `data/corrections.csv`. Seven were pharmacies whose two positions
+  were 5 to 15 km apart: five moved to the store that OpenStreetMap has mapped, and two kept the Census's exact match
+  in their own town. Two more turned up on the map: Walmarts that only the supplier list had placed, one of them
+  11 km off, in another county.
+- It took about half an hour, with 32 searches of OpenStreetMap and 2 store pages.
+- A campaign went through from start to finish in Hartford and in Kanawha. A plan with 100 sites took 1.1 seconds
+  in Los Angeles at 5 km, and 2.3 at 1 km.
+- What it means for the other 48: a pharmacy is settled by hand where OpenStreetMap has the store mapped, as for 5
+  of these 7, or where the Census's exact match lies in its own town. No check sees a pharmacy that only one tool
+  placed: of the 18 looked at on the map, 2 were off.
+
+## Checked on 2026-12-21
 
 Every state went through the checks of [checks.md](checks.md), with the files of this repo, in a database with every
 state on. The numbers in the columns "Passed" and "Failed" are those of checks.md.
@@ -257,11 +275,10 @@ state on. The numbers in the columns "Passed" and "Failed" are those of checks.m
 - A check listed after "by its reason" missed checks.md's number, for a reason that shows the data is right. On
   2026-12-20 the owner wrote "No more limit on checks". This build reads that as: a check outside its range passes
   when its reason is given, here for the checks of every state too. The owner should confirm that reading. The
-  reasons: check 4, the official
-  list also holds pharmacies that the rules leave out on purpose; check 8, the table above also counts community
-  centers without a name, which the app leaves out; check 10, real places in vast counties, each in the county its
-  source names; check 12, no candidate site lies within 5 km of an underserved area. A check fails where data is
-  missing or unsure.
+  reasons: check 4, the official list also holds pharmacies that the rules leave out on purpose; check 8, the table
+  above also counts community centers without a name, which the app leaves out; check 10, real places in vast
+  counties, each in the county its source names; check 12, no candidate site lies within 5 km of an underserved
+  area. A check fails where data is missing or unsure.
 - Checks 1 to 3, 5 to 7, 9 and 10 come from `data/state_checks.py`. Check 6 counts the pharmacies that the two tools
   put over 5 km apart and that are still unsure. In each state that failed, the 10 of them that matter most were
   looked up by hand, and some without coordinates. 148 were corrected, in `data/corrections.csv`: 98 to a place that

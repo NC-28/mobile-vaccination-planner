@@ -133,7 +133,7 @@ is only New York.
 `make check_data` checks the data of every state from the files, without a
 database, as [the checks](plans/usa_data/checks.md) say. Some states fail a
 check for a known reason, written in
-[the results](plans/usa_data/states.md#checked-on-2026-12-20), so it exits with 1.
+[the results](plans/usa_data/states.md#checked-on-2026-12-21), so it exits with 1.
 
 ### Frontend
 

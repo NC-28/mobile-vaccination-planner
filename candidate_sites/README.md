@@ -46,7 +46,8 @@ build step makes it from NCES's school characteristics of 2024-25, read on
 (https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2425/MapServer/1):
 the schools whose `VIRTUAL` is `Full Virtual`, and of the schools that
 aren't in the characteristics yet, those with "virtual" or "online" in their
-name. It keeps only their IDs.
+name. It keeps only their IDs: the characteristics come from a web service,
+page by page, not as one file to keep, and only the IDs are needed.
 
 ## Colleges
 
