@@ -5,8 +5,8 @@ states and Washington, DC. It's about the data and the backend. The frontend com
 
 **Status:** planned on 2026-12-17, and built from 2026-12-19 to 2026-12-21, on the branch
 `worktree-usa-data`: phases 1 to 5 of the [rollout](rollout.md), and the checks of every state, with
-their [results](states.md#checked-on-2026-12-21). Only New York is on. What is left:
-[rollout.md](rollout.md).
+their [results](states.md#checked-on-2026-12-21). Merged on 2026-12-21, and loaded into the live database the
+same day. Only New York is on. What is left: [rollout.md](rollout.md).
 
 ## Goal
 
