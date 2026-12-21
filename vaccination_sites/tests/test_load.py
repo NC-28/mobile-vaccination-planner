@@ -12,6 +12,8 @@ import areas.query as areas_qry
 import counties.load as counties_load
 import counties.query as counties_qry
 import data.db_connect as dbc
+import states.load as states_load
+import states.query as states_qry
 import vaccination_sites.build as build
 import vaccination_sites.load as load
 import vaccination_sites.query as qry
@@ -105,3 +107,27 @@ def test_loading_again_keeps_peoples_own_sites(few_states_file,
     assert after == before
     assert [site[dbc.MONGO_ID] for site in after
             if site.get(OWNER)] == list(map(str, ids))
+
+
+def test_loading_some_states_keeps_the_others(few_states_file, read_result):
+    """
+    With their ids. A load of every state, as make load_data does, deletes a
+    site that isn't in the file, whichever state it's in.
+    """
+    elsewhere = next(
+        state[states_qry.FIPS] for state in states_load.read_covered_states()
+        if state[states_qry.CODE] not in areas_load.TEST_STATES)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
+    before = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.create(qry.SITES_COLLECTION,
+               {**read_result[0][0], qry.STATE_FIPS: elsewhere},
+               db=dbc.TEST_DB)
+    with_it = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file,
+                    codes=areas_load.TEST_STATES)
+    kept = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    load.load_sites(db=dbc.TEST_DB, file_path=few_states_file)
+    after = dbc.read(qry.SITES_COLLECTION, db=dbc.TEST_DB, no_id=False)
+    dbc.drop(qry.SITES_COLLECTION, db=dbc.TEST_DB)
+    assert kept == with_it
+    assert after == before

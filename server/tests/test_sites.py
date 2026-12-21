@@ -93,8 +93,9 @@ def site_type(request):
 @pytest.fixture(scope='module')
 def raw_sites(site_type, read_raw):
     """
-    The sites in the raw files of the states that are on, all of them in the
-    test database. Listing every county of the country would take too long.
+    The sites in the raw files of the states that are on, among TEST_STATES,
+    all of them in the test database. Listing every county of the country
+    would take too long.
     """
     on = {area[counties_qry.STATE_FIPS] for area in areas_load.read_areas()}
     sites = [site for site in read_raw(site_type.read_sites)
