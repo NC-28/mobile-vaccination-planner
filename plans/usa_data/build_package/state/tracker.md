@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 44
+Turns: 45
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -151,7 +151,7 @@ Start: 2a63c55
   - [x] Round 6: the built files' encoding where they're read, the test of checks 9 and 10 written out, the colleges' office and closed cases
   - [x] Round 7: the owner's decision D4: C5.1, C5.2 and C5.4 with their reasons, the README on asking a state again, and S4
   - [x] Round 8: the source's county as T5.3 says it, check 10's sentence from its constants, Overpass's keys named, and S4
-- [ ] Phase 6: The rest of the backend (from d3c1f4e)
+- [x] Phase 6: The rest of the backend (from d3c1f4e)
   - [x] T6.1 Indexes
   - [x] T6.2 Quick tests
   - [x] T6.3 Loading the whole country
@@ -163,10 +163,10 @@ Start: 2a63c55
   - [x] C6.5 The cache (once)
   - [x] C6.6 Back to New York
   - [x] C6.7 Tests
-  - [ ] C6.8 Independent review (once)
+  - [x] C6.8 Independent review (once)
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
-  - [ ] Round 3: a test of the load with and without codes in place of the filter's dict test, the wiki without this computer's measurements, and the lines on what the tests read
+  - [x] Round 3: a test of the load with and without codes in place of the filter's dict test, the wiki without this computer's measurements, and the lines on what the tests read
 - [ ] Phase 7: Pilot in Connecticut and West Virginia
   - [ ] T7.1 Turn them on, in the run's database only
   - [ ] T7.2 Every check

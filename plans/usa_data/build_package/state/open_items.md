@@ -1,25 +1,22 @@
 # Open items
 
-**Status, 2026-12-20, after turn 44:** phases 0 to 5 are done, and phase 6's rounds 1 and 2. Next is phase 6,
-round 3, for two findings that are important by the workflow's rules. Nothing runs, the run's database is stopped
-with its files kept, and 44 of the 90 turns are used.
+**Status, 2026-12-20, after turn 45:** phases 0 to 6 are done. Next is phase 7, round 1. Nothing runs, the run's
+database is stopped with its files kept, and 45 of the 90 turns are used.
 
 ## Next
 
-Phase 6, round 3: the findings of round 2's S4, then S1, S2 at the end of the phase, S6, wiki/check.py, and S4 again
-from d3c1f4e (C6.8). Then phase 7.
+Phase 7, round 1: It works. T7.1 to T7.6, checks C7.1 to C7.8: Connecticut and West Virginia on in the run's database
+only, every check, a campaign in Hartford and in Kanawha with `pilot.py`, the speed, and back to only `NY`. Read
+"Phase 5: Pilot" in `rollout.md` and all of `checks.md` first, as the phase says. Write phase 7's start commit after
+its box in the tracker when it starts.
 
-1. If it's a new session: "Start of a run" in the workflow, with `tests.sh data states access routing` and `npm test`
-   in `frontend/`. At the end of round 2: 1431 passed in all in 266 seconds (at most 289 for C6.2), and 578 in the
-   frontend. Start S4 only after S1 has passed.
+1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites states server` and
+   `npm test` in `frontend/`. At the end of phase 6: 1431 passed in all in 276 seconds, and 578 in the frontend. If
+   S1 was stopped before its end, run it again before looking for a bug (lessons.md).
 
 ## Important, still open
 
-| Found in | What | The fix planned |
-| --- | --- | --- |
-| Phase 6, round 2, S4 | `states/tests/test_load.py:58` compares `in_states()`'s filter dict, so it repeats how the code looks; and no test loads sites without codes, the path of `make load_data`, and sees a stray one deleted | A test that loads a small file of real pharmacy rows with codes, keeping another state's site, and without codes, deleting it; the dict test goes |
-| Phase 6, round 2, S4 | `wiki/flows/data-load.md:45` holds the seconds and memory measured on this computer in this build | Those words out; the wiki keeps what the code does |
-| Phase 6, round 2, S4, minor | `wiki/packages/places.md:40` names the dict test for the deletion; `wiki/testing.md:22` doesn't say that those tests pair the areas of the states that are on with the sites of `TEST_STATES`, true only while `states_on.txt` is within `TEST_STATES`; `raw_sites`'s docstring in `server/tests/test_sites.py:96` | Correct them with the fix above |
+None.
 
 ## Passed by D4, with their reasons
 
@@ -79,7 +76,11 @@ from d3c1f4e (C6.8). Then phase 7.
 | 5, round 8 | `candidate_sites/build.py` types GeoJSON's own words, 'type', 'Feature', 'Point' and 'FeatureCollection' | Written in one place, and no code reads them: the loader reads only `GEOMETRY`'s `COORDINATES` and `PROPERTIES` |
 | 6, round 1 | `test_a_state_without_its_area_file_fails` reads every source file of the places for none of them | A few seconds: the places' files are national, so any state's read reads them all |
 | 6, round 2 | `vaccination_sites/load.py` reads a pharmacy's state by its address's `STATE_CODE` and deletes by its county's state | Check 5 holds them to be the same, 0 of 56,056 differ, and the wiki says so |
-| 6, round 2 | No test holds that a pharmacy load with codes keeps the other states' sites | Only tests pass codes, and the shared `in_states()` filter has that test in the places' loader. Round 3's test of the load may cover it |
+| 6, round 3 | The tests of access, deployments and server see only Connecticut's pharmacies across New York's line, not those of NJ, PA, VT or MA | T6.2 asks for a few states. The rule stays tested through Connecticut: `vaccination_sites/tests/test_query.py` (13 Westchester tracts within 5 km) and `test_area_access` (Putnam's first area within 10 km) |
+| 6, round 3 | The routing test checks the counties of `TEST_STATES`, not every county | T6.2. `order_sites` uses the plain distance, with no shortcut by latitude |
+| 6, round 3 | No test runs a whole load: the places' filter without codes, a second load of every state, the pharmacy loader's reading of every state | T6.2. The pharmacy test holds `in_states(None)` through `load_docs()`, C6.3 measured the whole load once, and phases 7, 8 and 10 run `make load_data` with every state |
+| 6, round 3 | The tests pair the areas of the states that are on with the sites of `TEST_STATES`, so turning on another state would test less without failing | `states_on.txt` says NY in every commit. `wiki/testing.md` says it, for the work that turns other states on |
+| 6, round 3 | No test holds `read_sites()`'s codes apart from the loads that use them | Only tests pass codes |
 | 5, round 6 | c6a604c and e86ef0c each hold three changes | Committed and pushed; a rewrite of the branch's history isn't the run's |
 
 ## Checks that fail on purpose
