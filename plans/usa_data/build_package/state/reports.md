@@ -692,3 +692,16 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 6, round 2: S4, and whether any test is now weaker or skips what only the whole data would show; checks C6.2, C6.6 to C6.8
 Goal: not met yet. Left: phase 6, round 2, and C6.8; phases 7 to 10, the pull request and item 14
+
+Phase 6, round 2: It holds (independent), begun. Turn 43
+Reached: the round's start; S1 was started, then stopped when the owner wrote "stop at the next convenient point" and "i will continue the plan in anothe session" (D5). The round goes on in the next session
+Changed: nothing in git but the state
+| Check | How | Real output | Passed |
+| C6.7, C6.2 | S1, all | stopped before its result: after about 6 minutes its log ended at "cd server; make tests", with no count; in round 1 all of it took 273 seconds | not run to its end |
+Found: S1 still ran in the server's tests after about 6 minutes, where round 1's whole run took 273 seconds. Why is the first thing for the next session: run S1 alone, with nothing else on the computer, and if it's slower than 289 seconds again, look at the server's slowest tests (pytest --durations). Left for round 2: S1 (C6.2, C6.7), C6.6 (load.sh with only NY, 5,411 areas, git diff areas/states_on.txt), S2 at the end of the phase, S6, and S4 (C6.8), asked whether any test is now weaker or skips what only the whole data would show, such as the pharmacies across New York's line in Pennsylvania, which the tests of access, deployments and the server no longer read
+Tests changed: none
+Commit: nothing changed in git
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 6, round 2, from its start, in a new session
+Goal: not met yet. Left: phase 6, round 2, and C6.8; phases 7 to 10, the pull request and item 14

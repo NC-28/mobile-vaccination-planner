@@ -1,12 +1,16 @@
 # Open items
 
-**Status, 2026-12-20, after turn 42:** phases 0 to 5 are done, and phase 6's round 1. Next is phase 6, round 2.
-Nothing runs, the run's database is stopped with its files kept, and 42 of the 90 turns are used.
+**Status, 2026-12-20, after turn 43:** phases 0 to 5 are done, and phase 6's round 1. Round 2 was begun and stopped
+at the owner's word (D5), with S1 stopped before its result. Next is phase 6, round 2, from its start, in a new
+session. Nothing runs, the run's database is stopped with its files kept, and 43 of the 90 turns are used.
 
 ## Next
 
 Phase 6, round 2: It holds (independent). S4 from d3c1f4e, asked as the phase says whether any test is now weaker
 than before or skips something that only the whole data would show; checks C6.2, C6.6 to C6.8. Then phase 7.
+
+S1 of turn 43 was still in the server's tests after about 6 minutes, where round 1's whole run took 273
+seconds: run S1 alone first, and if it takes over 289 seconds, find the server's slowest tests (`--durations`).
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh data states access routing` and `npm test`
    in `frontend/`. At the end of round 1: 1431 passed in all in 273 seconds (at most 289 for C6.2), and 578 in the
