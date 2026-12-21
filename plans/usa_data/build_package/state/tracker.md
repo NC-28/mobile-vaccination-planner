@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 54
+Turns: 55
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -201,7 +201,7 @@ Start: 2a63c55
   - [x] Round 3: the corrections that S4 found wrong, the ZIP code rule where it agrees with the Census, and states.md's checks 4 and 8 with rollout.md's groups
   - [x] Round 4: Kalispell and Marlton decided one by one, one rule for the checks outside their range by D4, "Ready" with checks 11 and 13 named, and the minor findings
   - [x] Round 5: check 8 failed in DC and MN, whose Overpass answers are old, the groups again, and the minor findings
-- [ ] Phase 9: Docs (from 0f9cf15)
+- [x] Phase 9: Docs (from 0f9cf15)
   - [x] T9.1 README.md
   - [x] T9.2 ARCHITECTURE.md
   - [x] T9.3 docs/data/geospatial_design.md
@@ -212,11 +212,11 @@ Start: 2a63c55
   - [x] C9.2 Tests
   - [x] C9.3 Nothing outdated
   - [x] C9.4 Links
-  - [ ] C9.5 True to the data
-  - [ ] C9.6 Independent review (once)
+  - [x] C9.5 True to the data
+  - [x] C9.6 Independent review (once)
   - [x] Round 1: It works
   - [x] Round 2: A second look (independent)
-  - [ ] Round 3: the five important findings of S4 on the docs, and its minor ones
+  - [x] Round 3: the five important findings of S4 on the docs, and its minor ones
 - [ ] Phase 10: The final check and the pull request
   - [ ] T10.1 The last run-through
   - [ ] T10.2 Git

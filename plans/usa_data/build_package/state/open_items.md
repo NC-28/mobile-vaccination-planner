@@ -1,29 +1,27 @@
 # Open items
 
-**Status, 2026-12-21, after turn 54:** phases 0 to 8 are done, and phase 9's rounds 1 and 2. Round 2's S4 found
-important findings, so next is phase 9, round 3. Nothing runs, the run's database is stopped with its files kept, and
-54 of the 90 turns are used.
+**Status, 2026-12-21, after turn 55:** phases 0 to 9 are done. Next is phase 10, round 1. Nothing runs, the run's
+database is stopped with its files kept, and 55 of the 90 turns are used.
 
 ## Next
 
-Phase 9, round 3: round 2's findings, all of them, as its report lists them; then C9.1 to C9.5, wiki/check.py, S6
-and S4 again from 0f9cf15, also of the words. Then phase 10, whose round 1 runs every check of phases 1 to 9 that isn't
-marked "once" from a clean start and may take several turns.
+Phase 10, round 1: The run-through. T10.1 and T10.2, checks C10.1 to C10.6. Stop the database, delete W
+(`~/.cache/usa-data` in WSL), and start again with nothing but the tools: `db.sh`, `up.sh`, `load.sh` with only `NY`.
+Then every check of phases 1 to 9 that isn't marked "once", with its real output, each as its phase file says:
+C1.2 to C1.6, C1.8; C2.9; C3.3 to C3.6, C3.8 to C3.10, C3.12; C4.1 to C4.8; C5.1 to C5.8; C6.1, C6.2, C6.6, C6.7;
+C9.1 to C9.5. It may take several turns. Read "The end of the run" in the workflow and "After the run" in
+`handoff.md` first, as phase 10 says. Write phase 10's start commit after its box in the tracker when it starts.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of phase 9's round 1: 1431 passed in all in 266 seconds, and 578 in the frontend.
-2. S4's script that checks the numbers: `tmp/review/09/numbers.py`. The link check: `tmp/scripts/links9.mjs`.
-3. The pilot's record (T7.5) is `tmp/after/pilot.md`: what it says belongs in a plan document, such as states.md.
+   in `frontend/`. At the end of phase 9: 1431 passed in all in 271 seconds, and 578 in the frontend.
+2. The scripts of the checks are in `tmp/scripts` and `tmp/tools`; the earlier reports say which ran each check.
+   Deleting W deletes the run's database and its logs, not `tmp/`.
+3. What's checked against an earlier number: C1.5 and C4.2 and C5.5, Broome (before 77.35, after 93.67 or what phase
+   5 found); C6.2, S1 at most a quarter longer than at the start (231 seconds); C3.6, people near a pharmacy.
 
 ## Important, still open
 
-| Found in | What | The fix planned |
-| --- | --- | --- |
-| Phase 9, round 2, S4 | The build's start: built on 2026-12-19 to 2026-12-21, not from 2026-12-20 | plans/usa_data/README.md and rollout.md |
-| Phase 9, round 2, S4 | geospatial_design.md: the candidate sites are measured against the county's areas only, and not by the loader; the areas loader reads the states of states_on.txt | Both sentences as the code does it |
-| Phase 9, round 2, S4 | vaccination_sites/README.md: "181 by hand", where 180 move and 1 leaves out, and 120 are openstreetmap | Say it as the file has it |
-| Phase 9, round 2, S4 | rollout.md ticks the pilot's record, which is only in tmp/ | The pilot's record in states.md, which the box points to |
-| Phase 9, round 2, S4, minor | 17 more, in round 2's report: the loader's reasons, "centres", state_checks.py's checks, --cache, the packages' folders, the scope's wording, "one source", rollout's ticks and its whys, the 1 in 5 and its date, the heading's date, "In numbers", the online schools' why, the corrections' dates, wiki/overview.md and a comment in client.js, the wrapping | Each fixed, or left with its reason |
+None.
 
 ## Passed by D4, with their reasons
 
