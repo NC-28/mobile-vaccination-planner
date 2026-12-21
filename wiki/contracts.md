@@ -48,7 +48,7 @@ The wiki's own check, in the job `wiki`, also fails when a heading that a wiki p
 - A field name is a constant in the package that stores it, and others import it: `LOCATION` in `data/db_connect.py`, `OWNER` in `security/security.py`, the campaign fields in `campaigns/query.py`, the unit fields in `mobile_units/query.py`, `AVAILABILITY` in `candidate_sites/query.py`, `DAYS`, `START` and `END` in `data/checks.py`, and the optimizer's keys in `access/optimizer.py`.
 - The optimizer's input and output are in [docs/access_contract.md](../docs/access_contract.md). `access/optimizer.py`, the `get_access_*()` functions of the place packages and `deployments/optimize.py` change with it.
 - `working_days()` in `routing/schedule.py` counts both how many sites a plan may have and the days a route can use. See [routing](packages/routing.md).
-- `MAX_KM_FROM_COUNTY` in `counties/query.py` is used by both site loaders, the pharmacy build step in `vaccination_sites/build.py`, the checks of both site packages, and the check of a unit's base in `mobile_units/query.py`.
+- `MAX_KM_FROM_COUNTY` in `counties/query.py` is used by the pharmacy loader and its build step in `vaccination_sites/build.py`, the checks of both site packages, check 10 of `data/state_checks.py`, and the check of a unit's base in `mobile_units/query.py`. The places' loader doesn't use it: a place keeps its source's county however far.
 
 ## Hosting
 
