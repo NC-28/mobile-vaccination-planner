@@ -20,16 +20,17 @@ difference is normal.
 
 ## Order of the states
 
-The groups are for [rollout.md](rollout.md). They go by how many of a state's pharmacies
-got coordinates from the first two tools, since that's what needs the most work by hand.
+The groups are for [rollout.md](rollout.md). Since the checks of 2026-12-20, they go by what is
+left to do by hand, from the least. The details are in [Checked on 2026-12-20](#checked-on-2026-12-20).
 
 | Group | States |
 | --- | --- |
-| On today | New York |
-| Pilot | Connecticut, West Virginia |
-| A: 97% or more | California, District of Columbia, Hawaii, Illinois, Indiana, Iowa, Kansas, Maine, Maryland, Massachusetts, Nevada, New Jersey, North Carolina, Ohio, Oregon, Pennsylvania, Rhode Island, South Carolina, Tennessee, Vermont, Virginia, Washington, Wisconsin |
-| B: 95% to 97% | Arizona, Colorado, Delaware, Florida, Georgia, Idaho, Michigan, Minnesota, Missouri, Nebraska, New Hampshire, North Dakota |
-| C: under 95% | Alabama, Alaska, Arkansas, Kentucky, Louisiana, Mississippi, Montana, New Mexico, Oklahoma, South Dakota, Texas, Utah, Wyoming |
+| On today | New York. 8 pharmacies are still unsure (check 6) |
+| Pilot | Connecticut, West Virginia: every check passed |
+| A: every check passed | Alabama, Arizona, Colorado, Delaware, District of Columbia, Hawaii, Illinois, Indiana, Iowa, Kansas, Louisiana, Maine, Maryland, Massachusetts, Missouri, Montana, Nebraska, New Hampshire, New Jersey, New Mexico, North Dakota, Rhode Island, South Carolina, Tennessee, Vermont, Virginia, Washington, Wisconsin |
+| B: 2 to 4 pharmacies still unsure | Arkansas, Kentucky, Michigan, Minnesota, Ohio, Oklahoma, Pennsylvania |
+| C: remote places in vast counties (check 10) | Idaho, Nevada, Oregon, South Dakota, Utah, Wyoming |
+| D: more work | Alaska (1 pharmacy unsure, and check 10), California (3, and check 10), Georgia (7), Mississippi (5, and check 3), North Carolina (12), Florida (19), Texas (39) |
 
 ## Areas and candidate sites
 
@@ -245,3 +246,85 @@ hundreds of kilometers to the northwest.
 | South Dakota | Buffalo County has no candidate site in the four building lists |
 | Texas | The most counties (254). Only 84% of its addresses are found by the Census, and 40% of the missing ones are on highways or numbered roads. It has an official pharmacy list to check against. Loving County has 64 people and no candidate site |
 | West Virginia | The hardest to locate: the Census finds only 74%. That's why it's in the pilot |
+
+## Checked on 2026-12-20
+
+Every state went through the checks of [checks.md](checks.md), with the files of this repo, in a database with every
+state on. The numbers in the columns "Passed" and "Failed" are those of checks.md.
+
+- Checks 1 to 3, 5 to 7, 9 and 10 come from `data/state_checks.py`. Check 6 counts the pharmacies that the two tools
+  put over 5 km apart and that are still unsure. A state could have up to 10 of them, and of those without
+  coordinates, looked up by hand: 153 were corrected, in `data/corrections.csv`, from a store that OpenStreetMap has
+  mapped, or from the one position that lies in the pharmacy's own ZIP code.
+- Check 4 needs an official list. Only New York, Connecticut, Texas and Delaware have one.
+- Check 8: schools, colleges, libraries and town halls are within 5% of the table above in every state. Community
+  centers are fewer in every state, since that table counts every mapped one, and the app keeps only those with a
+  name. Nine states have none, since Overpass failed for them on both of its servers.
+- Check 11: the column gives the counties where no pharmacy is placed today. 146 of the 148 are in the list above.
+  The other two, Owsley (KY) and Luce (MI), each have a pharmacy without a position. The look by hand at the rest
+  waits until their state is prepared, as that list says.
+- Check 12: the plan is that of the sample campaign, 3 mobile units, 1,500 doses, at most 6 sites and 5 km, in the
+  county with the most areas and in the one with the fewest. Each of the 102 took at most 1.02 seconds. Where a plan
+  picks no site though people lack access, no candidate site is within 5 km of an underserved area: in each of those
+  18 counties, the nearest is 5.1 to 78 km away.
+- Within 5 km: the share of people within 5 km of a placed pharmacy, in a straight line, with the share of the table
+  above in brackets.
+- Ready: every check of `data/state_checks.py` passed. Turning a state on also needs a frontend that can pick a state.
+
+For the whole country: 56,987 pharmacies, 1.5% more than the industry's 56,127; 92.3% of people within 5 miles of
+one; exactly 84,414 areas and 331,449,281 people; only Buffalo (SD) and Loving (TX) without a candidate site; and
+85.5 MB of data and indexes.
+
+| State | Passed | Failed, and why | Within 5 km | Plans: the biggest county; the smallest | Counties without a pharmacy | Ready |
+| --- | --- | --- | --- | --- | ---: | --- |
+| Alabama | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | none | 75.9% (74.6%) | Jefferson 95.0% to 98.6%; Coosa 35.6%, no candidate site in reach | 1 | yes |
+| Alaska | 1, 2, 3, 5, 7, 8, 9, 12 | 6: 1 unsure: 1 looked up, and neither OpenStreetMap nor the ZIP code settled them; 10: 112 remote places in vast counties, each in the county its source names | 68.6% (67.4%) | Anchorage 91.4% to 100.0%; Yakutat 0.0% to 100.0% | 10 | no |
+| Arizona | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 89.9% (89.3%) | Maricopa 97.9% to 99.0%; Greenlee 73.6%, no candidate site in reach | 0 | yes |
+| Arkansas | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 2 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them | 72.8% (72.2%) | Pulaski 92.0% to 98.5%; Calhoun 0.0%, no candidate site in reach | 0 | no |
+| California | 1, 2, 3, 5, 7, 8, 9, 12 | 6: 3 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them; 1 not looked up, over the 10 a state may have; 10: 5 remote places in vast counties, each in the county its source names | 95.3% (95.2%) | Los Angeles 99.3% to 99.8%; Alpine 0.0% to 100.0% | 2 | no |
+| Colorado | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 90.2% (89.9%) | Denver 100%; San Juan 0.0% to 100.0% | 11 | yes |
+| Connecticut | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12; 4: 88.6% of the official list, 95.9% the other way | none | 93.8% (93.7%) | Hartford 99.2% to 100.0%; Windham 61.6% to 91.5% | 0 | yes |
+| Delaware | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12; 4: 95.5% of the official list after the rules | none | 88.8% (88.4%) | New Castle 99.0% to 99.6%; Kent 79.1% to 95.8% | 0 | yes |
+| District of Columbia | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 100.0% (100.0%) | District of Columbia 100%; District of Columbia 100% | 0 | yes |
+| Florida | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 19 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them; 17 not looked up, over the 10 a state may have | 93.4% (93.4%) | Miami-Dade 99.6%, no candidate site in reach; Lafayette 25.0%, no candidate site in reach | 1 | no |
+| Georgia | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 7 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them; 5 not looked up, over the 10 a state may have | 83.8% (83.9%) | Fulton 99.1% to 100.0%; Taliaferro 0.0% to 100.0% | 8 | no |
+| Hawaii | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 88.4% (88.4%) | Honolulu 97.6% to 99.6%; Kalawao 0.0% to 100.0% | 1 | yes |
+| Idaho | 1, 2, 3, 5, 6, 7, 8, 9, 12 | 10: 1 remote places in vast counties, each in the county its source names | 83.0% (82.7%) | Ada 97.2% to 100.0%; Clark 0.0% to 100.0% | 1 | no |
+| Illinois | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 91.1% (91.1%) | Cook 100%; Hardin 0.0% to 56.8% | 2 | yes |
+| Indiana | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 78.7% (79.2%) | Marion 100%; Ohio 0.0% to 42.8% | 2 | yes |
+| Iowa | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 75.8% (75.7%) | Polk 94.8% to 100.0%; Adams 57.1% to 100.0% | 0 | yes |
+| Kansas | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 84.0% (83.5%) | Johnson 98.2% to 100.0%; Greeley 100% | 2 | yes |
+| Kentucky | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 3 unsure: 3 looked up, and neither OpenStreetMap nor the ZIP code settled them | 74.0% (74.0%) | Jefferson 99.7%, no candidate site in reach; Robertson 0.0% to 100.0% | 3 | no |
+| Louisiana | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 79.8% (79.0%) | Orleans 99.5%, no candidate site in reach; Red River 46.5%, no candidate site in reach | 1 | yes |
+| Maine | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | none | 62.7% (62.3%) | Cumberland 79.9% to 94.2%; Piscataquis 64.8% to 97.3% | 0 | yes |
+| Maryland | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 92.6% (92.5%) | Montgomery 99.2% to 100.0%; Kent 62.0% to 85.5% | 0 | yes |
+| Massachusetts | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 95.4% (95.2%) | Middlesex 98.9% to 100.0%; Dukes 100% | 0 | yes |
+| Michigan | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 4 unsure: 4 looked up, and neither OpenStreetMap nor the ZIP code settled them | 82.2% (82.0%) | Wayne 99.2% to 100.0%; Keweenaw 0.0%, no candidate site in reach | 2 | no |
+| Minnesota | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 3 unsure: 3 looked up, and neither OpenStreetMap nor the ZIP code settled them | 80.6% (80.5%) | Hennepin 98.8% to 100.0%; Traverse 60.8%, no candidate site in reach | 0 | no |
+| Mississippi | 1, 2, 5, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | 3: 620 of 654 with coordinates, 94.8%: rural addresses that neither the Census, the supplier list nor OpenStreetMap finds; 6: 5 unsure: 5 looked up, and neither OpenStreetMap nor the ZIP code settled them | 62.5% (61.6%) | Harrison 91.5% to 95.7%; Issaquena 0.0% to 100.0% | 2 | no |
+| Missouri | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 79.2% (79.1%) | St. Louis 99.5% to 100.0%; Worth 100% | 4 | yes |
+| Montana | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | none | 69.7% (69.2%) | Yellowstone 80.5% to 97.8%; Petroleum 0.0% to 100.0% | 8 | yes |
+| Nebraska | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 82.2% (82.0%) | Douglas 98.9% to 100.0%; McPherson 0.0% to 100.0% | 18 | yes |
+| Nevada | 1, 2, 3, 5, 6, 7, 8, 9, 12 | 10: 1 remote places in vast counties, each in the county its source names | 94.3% (94.8%) | Clark 99.3% to 99.4%; Esmeralda 0.0%, no candidate site in reach | 2 | no |
+| New Hampshire | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | none | 69.2% (69.1%) | Hillsborough 83.5% to 94.2%; Coos 59.0% to 93.0% | 0 | yes |
+| New Jersey | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 97.1% (97.1%) | Essex 100%; Warren 82.6% to 100.0% | 0 | yes |
+| New Mexico | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 75.9% (75.5%) | Bernalillo 96.1% to 97.5%; Harding 0.0%, no candidate site in reach | 3 | yes |
+| New York | 1, 2, 3, 5, 7, 8, 9, 10, 12; 4: 96.7% of the official list | 6: 8 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them; 6 not looked up, over the 10 a state may have | 92.7% (92.7%) | Kings 100%; Hamilton 0.0% to 26.7% | 1 | no |
+| North Carolina | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 12 unsure: 3 looked up, and neither OpenStreetMap nor the ZIP code settled them; 9 not looked up, over the 10 a state may have | 78.2% (78.2%) | Mecklenburg 99.6% to 100.0%; Tyrrell 100% | 1 | no |
+| North Dakota | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 73.8% (73.5%) | Cass 91.4% to 97.2%; Slope 0.0%, no candidate site in reach | 6 | yes |
+| Ohio | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 2 unsure: 2 looked up, and neither OpenStreetMap nor the ZIP code settled them | 83.1% (82.9%) | Cuyahoga 100%; Vinton 40.7% to 78.2% | 0 | no |
+| Oklahoma | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 3 unsure: 3 looked up, and neither OpenStreetMap nor the ZIP code settled them | 80.7% (80.5%) | Oklahoma 98.1% to 99.7%; Harmon 100% | 2 | no |
+| Oregon | 1, 2, 3, 5, 6, 7, 8, 9, 12 | 10: 1 remote places in vast counties, each in the county its source names | 85.9% (85.5%) | Multnomah 99.2% to 100.0%; Wheeler 0.0%, no candidate site in reach | 2 | no |
+| Pennsylvania | 1, 2, 3, 5, 7, 8, 9, 10, 12 | 6: 4 unsure: 4 looked up, and neither OpenStreetMap nor the ZIP code settled them | 86.1% (85.9%) | Philadelphia 100%; Cameron 0.0% to 100.0% | 1 | no |
+| Rhode Island | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 92.5% (92.5%) | Providence 97.8% to 100.0%; Bristol 100% | 0 | yes |
+| South Carolina | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 78.6% (78.5%) | Greenville 89.1% to 97.4%; Allendale 50.3% to 79.8% | 0 | yes |
+| South Dakota | 1, 2, 3, 5, 6, 7, 8, 9, 12 (community centers: none, Overpass failed) | 10: 4 remote places in vast counties, each in the county its source names | 68.5% (67.9%) | Minnehaha 94.7% to 97.4%; Jones 0.0% to 100.0% | 9 | no |
+| Tennessee | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 78.7% (78.7%) | Shelby 98.0% to 100.0%; Pickett 100% | 1 | yes |
+| Texas | 1, 2, 3, 5, 7, 8, 9, 10, 12; 4: 97.9% of the list's chain stores | 6: 39 unsure: 4 looked up, and neither OpenStreetMap nor the ZIP code settled them; 35 not looked up, over the 10 a state may have | 87.7% (87.3%) | Harris 98.7% to 99.8%; Loving 0.0%, no candidate site | 28 | no |
+| Utah | 1, 2, 3, 5, 6, 7, 8, 9, 12 (community centers: none, Overpass failed) | 10: 8 remote places in vast counties, each in the county its source names | 94.2% (93.7%) | Salt Lake 100%; Daggett 0.0%, no candidate site in reach | 2 | no |
+| Vermont | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 60.4% (59.3%) | Chittenden 87.1% to 100.0%; Grand Isle 0.0% to 51.6% | 1 | yes |
+| Virginia | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 83.2% (83.3%) | Fairfax 99.8% to 100.0%; Highland 100% | 9 | yes |
+| Washington | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 87.0% (86.8%) | King 98.4% to 99.5%; Garfield 100% | 0 | yes |
+| West Virginia | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 | none | 66.9% (65.7%) | Kanawha 91.3% to 97.6%; Wirt 100% | 0 | yes |
+| Wisconsin | 1, 2, 3, 5, 6, 7, 8, 9, 10, 12 (community centers: none, Overpass failed) | none | 75.9% (75.7%) | Milwaukee 100%; Pepin 0.0%, no candidate site in reach | 1 | yes |
+| Wyoming | 1, 2, 3, 5, 6, 7, 8, 9, 12 (community centers: none, Overpass failed) | 10: 1 remote places in vast counties, each in the county its source names | 73.3% (72.3%) | Laramie 79.0%, no candidate site in reach; Niobrara 0.0%, no candidate site in reach | 0 | no |
