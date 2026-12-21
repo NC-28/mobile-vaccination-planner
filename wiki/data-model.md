@@ -1,6 +1,6 @@
 ---
 sources: data/db_connect.py, states/query.py, counties/query.py, areas/query.py, vaccination_sites/query.py, candidate_sites/query.py, mobile_units/query.py, campaigns/query.py, deployments/query.py, security/accounts.py, security/owners.py
-checked: 01ae8dd
+checked: 377cb41
 ---
 
 # Data model
@@ -32,7 +32,7 @@ Who writes and reads each collection, its ids and indexes, who owns what, and wh
 ## Indexes
 
 - The five loaded collections get a 2dsphere index on `location` from `load_docs()`. The nearest and radius queries in `data/db_connect.py` need it. A database where `make load_data` never ran has no index, and those queries fail.
-- No other index is made. The username is unique because it's the `_id`.
+- `areas`, `vaccination_sites` and `candidate_sites` also get an index on `county_fips`, which their loaders give `load_docs()` as `index`: most lookups go by county, and without it each would read the country's documents. No other index is made. The username is unique because it's the `_id`.
 
 ## Owners
 

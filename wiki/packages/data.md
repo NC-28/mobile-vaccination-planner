@@ -1,6 +1,6 @@
 ---
 sources: data/, geo/
-checked: 4e7c54b
+checked: 377cb41
 ---
 
 # Data and geo
@@ -15,7 +15,7 @@ checked: 4e7c54b
   - Reads: `read()` (a list, without `_id` unless `no_id=False`), `read_one()` (`_id` as text, or `None`), `count()`, `read_distinct()`, `read_dict()`. `get_collection()` and `fetch_all_as_dict()` have no caller in the app.
   - `id_filter()` turns a text id into a filter, which matches nothing for text that isn't an ObjectId. `convert_mongo_id()` makes `_id` text.
   - Geo: `create_geo_index()` makes the 2dsphere index on `location`. `read_within()` returns the docs within a radius in km, nearest first, and `read_nearest()` one doc or `None`.
-  - `load_docs()` makes a collection the same as a list of docs.
+  - `load_docs()` makes a collection the same as a list of docs, and makes the index on a field that its `index` names.
   - Names: `SE_DB`, `TEST_DB`, `MONGO_ID`, `LOCATION`, `LOCAL`, `CLOUD`, `MONGO_URI`, `DuplicateError`, and the texts `NO_DOCS`, `SAME_ID`, `NOT_STORABLE`.
 - `data/checks.py`: `check_fields()`, `check_hours()`, `check_date()`, and `DAYS`, `START`, `END`, `WEEK`, `MAX_TEXT`.
 - `data/state_checks.py`: the data checks of each state, numbered as in [checks.md](../../plans/usa_data/checks.md), run by `make check_data` or `python -m data.state_checks [codes]`. `check_state()` runs them for one state, `main()` prints a row for each state with its candidate sites by kind for check 8, the totals, and what's wrong, and returns 1 if anything is. Check 1 is `areas_add_up()`. It checks the states of `read_covered_states()` in `states/load.py`, which leaves out Puerto Rico.
@@ -48,7 +48,7 @@ checked: 4e7c54b
 ## Tests
 
 - `data/tests/test_db_connect.py`, on `TEST_DB`: cloud mode with a patched client, connecting on first read, the read and write functions, `id_filter()`, values MongoDB can't store, and `load_docs()` (writes only what differs, ids stay, the index, copies, a load that breaks off, no docs, one `_id` twice, and a reader never missing a doc that stays). Expected values for the geo reads come from `geo/distance.py`.
-- `data/tests/test_loaders.py` loads the real raw files with the five loaders, and expects what each `read_*()` returns. Loading twice changes nothing, and ids stay, since results and opening hours go by them.
+- `data/tests/test_loaders.py` loads the real raw files with the five loaders, the site loaders for `TEST_STATES` only, and expects what each `read_*()` returns. A lookup by county in areas and sites reads its index, as MongoDB's `explain()` shows. Loading twice changes nothing, and ids stay, since results and opening hours go by them.
 - `data/tests/test_checks.py`: text length, `WEEK` against Python's calendar, every set of days, every minute of the day, and bad formats.
 - `data/tests/test_state_checks.py`: check 1 on the area files of `TEST_STATES` and the county file, on a copy with one person less, and a state without its file; checks 2, 3, 5, 6 and 7 on rows typed in, each with one fault; checks 9 and 10 on sites typed in on Delaware's counties. The checks of every state run in `make check_data`, not in the tests.
 - `geo/tests/test_distance.py` compares `geo/distance.py` with MongoDB's own `$geoNear`, and `nearest()` with measuring every point. `geo/tests/test_points.py` covers the point functions.

@@ -1,6 +1,6 @@
 ---
 sources: data/db_connect.py, campaigns/lifecycle.py, campaigns/query.py, docs/access_contract.md, deployments/query.py, deployments/optimize.py, deployments/route.py, frontend/src/pages/HowPage.jsx, frontend/src/grid.js, access/optimizer.py, access/baseline.py, access/coverage.py, access/validation.py, candidate_sites/query.py, routing/schedule.py, server/campaign_endpoints.py, security/accounts.py, security/owners.py, security/captcha.py, security/security.py
-checked: 01ae8dd
+checked: 377cb41
 ---
 
 # Glossary

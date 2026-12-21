@@ -1,6 +1,6 @@
 ---
 sources: requirements.txt, wsgi.py, makefile, server/endpoints.py, server/campaign_endpoints.py, campaigns/query.py, data/checks.py, data/db_connect.py, access/baseline.py, security/accounts.py, security/captcha.py, deployments/query.py, deployments/route.py, deployments/demo.py, frontend/package.json, frontend/src/App.jsx, frontend/src/components/AccountForm.jsx, frontend/src/components/FieldsForm.jsx, frontend/vite.config.js, frontend/src/styles/values.css
-checked: e09b287
+checked: 377cb41
 ---
 
 # Decisions

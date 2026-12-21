@@ -1,6 +1,6 @@
 ---
 sources: common.mk, makefile, .github/workflows/main.yml, server/tests/conftest.py, frontend/package.json, frontend/vite.config.js, frontend/src/testdata/
-checked: e09b287
+checked: 377cb41
 ---
 
 # Testing
@@ -19,7 +19,7 @@ How the tests are built and run, the database they use, and what GitHub runs. Th
 
 ## Where expected values come from
 
-- The raw files, read through the loaders' `read_*()` functions. Each loader's own tests read the files of `TEST_STATES` only, from `areas/load.py`. `data/tests/test_loaders.py` and the tests of `access/`, `deployments/` and `server/` read the whole pharmacy file, and `mobile_units/tests/test_query.py` reads California's areas for a base near Ridgecrest. The checks of every state's data are `make check_data`, which isn't part of `make all_tests`.
+- The raw files, read through the loaders' `read_*()` functions. Each loader's own tests read the files of `TEST_STATES` only, from `areas/load.py`. `data/tests/test_loaders.py` and the tests of `access/`, `deployments/`, `routing/` and `server/` read the pharmacies and places of `TEST_STATES` only, through the loaders' `codes`, so no test reads every state, and `mobile_units/tests/test_query.py` reads California's areas for a base near Ridgecrest. The checks of every state's data are `make check_data`, which isn't part of `make all_tests`.
 - MongoDB's own answers, such as `$geoNear` distances, compared with `geo/distance.py` and the routes.
 - A second, slower way: brute force in `routing/tests/`, `naive_matrix()` in `access/benchmark.py`.
 - The docs: the permissions table and the lifecycle diagram in `ARCHITECTURE.md`. See [contracts](contracts.md).

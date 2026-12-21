@@ -1,6 +1,6 @@
 ---
 sources: .env.example, frontend/.env.development, frontend/.env.localapi, frontend/.env.production, frontend/.env.test, frontend/vercel.json, frontend/vite.config.js, wsgi.py, local.sh, .github/workflows/main.yml, requirements.txt, common.mk, server/endpoints.py, data/db_connect.py, security/captcha.py
-checked: e8827bd
+checked: 377cb41
 ---
 
 # Operations

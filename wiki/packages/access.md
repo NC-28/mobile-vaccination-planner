@@ -1,6 +1,6 @@
 ---
 sources: access/, geo/distance.py
-checked: b910f63
+checked: 377cb41
 ---
 
 # Access
@@ -35,14 +35,14 @@ checked: b910f63
 - A site is left out before picking if its id is in `unavailable_site_ids` or its capacity is 0. A gain of 0 ends the picking. A pick that would get 0 doses is left out of the result.
 - Bad numbers raise `OptimizationError`, a `ValueError`, so the API answers 400. A bool is not a number.
 - The cache key is the exact ids and coordinates of the sites and areas, and the radius. The matrix covers only underserved areas, so the key changes whenever the providers change who is underserved. A hit hands back fresh copies, so a caller can change the result safely. The left-out sites are removed after the cache, so they never change a key.
-- When the cache reaches `MAX_ENTRIES`, `put()` empties it all, then stores the new entry.
+- When the cache reaches `MAX_ENTRIES`, `put()` empties it all, then stores the new entry. The biggest entry, Los Angeles County at 1 km, takes about 1.2 MB with its key, so 100 take about 120 MB.
 - `area_has_access()` stops at the first provider in range, and skips providers whose latitude alone is too far (`ROUNDING` covers float error at the edge). `within_radius()` skips the full distance in the same way.
 - Distances come from `geo/distance.py`, whose `EARTH_RADIUS_KM` is MongoDB's, so a Python check and a database query agree on what's in range.
 
 ## Tests
 
 - `access/tests/conftest.py` has seven small areas, three providers, four candidates and one campaign, on the equator, and empties the cache before each test. Expected numbers come from the worked example in `docs/access_algorithm.md` and from distances checked by hand.
-- `access/tests/test_baseline.py` also checks the speed shortcuts against the plain distance on real places, read from the raw files by `areas/load.py` and `vaccination_sites/load.py`.
+- `access/tests/test_baseline.py` also checks the speed shortcuts against the plain distance on real places, read from the raw files by `areas/load.py` and `vaccination_sites/load.py`, the pharmacies of `TEST_STATES` only.
 - `access/tests/test_benchmark.py` checks that the fast matrix equals `naive_matrix()` from `access/benchmark.py`. `access/tests/test_cache.py` covers hits, a new radius, the size limit, and that changing a result leaves the cache alone.
 - The cache clearing on a site write is tested in `candidate_sites/tests/test_query.py` and `vaccination_sites/tests/test_query.py`.
 - `deployments/tests/test_optimize.py` works out the picks, gains, doses and metrics again from MongoDB, so a change to picking or dose splitting must change it too.
