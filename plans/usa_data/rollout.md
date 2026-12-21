@@ -98,13 +98,12 @@ Turn them on in groups, from the ones that need the least work by hand. The grou
 
 | Group | States | What to expect |
 | --- | --- | --- |
-| A | 21 | Every check passed. Nothing to do by hand |
-| B | 9 | 1 to 4 pharmacies still unsure: look them up by hand |
-| C | 3 | No community centers: ask Overpass for them again |
-| D | 3 | Remote places in vast counties, which check 10 refuses |
-| E | 12 | More than one check, or many pharmacies to look up. Plan time for the work by hand |
+| A | 25 | Every check passed. Left: check 11's look by hand at the counties without a pharmacy, and check 13 |
+| B | 10 | 1 to 4 pharmacies still unsure, which a first look by hand didn't settle |
+| C | 7 | No community centers: ask Overpass for them again |
+| D | 6 | More than one check, or many pharmacies unsure. Plan time for the work by hand |
 
-California is in group E. Los Angeles was timed in the pilot: a plan with 100 sites took 1.1 seconds at 5 km, and
+California is in group B. Los Angeles was timed in the pilot: a plan with 100 sites took 1.1 seconds at 5 km, and
 2.3 at 1 km.
 
 Other states can be ready and loaded, but stay off on the live site until the frontend can
