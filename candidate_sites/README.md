@@ -101,7 +101,8 @@ its `ISO3166-2` code, and keeps each place once, as one point: a node's own,
 or the center of a way or relation. It keeps the state whose answer it came
 in, and of its tags only the 6 that the loader reads, since others are email
 addresses and phone numbers. A state that neither of Overpass's two servers
-answered goes without.
+answered goes without. Its failed tries are counted in a `.tries` file in the
+cache, so it's asked again only once that file is deleted.
 
 Read on 2026-12-20, with OpenStreetMap data as of 2026-12-20, but for
 Minnesota and DC, whose answers had the data of 2026-05-31 and 2026-06-01.
