@@ -170,6 +170,11 @@ OVERPASS_REMARK = 'remark'
 OVERPASS_QUERY = ('[out:json][timeout:110];'
                   'area["ISO3166-2"="US-{code}"][admin_level=4]->.state;'
                   'nwr["amenity"="{amenity}"](area.state);out center;')
+# its answer's places, and a place's point: its own, or a way's center
+OVERPASS_ELEMENTS = 'elements'
+OVERPASS_CENTER = 'center'
+OVERPASS_LAT = 'lat'
+OVERPASS_LON = 'lon'
 OSM_PHARMACY = 'pharmacy'
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 # searches in all, answers kept included: the limit of this build, so a
@@ -673,9 +678,11 @@ def mapped_pharmacies(codes, cache):
                 print(f'  {code}: no answer from either Overpass server')
                 continue
             with open(f'{path}.part', 'w', encoding=ENCODING) as out:
-                json.dump([[e.get('lat', e.get('center', {}).get('lat')),
-                            e.get('lon', e.get('center', {}).get('lon'))]
-                           for e in answer['elements']], out)
+                json.dump([[e.get(OVERPASS_LAT, e.get(OVERPASS_CENTER, {})
+                                  .get(OVERPASS_LAT)),
+                            e.get(OVERPASS_LON, e.get(OVERPASS_CENTER, {})
+                                  .get(OVERPASS_LON))]
+                           for e in answer[OVERPASS_ELEMENTS]], out)
             os.replace(f'{path}.part', path)
         with open(path, encoding=ENCODING) as cached:
             mapped[code] = sorted((make_point(lat, lon)

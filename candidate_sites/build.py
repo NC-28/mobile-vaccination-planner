@@ -35,7 +35,7 @@ LIBRARIES = os.path.join(BUILT_DATA, 'imls_libraries.csv')
 COMMUNITY_CENTRES = os.path.join(BUILT_DATA, 'osm_community_centres.geojson')
 ONLINE_SCHOOLS = os.path.join(BUILT_DATA, 'nces_online_schools.csv')
 COLLEGE_TYPES = os.path.join(BUILT_DATA, 'nces_college_types.csv')
-ENCODING = pharmacy_build.ENCODING  # of the built files
+ENCODING = pharmacy_build.ENCODING  # of the built files and cached answers
 
 # The library survey's outlet file, one row for each library building
 LIBRARY_SURVEY = ('https://www.imls.gov/sites/default/files/2026-06/'
@@ -74,6 +74,10 @@ OSM_TYPE = 'osm_type'
 OSM_ID = 'osm_id'
 FOUND_IN = 'state'  # the code of the state whose answer it came in
 TAGS = 'tags'
+# a place in Overpass's answer
+ELEMENT_TYPE = 'type'
+ELEMENT_ID = 'id'
+ELEMENT_TAGS = 'tags'
 
 # NCES's files of schools and colleges, kept as downloaded: separated by |,
 # without a header row, with these columns first
@@ -147,21 +151,23 @@ def community_centres(cache):
             if answer is None:
                 without.append(code)
                 continue
-            _save(json.dumps(answer).encode(), path)
+            _save(json.dumps(answer).encode(ENCODING), path)
         with open(path, encoding=ENCODING) as cached:
-            elements = json.load(cached)['elements']
+            elements = json.load(cached)[pharmacy_build.OVERPASS_ELEMENTS]
         for element in elements:
-            point = element.get('center', element)
-            key = (element['type'], element['id'])
-            if key in seen or 'lat' not in point:
+            point = element.get(pharmacy_build.OVERPASS_CENTER, element)
+            key = (element[ELEMENT_TYPE], element[ELEMENT_ID])
+            if key in seen or pharmacy_build.OVERPASS_LAT not in point:
                 continue
             seen.add(key)
-            tags = element.get('tags', {})
+            tags = element.get(ELEMENT_TAGS, {})
             features.append({
                 'type': 'Feature',
                 GEOMETRY: {'type': 'Point',
-                           COORDINATES: [point['lon'], point['lat']]},
-                PROPERTIES: {OSM_TYPE: element['type'], OSM_ID: element['id'],
+                           COORDINATES: [point[pharmacy_build.OVERPASS_LON],
+                                         point[pharmacy_build.OVERPASS_LAT]]},
+                PROPERTIES: {OSM_TYPE: element[ELEMENT_TYPE],
+                             OSM_ID: element[ELEMENT_ID],
                              FOUND_IN: code,
                              TAGS: {tag: tags[tag] for tag in KEPT_TAGS
                                     if tag in tags}}})

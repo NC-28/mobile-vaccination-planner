@@ -1,6 +1,6 @@
 """
-The build step's rules, on rows and answers typed in with the sources' own
-names. Nothing in it reads the web.
+The build step's rules, on rows and answers typed in with the names that the
+build steps give the sources' columns and keys. Nothing in it reads the web.
 """
 import csv
 import json
@@ -8,6 +8,7 @@ import re
 
 import candidate_sites.build as build
 import states.query as states_qry
+import vaccination_sites.build as pharmacy_build
 
 # school ID -> its VIRTUAL in the characteristics
 CHARACTERISTICS = {'1': 'Full Virtual', '3': 'Supplemental Virtual'}
@@ -50,14 +51,22 @@ def test_a_community_centre_in_two_answers_is_kept_once(monkeypatch,
     With the state of the first answer, its point or its center, and only
     the tags that the loader reads.
     """
-    hall = {'type': 'node', 'id': 1, 'lat': 41.5, 'lon': -73.5,
-            'tags': {build.NAME_TAG: 'Grange Hall', 'operator': 'Grange'}}
-    centre = {'type': 'way', 'id': 2, 'center': {'lat': 41.2, 'lon': -73.2},
-              'tags': {build.NAME_TAG: 'Town Center', build.ZIP_TAG: '06001'}}
+    hall = {build.ELEMENT_TYPE: 'node', build.ELEMENT_ID: 1,
+            pharmacy_build.OVERPASS_LAT: 41.5,
+            pharmacy_build.OVERPASS_LON: -73.5,
+            build.ELEMENT_TAGS: {build.NAME_TAG: 'Grange Hall',
+                                 'operator': 'Grange'}}
+    centre = {build.ELEMENT_TYPE: 'way', build.ELEMENT_ID: 2,
+              pharmacy_build.OVERPASS_CENTER: {
+                  pharmacy_build.OVERPASS_LAT: 41.2,
+                  pharmacy_build.OVERPASS_LON: -73.2},
+              build.ELEMENT_TAGS: {build.NAME_TAG: 'Town Center',
+                                   build.ZIP_TAG: '06001'}}
     for code, elements in (('CT', [hall, centre]), ('NY', [hall])):
         path = tmp_path / f'osm_community_centres_{code}.json'
-        path.write_text(json.dumps({'elements': elements}),
-                        encoding=build.ENCODING)
+        path.write_text(
+            json.dumps({pharmacy_build.OVERPASS_ELEMENTS: elements}),
+            encoding=build.ENCODING)
     monkeypatch.setattr(build, 'read_covered_states', lambda: [
         {states_qry.CODE: 'CT'}, {states_qry.CODE: 'NY'}])
     monkeypatch.setattr(build, 'COMMUNITY_CENTRES', tmp_path / 'centres.json')

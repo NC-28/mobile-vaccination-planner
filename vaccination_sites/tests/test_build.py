@@ -5,6 +5,7 @@ rules are checked one by one, in the order of plans/usa_data/pharmacies.md.
 """
 import csv
 import http.client
+import json
 import math
 import time
 
@@ -150,7 +151,8 @@ def test_shop_names_come_oldest_first(tmp_path):
             shop_name('1871581298', 'Also newer', '03/01/2025'),
             shop_name('1003001934', '', '03/01/2025')]}
     for suffix, rows in files.items():
-        with open(f'{base}{suffix}', 'w', newline='', encoding='utf-8') as out:
+        with open(f'{base}{suffix}', 'w', newline='',
+                  encoding=build.ENCODING) as out:
             writer = csv.DictWriter(out, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
@@ -359,7 +361,7 @@ def test_the_census_county_counts_for_its_position_and_100_km(tmp_path):
 
 
 def test_every_row_of_the_file():
-    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
+    with open(build.BUILT_FILE, newline='', encoding=build.ENCODING) as built:
         reader = csv.DictReader(built)
         rows = list(reader)
     assert tuple(reader.fieldnames) == build.FILE_FIELDS
@@ -372,7 +374,7 @@ def test_every_row_of_the_file():
 
 
 def test_every_correction_has_its_source_and_is_in_the_file():
-    with open(build.BUILT_FILE, newline='', encoding='utf-8') as built:
+    with open(build.BUILT_FILE, newline='', encoding=build.ENCODING) as built:
         rows = {row[build.ID]: row for row in csv.DictReader(built)}
     for npi, correction in build.read_corrections().items():
         assert correction[build.WHY].startswith('http')
@@ -408,14 +410,14 @@ def test_requests_to_a_service_wait(monkeypatch):
 def test_overpass_goes_on_with_the_next_try(monkeypatch, tmp_path):
     """A run that finds the first server's tries used goes to the second."""
     tries = tmp_path / 'osm_pharmacies_NY.json.tries'
-    tries.write_text(str(build.OVERPASS_TRIES), encoding='utf-8')
+    tries.write_text(str(build.OVERPASS_TRIES), encoding=build.ENCODING)
     asked = []
 
     def answer(url, *_):
         asked.append(url)
-        return b'{"elements": []}'
+        return json.dumps({build.OVERPASS_ELEMENTS: []}).encode()
     monkeypatch.setattr(build, 'ask', answer)
-    assert build.overpass('query', tries) == {'elements': []}
+    assert build.overpass('query', tries) == {build.OVERPASS_ELEMENTS: []}
     assert asked == [build.OVERPASS[1]]
     assert not tries.exists()
 
@@ -429,7 +431,9 @@ def test_a_state_goes_without_after_every_try(monkeypatch, tmp_path):
         asked.append(url)
         if len(asked) % 2:
             raise http.client.IncompleteRead(b'')
-        return b'{"remark": "runtime error: Query timed out", "elements": []}'
+        return json.dumps({
+            build.OVERPASS_REMARK: 'runtime error: Query timed out',
+            build.OVERPASS_ELEMENTS: []}).encode()
     monkeypatch.setattr(build, 'ask', broke_off)
     assert build.overpass('query', tries) is None
     assert asked == [server for server in build.OVERPASS
