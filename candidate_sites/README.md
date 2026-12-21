@@ -15,8 +15,8 @@ and location. The rules are in
 [candidate_sites.md](../plans/usa_data/candidate_sites.md). The loader prints
 how many places each rule leaves out.
 
-- County: the one the source names, if the 2020 Census has it and one of its
-  areas is within 100 km of the place. Otherwise the county of the nearest
+- County: the one the source names, if the 2020 Census has it, however far
+  the place is from the county's people. Otherwise the county of the nearest
   census tract of the state that the source names: so for town halls and
   community centres, which name no county, and always in Connecticut, whose
   sources name planning regions. A place whose source names a county of
