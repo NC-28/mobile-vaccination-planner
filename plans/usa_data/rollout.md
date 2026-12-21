@@ -98,11 +98,14 @@ Turn them on in groups, from the ones that need the least work by hand. The grou
 
 | Group | States | What to expect |
 | --- | --- | --- |
-| A | 23 | 97% or more of the pharmacies have coordinates from the start. Little to do by hand |
-| B | 12 | 95% to 97% |
-| C | 13 | Under 95%. Mostly rural, where a missing pharmacy changes the most. Plan time for the work by hand |
+| A | 21 | Every check passed. Nothing to do by hand |
+| B | 9 | 1 to 4 pharmacies still unsure: look them up by hand |
+| C | 3 | No community centers: ask Overpass for them again |
+| D | 3 | Remote places in vast counties, which check 10 refuses |
+| E | 12 | More than one check, or many pharmacies to look up. Plan time for the work by hand |
 
-California is in group A, but time Los Angeles before turning it on.
+California is in group E. Los Angeles was timed in the pilot: a plan with 100 sites took 1.1 seconds at 5 km, and
+2.3 at 1 km.
 
 Other states can be ready and loaded, but stay off on the live site until the frontend can
 show them: see below.
