@@ -44,6 +44,10 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
   7's called that typed in. The workflow's own words decide, here "expected values come from a constant".
 - `load.sh` loads the areas of the states in `states_on.txt` only, but the pharmacies and the places of every state,
   so it refreshes every state's sites without turning a state on.
+- `/usr/bin/time` in a `wsl.exe -- bash -c '...'` command needs `export MSYS_NO_PATHCONV=1` too, or Git Bash makes it
+  a Windows path.
+- `sed -i` rewrites a file's line ends. A file that git keeps with CRLF (`git ls-files --eol` shows `i/crlf`) then
+  differs on every line: put CRLF back before the commit.
 - Start S4 only after S1 has passed: in phase 5, round 5, S1 found a regression after S4 had started, and S4 had to
   be stopped and started again on the corrected code.
 - Undo a break made on purpose with `git checkout` only once the fix it tries is committed: a checkout before that
