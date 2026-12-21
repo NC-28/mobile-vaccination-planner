@@ -1,22 +1,26 @@
 # Open items
 
-**Status, 2026-12-20, after turn 46:** phases 0 to 6 are done, and phase 7's round 1. Next is phase 7, round 2.
-Nothing runs, the run's database is stopped with its files kept, and 46 of the 90 turns are used.
+**Status, 2026-12-20, after turn 47:** phases 0 to 7 are done. Next is phase 8, round 1. Nothing runs, the run's
+database is stopped with its files kept, and 47 of the 90 turns are used.
 
 ## Next
 
-Phase 7, round 2: A second look (independent). S5 on both states' five lowest and five highest counties, from the
-files, with round 1's sentences beside them (C7.9); C7.1 and C7.3 again with CT and WV on in the run's database, C7.7
-back to only `NY`; S2 at the end of the phase. S4 only if code changed: round 1 changed data and the wiki, no code.
-Then phase 8.
+Phase 8, round 1: It works. T8.1 to T8.5, checks C8.1 to C8.4: S3 for all 51, the biggest and the smallest county of
+each state with every state on (102 plans), up to 10 corrections by hand in a state that fails, the section "Checked on
+<date>" in `plans/usa_data/states.md` with a row per state, the groups of "Order of the states", and back to only
+`NY`. Read `checks.md` and "Order of the states" in `states.md` first. Write phase 8's start commit after its box in
+the tracker when it starts.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of round 1: 1431 passed in all in 304 seconds, and 578 in the frontend.
-2. The pilot's account of what it took is `tmp/after/pilot.md`, its county numbers `tmp/after/pilot_ct.jsonl` and
-   `pilot_wv.jsonl`. The scripts of the work by hand are in `tmp/scripts`: `wv_unsure.py` (both positions and the
-   mapped pharmacies near them, for any state), `pilot_search.py` and `pilot_reverse.py` (OpenStreetMap's search,
-   every answer kept in `tmp/cache/pilot_searches.jsonl`), `add_corrections.py`, `c73.py`, `sense.py` and
-   `streets.py`.
+   in `frontend/`. At the end of phase 7: 1431 passed in all in 304 seconds, and 578 in the frontend.
+2. What the pilot found for the other states is in `tmp/after/pilot.md`: only 7 web lookups are left, so a correction
+   by hand comes from a store that OpenStreetMap has mapped, or the Census's exact match in the right town. The
+   scripts of the work by hand are in `tmp/scripts`: `wv_unsure.py` (both positions and the mapped pharmacies near
+   them, for any state), `pilot_search.py` and `pilot_reverse.py` (OpenStreetMap's search, every answer kept in
+   `tmp/cache/pilot_searches.jsonl`), `add_corrections.py`, `c73.py`, `sense.py` and `streets.py`.
+3. C8.3 asks each plan to pick sites wherever anyone lacks access and the county has a candidate site. A county whose
+   underserved areas have no candidate site within 5 km picks none, as Barbour (WV) does: such a plan fails C8.3, and
+   the report gives its reason, by D4.
 
 ## Important, still open
 

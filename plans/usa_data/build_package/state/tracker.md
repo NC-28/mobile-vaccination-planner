@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 46
+Turns: 47
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -167,7 +167,7 @@ Start: 2a63c55
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
   - [x] Round 3: a test of the load with and without codes in place of the filter's dict test, the wiki without this computer's measurements, and the lines on what the tests read
-- [ ] Phase 7: Pilot in Connecticut and West Virginia (from ca3b32d)
+- [x] Phase 7: Pilot in Connecticut and West Virginia (from ca3b32d)
   - [x] T7.1 Turn them on, in the run's database only
   - [x] T7.2 Every check
   - [x] T7.3 A campaign from start to finish
@@ -182,9 +182,9 @@ Start: 2a63c55
   - [x] C7.6 Speed (once)
   - [x] C7.7 Back to New York (once)
   - [x] C7.8 Tests, if anything changed (once)
-  - [ ] C7.9 Independent look at the results (once)
+  - [x] C7.9 Independent look at the results (once)
   - [x] Round 1: It works
-  - [ ] Round 2: A second look (independent)
+  - [x] Round 2: A second look (independent)
 - [ ] Phase 8: Every state checked
   - [ ] T8.1 The checks of every state
   - [ ] T8.2 A plan in every state
