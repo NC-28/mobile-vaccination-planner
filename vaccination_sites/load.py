@@ -92,7 +92,8 @@ def load_sites(db=dbc.SE_DB, file_path=build.BUILT_FILE):
     Returns the skipped (reason, row) pairs.
     """
     sites, skipped = read_sites(file_path)
-    dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db)
+    dbc.load_docs(qry.SITES_COLLECTION, sites, owned_by(None), db=db,
+                  index=qry.COUNTY_FIPS)
     return skipped
 
 

@@ -19,6 +19,7 @@ import vaccination_sites.load as sites_load
 import vaccination_sites.query as sites_qry
 
 NAME = 'name'
+IXSCAN = 'IXSCAN'  # MongoDB's step that reads an index
 # collection -> its loader, and what reads its source files
 LOADERS = {
     states_qry.STATES_COLLECTION: (
@@ -32,6 +33,12 @@ LOADERS = {
     candidates_qry.CANDIDATES_COLLECTION: (
         candidates_load.load_candidates,
         lambda: candidates_load.read_candidates()[0]),
+}
+# collection -> the field of its county, which most lookups go by
+BY_COUNTY = {
+    areas_qry.AREAS_COLLECTION: areas_qry.COUNTY_FIPS,
+    sites_qry.SITES_COLLECTION: sites_qry.COUNTY_FIPS,
+    candidates_qry.CANDIDATES_COLLECTION: candidates_qry.COUNTY_FIPS,
 }
 
 
@@ -92,3 +99,13 @@ def test_without_any_file_nothing_changes(monkeypatch):
     after = stored(areas_qry.AREAS_COLLECTION)
     dbc.drop(areas_qry.AREAS_COLLECTION, db=dbc.TEST_DB)
     assert after == before
+
+
+@pytest.mark.parametrize('collection', BY_COUNTY, indirect=True)
+def test_a_lookup_by_county_reads_its_index(collection):
+    """Not the whole collection, which holds the country."""
+    field = BY_COUNTY[collection]
+    county = stored(collection)[0][field]
+    plan = dbc.get_collection(collection, db=dbc.TEST_DB).find(
+        {field: county}).explain()
+    assert IXSCAN in str(plan['queryPlanner']['winningPlan'])

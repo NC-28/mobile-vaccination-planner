@@ -108,7 +108,8 @@ def load_areas(db=dbc.SE_DB):
     on, so turning a state off deletes its areas.
     Returns how many were written and deleted.
     """
-    return dbc.load_docs(AREAS_COLLECTION, read_areas(), db=db)
+    return dbc.load_docs(AREAS_COLLECTION, read_areas(), db=db,
+                         index=COUNTY_FIPS)
 
 
 if __name__ == '__main__':

@@ -297,7 +297,8 @@ def load_candidates(db=dbc.SE_DB, codes=None):
         states = {state[states_qry.CODE]: state[states_qry.FIPS]
                   for state in read_covered_states()}
         loaded[qry.STATE_FIPS] = {'$in': [states[code] for code in codes]}
-    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, loaded, db=db)
+    dbc.load_docs(qry.CANDIDATES_COLLECTION, sites, loaded, db=db,
+                  index=qry.COUNTY_FIPS)
     return skipped
 
 
