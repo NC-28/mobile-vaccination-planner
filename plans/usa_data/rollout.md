@@ -4,10 +4,9 @@ The order to build this in. Each phase ends with something that can be checked.
 
 Phases 1 to 5 were built from 2026-12-19 to 2026-12-21, on the branch `worktree-usa-data`, and every state
 was checked ([the results](states.md#checked-on-2026-12-21)). They were merged on 2026-12-21, and the live database
-was loaded the same day, with only New York on (phase 6). Left: the owner optimizes the sample campaign once;
-turning the other states on (phase 7), once the frontend can pick a state; the refresh every three months
-(phase 8); and Puerto Rico, which waits by [decision 5](README.md#decisions). The boxes below that are open say
-what isn't done yet.
+was loaded the same day, with only New York on (phase 6). Left: turning the other states on (phase 7), once the
+frontend can pick a state; the refresh every three months (phase 8); and Puerto Rico, which waits by
+[decision 5](README.md#decisions). The boxes below that are open say what isn't done yet.
 
 Don't load the live database before phase 6. Until then, the live site only changes on
 the page "Data and limits", which names the new sources once phases 1 to 5 are merged. So
@@ -96,9 +95,9 @@ Turn on Connecticut and West Virginia in a local database.
 ### Phase 6: Live, with New York on the new data
 
 - [x] Load the live database, still with only New York on. Done on 2026-12-21, right after the merge
-- [ ] Check the live site: Broome, the sample campaign, the map. Broome (77.35%, 34 pharmacies) and the map
-      were checked on 2026-12-21. The sample campaign waits for the owner to optimize it once, since its sites
-      got new IDs
+- [x] Check the live site: Broome, the sample campaign, the map. Checked on 2026-12-21: Broome shows 77.35%
+      with 34 pharmacies. The sample campaign's sites got new IDs, so it was optimized again, 93.67%, and its
+      500-dose scenario run again, 85.23%
 - [x] Update the README's numbers if any changed. None did
 
 **Done when** the live site works as before. From here on, the results of some New York
