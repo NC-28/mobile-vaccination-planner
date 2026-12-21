@@ -1,28 +1,28 @@
 # Open items
 
-**Status, 2026-12-21, after turn 49:** phases 0 to 7 are done, and phase 8's rounds 1 and 2. Round 2's S4 found
-important findings, so next is phase 8, round 3. Nothing runs, the run's database is stopped with its files kept, and
-49 of the 90 turns are used.
+**Status, 2026-12-21, after turn 50:** phases 0 to 7 are done, and phase 8's rounds 1 to 3. Round 3's S4 found
+important findings, so next is phase 8, round 4 (at most 6). Nothing runs, the run's database is stopped with its files
+kept, and 50 of the 90 turns are used.
 
 ## Next
 
-Phase 8, round 3: the findings of round 2, then S3 for all 51, S1, wiki/check.py, S6 and S4 again from 7e02958.
+Phase 8, round 4: round 3's findings, then S3 for all 51, S1, wiki/check.py, S6, S2 and S4 again from 7e02958.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of round 1: 1431 passed in all in 293 seconds, and 578 in the frontend.
-2. S4's evidence and scripts are in `tmp/review/08` (`corr_out.txt` holds a line for each of the 153), S5's in
-   `tmp/review/08s`. Round 1's work by hand: `tmp/after/` and `tmp/scripts/`, as round 1's report says.
-3. `tmp/scripts/table8.py` already writes check 4 by checks.md's rule: Connecticut and Texas under "Failed".
+   in `frontend/`. At the end of round 3: 1431 passed in all in 283 seconds, and 578 in the frontend.
+2. The rows of states.md come from `tmp/scripts/table8.py` (S3's output in `tmp/after/s3_all.txt`, the plans in
+   `tmp/after/plans8.jsonl`); its notes from `tmp/after/section8_head.md`. Write both again, then replace the
+   section from its heading to the end, with Windows line ends, as round 3 did.
+3. Kalispell and Marlton: their supplier list points are in `tmp/after/zcta8.json`; why, the supplier list's page.
 
 ## Important, still open
 
 | Found in | What | The fix planned |
 | --- | --- | --- |
-| Phase 8, round 2, S4 | 1881776250 CVS #17250, Millville NJ: corrected onto the town's other CVS, #02207 | Its correction out, so it's unsure again, or decided by its address |
-| Phase 8, round 2, S4 | The ZIP code rule goes against the Census's own match in 4 rows: 1326600909 San Antonio, 1518151695 Akron, 1578585170 Sheboygan Falls, 1205869559 Bowie | The rule only where it agrees with the Census's match: an exact match on the pharmacy's street for the Census's point, another street or ZIP code for the supplier list's. Those 4 out, unsure again; the why of the rest the page their position comes from |
-| Phase 8, round 2, S4 and S5 | states.md: check 4 under "Passed" in CT (88.6%) and TX (chain stores only); check 8 passed in the 9 states without community centers, 5 of them ready and in group A | Both under "Failed", with their reasons; "Ready" by checks.md, every check passed but 11's look by hand; the groups again |
-| Phase 8, round 2, S4 | plans/usa_data/rollout.md still has the old groups | The same groups as states.md |
-| Phase 8, round 2, S4, minor | states.md's sentence on how the corrections were made; "over the 10 a state may have"; Laurelville OH's county changed without a move; the address rule's description; Tellico Plains' town page not kept | Corrected with the above: Laurelville's correction out, Tellico's town answers kept |
+| Phase 8, round 3, S4 | 1508881129 Kalispell and 1871636894 Marlton went out wrongly: the Census's match dropped the street's direction, and its point is in another town's ZIP code area (59936, 08055), the supplier list's in the pharmacy's own | Each decided one by one, to the supplier list's point, with its page as why |
+| Phase 8, round 3, S4 | Check 8 shown passed in 39 states against the named community centers, where states.md's table counts every one; check 4 in CT the same kind of case, shown failed | One rule, by the owner's decision D4: passed by its reason where the data is right and only the reference or the check's assumption is off (checks 4, 8's unnamed ones, 10, 12), marked in the rows; failed where data is missing or unsure (3, 6, 8 without any) |
+| Phase 8, round 3, S4 | "Ready" and rollout.md's group A leave out that check 13 was done only in the pilot and check 11's look by hand is open | Both named in "Ready", in the groups and in rollout.md |
+| Phase 8, round 3, S4, minor | The plans' time (0.96 s, not 1.02); Texas's check 4 share as checks.md asks; Delaware's wording; rollout's group B advice; "1 remote places" | Corrected with the above |
 
 ## Passed by D4, with their reasons
 
@@ -41,6 +41,7 @@ Phase 8, round 3: the findings of round 2, then S3 for all 51, S1, wiki/check.py
 | Check 3 under 95%: Mississippi, 620 of 654. Montana passes since phase 8 | Phase 3, round 1 | The owner, as above | Rural addresses that no source finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
+| states.md's summary says about 1 in 13 community centers has no name; in the 42 states' answers, 2,821 of 13,553, about 1 in 5 | Phase 8, round 3, S4 | Phase 9, T9.5 | A measurement of the plan's, from 2026-12-17 |
 | Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1, written into `states.md` | Phase 5, round 8 | The owner | C5.4 passed by D4 with its reason |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |

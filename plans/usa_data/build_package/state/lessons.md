@@ -90,6 +90,13 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - The Census Geocoder's `geographies/coordinates` gives a point's ZIP code area ("2020 Census ZIP Code Tabulation
   Areas") and its town ("Incorporated Places"), one request at a time, at no cost to OpenStreetMap's limit.
 - `states/raw_data/states.csv`'s first column is the code; the second is the latitude.
+- A ZIP code area isn't the postal ZIP code, and a road can be the line between two (Culebra Rd in San Antonio,
+  Route 70 in Cherry Hill). Weigh a point's ZIP code area together with how good the Census's match is: an exact
+  match on the right street wins, and a match that drops the street's direction can be on another street.
+- `vaccination_sites/build.py`'s `same_street()` takes the pharmacy's whole street, with its number, and the other
+  road without one. It doesn't compare directions.
+- A correction at the Census's own point makes the row `by_hand`, and the build then takes the nearest area's
+  county, not the Census's: Laurelville OH changed county without a move.
 - `py.sh -I` drops `PYTHONPATH`, so the repo's modules don't import. A script of the run's own in `tmp/scripts` runs
   without `-I`.
 

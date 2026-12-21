@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 49
+Turns: 50
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -198,7 +198,8 @@ Start: 2a63c55
   - [x] C8.5 Independent look (once)
   - [x] Round 1: It works
   - [x] Round 2: A second look (independent)
-  - [ ] Round 3: the corrections that S4 found wrong, the ZIP code rule where it agrees with the Census, and states.md's checks 4 and 8 with rollout.md's groups
+  - [x] Round 3: the corrections that S4 found wrong, the ZIP code rule where it agrees with the Census, and states.md's checks 4 and 8 with rollout.md's groups
+  - [ ] Round 4: Kalispell and Marlton decided one by one, one rule for the checks outside their range by D4, "Ready" with checks 11 and 13 named, and the minor findings
 - [ ] Phase 9: Docs
   - [ ] T9.1 README.md
   - [ ] T9.2 ARCHITECTURE.md
