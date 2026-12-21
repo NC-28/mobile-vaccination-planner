@@ -42,6 +42,6 @@ This happens when someone runs `make load_data`, or `make load_demo` for the sam
 
 ## What's saved, and what's worked out on each request
 
-- Saved: the collections `states`, `counties`, `areas`, `vaccination_sites` and `candidate_sites`, each with a 2dsphere index on `location`, and the last three with an index on `county_fips`. The whole country loads from empty in about 19 seconds with 343 MB of memory, and again in about 16, writing nothing (phase 6 of the USA build, with a local database).
+- Saved: the collections `states`, `counties`, `areas`, `vaccination_sites` and `candidate_sites`, each with a 2dsphere index on `location`, and the last three with an index on `county_fips`.
 - Not saved: anything worked out from them, such as access, coverage or routes. The API works those out on each request.
 - The coverage cache needs no clearing after a load, since its key holds the exact sites and areas.
