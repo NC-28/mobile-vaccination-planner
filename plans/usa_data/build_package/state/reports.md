@@ -899,3 +899,23 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 9, round 1
 Goal: not met yet. Left: phases 9 and 10, the pull request and item 14
+
+Phase 9, round 1: It works. Turn 53
+Reached: T9.1 to T9.6 and checks C9.1 to C9.5, and the rows that waited for phase 9. The phase starts at 0f9cf15
+Changed: README.md ("What it covers" says the other 49 states and DC are built and checked but not on; how load_data loads, and make check_data; "Data sources" with the national sources); ARCHITECTURE.md (the data section and its table, two decisions, the limit on the states that are on; the Permissions table and the lifecycle diagram untouched); docs/data/geospatial_design.md (scope, the collections' sources, loading with the build steps and built_data/, the loaders' rules, the data checks, the API's distance rule for pharmacies); vaccination_sites/README.md (built on 2026-12-21, 181 corrections by hand); plans/usa_data/README.md (the status: built on 2026-12-20 and 2026-12-21 on the branch worktree-usa-data); plans/usa_data/rollout.md (what this build did ticked, 23 boxes; community centers left open, with why; what's left, in a few words; groups B 7, D 9); plans/usa_data/states.md (phase 8's minor ones: D4's reading named as the build's in both halves, check 11 failed in KY and MI by the look by hand, the answer's own count for MN and DC, the summary's 1 in 5, the Hawaii note, groups B 7, D 9); plans/usa_data/sources.md (the NCES schools file UTF-8, the libraries' Windows-1252); data/corrections.csv (three corrections dated 2026-12-21, the day they were made); the wiki: contracts.md, flows/data-load.md and packages/places.md checked at 1f89920, packages/data.md at 60bb148, nothing in them changed
+| Check | How | Real output | Passed |
+| C9.3 | T9.6's git grep outside plans/, the raw and built data and the corrections left out, before and after | before: ARCHITECTURE.md:166, 167, README.md:390, docs/data/geospatial_design.md:62, 63, 65; after: no hit | yes |
+| C9.4 | links9.mjs: every relative link of the 10 changed docs to a file, and its anchor to a heading | "72 links, 0 broken" | yes |
+| C9.5 | county_numbers.py --counts with only NY loaded; the README's numbers; the built file and the corrections | {"states": 52, "counties": 3221, "areas": 5411, "vaccination_sites": 56061, "candidate_sites": 151463}; README: 62 counties, 5,411 census tracts, 4,674 pharmacies in New York (4,674 placed of 4,708), 7,946 places = 4,831 + 1,220 + 1,055 + 535 + 305, as S3's check 8 for NY; 181 corrections | yes |
+| groups | the groups of states.md against its rows, by script | "groups: A 24, B 7, C 8, D 9; states: 51; ready: 26"; rollout.md the same | yes |
+| C9.2 | S1, all | 1431 passed in all, exit 0 after 266 seconds | yes |
+| C9.1 | S2: npm run lint, npm test, npm run build | lint exit 0; "Test Files 46 passed (46)", "Tests 578 passed (578)"; "built in 483ms" | yes |
+| wiki | wiki/check.py | "wiki/contracts.md is behind df8ecfc", "wiki/flows/data-load.md is behind 377cb41", "wiki/packages/data.md is behind 758647b", "wiki/packages/places.md is behind 758647b"; after reading each and setting checked: "0 errors, 0 pages behind." | yes |
+| S6 | clean.sh 0f9cf15 | the docs, the corrections, the wiki pages, state/; "no email address and no phone number in what the phase added" | yes |
+Found: the run's own further review against the phase, line by line: T9.1 to T9.6 done as it says; the package READMEs give each file's source, version and date, and each built file how it's made and why it isn't kept as downloaded (the places' README already did, with Minnesota's and DC's old answers named); the rows that waited for phase 9 all done: the Medicaid list in README.md, ARCHITECTURE.md and geospatial_design.md, sources.md's encodings, states.md's summary and phase 8's minor findings. Minor, stays: frontend/src/testdata/vaccinationSites.json and the example page hold the live API's Broome sites from the Medicaid list, saved answers that change once the owner loads the live database; phase 10's final report names it. Nothing important
+Tests changed: none
+Commit: 60bb148 Date three corrections by the day they were made; 1f89920 Describe the data of the whole country in the docs; dbfe70f Check the wiki against the docs of the whole country
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free
+Next: phase 9, round 2: S4, also of the words (C9.6), and C9.1, C9.3 to C9.5 again
+Goal: not met yet. Left: phase 9, round 2; phase 10, the pull request and item 14

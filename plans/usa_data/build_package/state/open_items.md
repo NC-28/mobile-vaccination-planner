@@ -1,21 +1,17 @@
 # Open items
 
-**Status, 2026-12-21, after turn 52:** phases 0 to 8 are done. Next is phase 9, round 1. Nothing runs, the run's
-database is stopped with its files kept, and 52 of the 90 turns are used.
+**Status, 2026-12-21, after turn 53:** phases 0 to 8 are done, and phase 9's round 1. Next is phase 9, round 2.
+Nothing runs, the run's database is stopped with its files kept, and 53 of the 90 turns are used.
 
 ## Next
 
-Phase 9, round 1: It works. T9.1 to T9.6, checks C9.1 to C9.5: README.md, ARCHITECTURE.md,
-docs/data/geospatial_design.md, the READMEs of areas, vaccination_sites and candidate_sites, the plan (its README's
-status, rollout.md's ticks), and the search for what's outdated. Read "Docs to bring up to date afterwards" in
-`plans/usa_data/backend_changes.md` first, and the rows below that wait for phase 9. Write phase 9's start commit
-after its box in the tracker when it starts.
+Phase 9, round 2: A second look (independent). S4 from 0f9cf15, also of the words: plain English, short sentences, no
+em dashes, no names, and nothing about a class, a team or how the text was written (C9.6); C9.1, C9.3 to C9.5 again.
+Then phase 10.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of phase 8: 1431 passed in all in 286 seconds, and 578 in the frontend.
-2. C9.5 asks every number in the changed docs to be what `county_numbers.py --counts` and the files give: with only
-   NY on, 52 states, 3,221 counties, 5,411 areas, 56,061 vaccination sites and 151,463 candidate sites.
-3. states.md's rows come from `tmp/scripts/table8.py`, its notes from `tmp/after/section8_head.md`.
+   in `frontend/`. At the end of round 1: 1431 passed in all in 266 seconds, and 578 in the frontend.
+2. The link check is `tmp/scripts/links9.mjs`: `node tmp/scripts/links9.mjs <the changed docs>`.
 
 ## Important, still open
 
@@ -37,13 +33,9 @@ None.
 | No check sees a pharmacy that only one tool placed: 3,520 by the supplier list in all. The pilot's look at 18 found 2 off, one by 11 km | Phase 7, round 1 | Phase 8, T8.3, and the owner | It's no check of the plan's; `tmp/after/pilot.md` says what one would take |
 | Check 3 under 95%: Mississippi, 620 of 654. Montana passes since phase 8 | Phase 3, round 1 | The owner, as above | Rural addresses that no source finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
-| `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
-| states.md, from phase 8's last S4: the reading of D4 should name both halves as the build's, since decisions.md holds only "No more limit on checks. continue"; Owsley (KY) has three pharmacies without a position, and by the section's rule check 11 fails in KY and MI (both from group B to D, in rollout.md too); Minnesota's row should give 293 in the answer against 329; the Hawaii note says Kalawao has no candidate site, where it has 3; one line of 125 characters | Phase 8, round 5 | Phase 9, T9.5 | Words of the plan's documents, which T9.5 brings up to date and phase 9's S4 reviews |
 | Whether a check of checks.md passes "by its reason", as states.md reads the owner's D4 for the checks of every state | Phase 8, rounds 4 and 5 | The owner, after the run | states.md says it's the build's reading, for the owner to confirm; phase 10's final report names it |
-| states.md's summary says about 1 in 13 community centers has no name; in the 42 states' answers, 2,821 of 13,553, about 1 in 5 | Phase 8, round 3, S4 | Phase 9, T9.5 | A measurement of the plan's, from 2026-12-17 |
 | 95 named community centers are mapped twice, a node and a way of one name within 100 m, among them 2 of Kalawao's 3 candidate sites | Phase 8, round 4, S4 | The owner | Older than phase 8, and under 1% of 10,732; the places' build step would need a rule for it |
 | Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1, written into `states.md` | Phase 5, round 8 | The owner | C5.4 passed by D4 with its reason |
-| `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
 
 ## Minor, left open, and why
