@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 55
+Turns: 56
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -217,20 +217,20 @@ Start: 2a63c55
   - [x] Round 1: It works
   - [x] Round 2: A second look (independent)
   - [x] Round 3: the five important findings of S4 on the docs, and its minor ones
-- [ ] Phase 10: The final check and the pull request
-  - [ ] T10.1 The last run-through
-  - [ ] T10.2 Git
+- [ ] Phase 10: The final check and the pull request (from 0f0cce4)
+  - [x] T10.1 The last run-through
+  - [x] T10.2 Git
   - [ ] T10.3 The pull request
   - [ ] T10.4 Its checks
   - [ ] T10.5 The end
-  - [ ] C10.1 Tests
-  - [ ] C10.2 The site
-  - [ ] C10.3 Every state
-  - [ ] C10.4 From a clean start
-  - [ ] C10.5 Broome
+  - [x] C10.1 Tests
+  - [x] C10.2 The site
+  - [x] C10.3 Every state
+  - [x] C10.4 From a clean start
+  - [x] C10.5 Broome
   - [ ] C10.6 Git
   - [ ] C10.7 The pull request
   - [ ] C10.8 Nothing left running
   - [ ] C10.9 The tracker
-  - [ ] Round 1: The run-through
+  - [x] Round 1: The run-through
   - [ ] Round 2: The pull request and the end

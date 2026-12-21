@@ -1,23 +1,23 @@
 # Open items
 
-**Status, 2026-12-21, after turn 55:** phases 0 to 9 are done. Next is phase 10, round 1. Nothing runs, the run's
-database is stopped with its files kept, and 55 of the 90 turns are used.
+**Status, 2026-12-21, after turn 56:** phases 0 to 9 are done, and phase 10's round 1, the run-through, with every
+check passed. Next is phase 10, round 2: the pull request and the end. Nothing runs, the run's database is stopped, and
+56 of the 90 turns are used.
 
 ## Next
 
-Phase 10, round 1: The run-through. T10.1 and T10.2, checks C10.1 to C10.6. Stop the database, delete W
-(`~/.cache/usa-data` in WSL), and start again with nothing but the tools: `db.sh`, `up.sh`, `load.sh` with only `NY`.
-Then every check of phases 1 to 9 that isn't marked "once", with its real output, each as its phase file says:
-C1.2 to C1.6, C1.8; C2.9; C3.3 to C3.6, C3.8 to C3.10, C3.12; C4.1 to C4.8; C5.1 to C5.8; C6.1, C6.2, C6.6, C6.7;
-C9.1 to C9.5. It may take several turns. Read "The end of the run" in the workflow and "After the run" in
-`handoff.md` first, as phase 10 says. Write phase 10's start commit after its box in the tracker when it starts.
+Phase 10, round 2: T10.3 to T10.5 and C10.6 to C10.9, in the order of "The end of the run" in the workflow: the pull
+request (`gh pr create --repo NC-28/mobile-vaccination-planner --base master --head worktree-usa-data`, titled "Build
+the data of every state, with New York on the national sources"), its checks (`gh pr checks <number> --repo
+NC-28/mobile-vaccination-planner`: build, and both Vercel previews), the tracker and the last commit, C10.6 to C10.8,
+`ExitWorktree` with `keep`, item 14 into the main folder's `COMPLETION_TASKS.md`, C10.9, and the final report.
 
-1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of phase 9: 1431 passed in all in 271 seconds, and 578 in the frontend.
-2. The scripts of the checks are in `tmp/scripts` and `tmp/tools`; the earlier reports say which ran each check.
-   Deleting W deletes the run's database and its logs, not `tmp/`.
-3. What's checked against an earlier number: C1.5 and C4.2 and C5.5, Broome (before 77.35, after 93.67 or what phase
-   5 found); C6.2, S1 at most a quarter longer than at the start (231 seconds); C3.6, people near a pharmacy.
+1. The pull request's text, in plain English: what's new, how it was checked (the main numbers), what changes for New
+   York, that the live database isn't loaded yet, and a link to `plans/usa_data/build_package/handoff.md`. No
+   co-author or attribution line.
+2. Left for the owner, for the final report: confirming the reading of D4 in states.md; loading the live database;
+   the saved live answers in `frontend/src/testdata/vaccinationSites.json` and the example page, which change once
+   the live database is loaded; the community centers mapped twice.
 
 ## Important, still open
 

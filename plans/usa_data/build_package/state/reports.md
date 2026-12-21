@@ -956,3 +956,35 @@ Pushed: at the end of the turn, with the state
 Database: stopped, port 27128 free
 Next: phase 10, round 1
 Goal: not met yet. Left: phase 10, the pull request and item 14
+
+Phase 10, round 1: The run-through. Turn 56
+Reached: T10.1 and T10.2: the run's database stopped, W deleted (474 MB), and a new one started with nothing but the tools: db.sh, up.sh, load.sh with only NY; then every check of phases 1 to 9 that isn't marked "once"; checks C10.1 to C10.6. The phase starts at 0f0cce4
+Changed: nothing in git but the state; no check failed, so nothing needed a fix
+| Check | How | Real output | Passed |
+| C10.4, C1.3 | county_numbers.py --counts on the empty database; load.sh; --counts again; the built file's rows with a position | {"states": 0, "counties": 0, "areas": 0, "vaccination_sites": 0, "candidate_sites": 0}; "areas: 5411 in the source files, 5411 written", "vaccination_sites: 56061 ... 56061 written", "Skipped 926: no coordinates", "candidate_sites: 151463 ... 151463 written"; {"states": 52, "counties": 3221, "areas": 5411, "vaccination_sites": 56061, "candidate_sites": 151463}; 56,061 rows with a position | yes |
+| C4.1 | load.sh a second time | 0 written, 0 deleted in all five; exit 0 after 14 seconds | yes |
+| C4.4 | the first load's skipped pharmacies; S1 with test_a_site_in_a_very_wide_county (Nevada's tract file) | only "Skipped 926: no coordinates", none over the distance rule; the test passed | yes |
+| C6.1 | c61_c64.py | areas, vaccination_sites, candidate_sites: indexes _id, location 2dsphere, county_fips 1; the lookups of 36007, 06037, 06037: IXSCAN | yes |
+| C10.5, C1.5, C4.2, C5.5 | county_numbers.py 36007 against tmp/before | before 77.35, after 93.67, 32,422 more people, 6 sites, as phase 0 (81 candidate sites where phase 0 had 78, as phase 5 explained) | yes |
+| C10.3, C1.2, C3.5, C3.8 | data.state_checks, all 51; compared line for line with the run behind states.md's rows | the same; exit 1 for the known failures; "In all: 51 states, 84,414 areas, 331,449,281 people, 56,987 pharmacies"; check 1 passed in 51, check 5 in 51; check 3 under 95% only in MS, 620 of 654 | yes |
+| C5.1 | the candidate sites of each kind | schools 99,334, colleges 4,224, libraries 16,699, town halls 20,474 (each in its range); community centers 10,732, against 12,200 to 15,000, by D4 with phase 5's reason | yes |
+| C5.2 | the loader's skipped places; left_out2.py | as phase 5: 1,302 online schools, 477 in a detention center, 1,393 outside the states, 1,874 colleges without degrees, 86 branches, 79 in no directory, 10 prison programs, 736 bookmobiles, 51 closed libraries, 2,821 without a name, 9 in another state; each kind within 5% of states.md in every state but the community centers, by their reason | yes, as phase 5 |
+| C5.3 | county_sites.py: counties without a school, college, library or town hall | 48301, 15005, 46017: Loving, Kalawao, Buffalo | yes |
+| C5.4 | S3's check 10; c5final.py | the same 133 remote places, by D4 with their reason; Connecticut's sites in 09001 to 09015 only, all 2020 counties | yes |
+| C3.3, C3.4, C3.10 | tmp/c34.py; the file's size and columns | 56,061 of 56,987 with a position, 98.4%; with apart_km 33,309, over 1 km 1,570, 4.7%, over 5 km 350, 1.1%; 6,180,656 bytes; columns npi, name, street, city, state, zip, county_fips, latitude, longitude, located_by, unsure, apart_km, as storage.md | yes |
+| C3.6 | people_near.py | "within 5 miles: 306,057,725, 92.3%; within 5 km: 286,796,395, 86.5%" | yes |
+| C4.3 | county_numbers.py --state NY against tmp/before/ny.json; c43.py | 45 of 62 counties within 1 point; 11 over 5 points (36009, 36019, 36031, 36033, 36035, 36051, 36075, 36091, 36099, 36105, 36123), each named in ny_changes.md | yes |
+| C1.4, C6.6 | states_on.txt NY, CT, WV; load.sh; git checkout; load.sh; git diff | "areas: 6840 in the source files, 1429 written"; "areas: 5411 in the source files, 0 written, 1429 deleted"; the diff empty | yes |
+| C10.1, C6.2, C6.7, C1.6, C2.9, C3.9, C3.12, C4.5, C4.6, C4.8, C5.6, C5.8, C9.2 | S1, all; among them test_every_correction_has_its_source_and_is_in_the_file, the Ridgecrest tests, test_a_site_in_a_state_that_is_off, test_the_built_files_keep_only_their_columns | 1431 passed in all, exit 0 after 267 seconds (at most 289) | yes |
+| C10.2, C4.7, C5.7, C9.1 | S2: npm run lint, npm test, npm run build | lint exit 0; "Test Files 46 passed (46)", "Tests 578 passed (578)", the Data page's rows and dates against the READMEs among them; "built in 489ms", exit 0 | yes |
+| C1.8, C3.10, C5.6 | S6: clean.sh 2a63c55, the whole build | 167 files; "no email address and no phone number in what the phase added" | yes |
+| C9.3, C9.4, C9.5 | T9.6's git grep; links9.mjs on the 12 docs; the counts above against the docs | no hit; "124 links, 0 broken"; 5,411, 56,061, 151,463, as the docs | yes |
+| wiki | wiki/check.py | "0 errors, 0 pages behind." | yes |
+| C10.6 | git status; git rev-parse HEAD; git ls-remote --heads origin worktree-usa-data | only state/tracker.md, the turn's count, before this record; HEAD 0f0cce4 = origin's worktree-usa-data 0f0cce4 | yes, and again in round 2 |
+Found: the run's own further review against the phase: T10.1 done from an empty database with the tools only, every check of phases 1 to 9 that isn't "once" run again with its real output, none failed; T10.2: git holds no change but the state, and origin has HEAD. Nothing important
+Tests changed: none
+Commit: nothing changed in git
+Pushed: at the end of the turn, with the state
+Database: stopped, port 27128 free; W holds the new database until round 2 deletes it
+Next: phase 10, round 2: the pull request, its checks, and the end of the run
+Goal: not met yet. Left: phase 10, round 2: the pull request and its checks, C10.6 to C10.9, item 14 and the final report
