@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 47
+Turns: 48
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -185,18 +185,18 @@ Start: 2a63c55
   - [x] C7.9 Independent look at the results (once)
   - [x] Round 1: It works
   - [x] Round 2: A second look (independent)
-- [ ] Phase 8: Every state checked
-  - [ ] T8.1 The checks of every state
-  - [ ] T8.2 A plan in every state
-  - [ ] T8.3 Fix what the rules allow
-  - [ ] T8.4 The results
-  - [ ] T8.5 Back
-  - [ ] C8.1 A result for every state (once)
-  - [ ] C8.2 The whole country (once)
-  - [ ] C8.3 Plans (once)
-  - [ ] C8.4 Back to New York (once)
+- [ ] Phase 8: Every state checked (from 7e02958)
+  - [x] T8.1 The checks of every state
+  - [x] T8.2 A plan in every state
+  - [x] T8.3 Fix what the rules allow
+  - [x] T8.4 The results
+  - [x] T8.5 Back
+  - [x] C8.1 A result for every state (once)
+  - [x] C8.2 The whole country (once)
+  - [x] C8.3 Plans (once)
+  - [x] C8.4 Back to New York (once)
   - [ ] C8.5 Independent look (once)
-  - [ ] Round 1: It works
+  - [x] Round 1: It works
   - [ ] Round 2: A second look (independent)
 - [ ] Phase 9: Docs
   - [ ] T9.1 README.md

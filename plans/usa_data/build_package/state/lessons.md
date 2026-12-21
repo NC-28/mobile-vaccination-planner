@@ -83,6 +83,13 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - The Overpass answers in `tmp/cache/osm_pharmacies_<code>.json` are bare points, with no name or ID. To name a
   mapped store for a correction, search OpenStreetMap for its name and town: the answer has its `osm_type` and
   `osm_id`.
+- A match of OpenStreetMap's search by a word of the name needs a list of generic words: "AVE" once matched "5th
+  Ave Pharmacy" with "8th Ave Pharmacy". Read every match before it becomes a correction.
+- A CVS with a number from about 16000 up is often inside a Target: its address is the Target's, which
+  OpenStreetMap's search finds by the address.
+- The Census Geocoder's `geographies/coordinates` gives a point's ZIP code area ("2020 Census ZIP Code Tabulation
+  Areas") and its town ("Incorporated Places"), one request at a time, at no cost to OpenStreetMap's limit.
+- `states/raw_data/states.csv`'s first column is the code; the second is the latitude.
 - `py.sh -I` drops `PYTHONPATH`, so the repo's modules don't import. A script of the run's own in `tmp/scripts` runs
   without `-I`.
 

@@ -1,26 +1,21 @@
 # Open items
 
-**Status, 2026-12-20, after turn 47:** phases 0 to 7 are done. Next is phase 8, round 1. Nothing runs, the run's
-database is stopped with its files kept, and 47 of the 90 turns are used.
+**Status, 2026-12-20, after turn 48:** phases 0 to 7 are done, and phase 8's round 1. Next is phase 8, round 2.
+Nothing runs, the run's database is stopped with its files kept, and 48 of the 90 turns are used.
 
 ## Next
 
-Phase 8, round 1: It works. T8.1 to T8.5, checks C8.1 to C8.4: S3 for all 51, the biggest and the smallest county of
-each state with every state on (102 plans), up to 10 corrections by hand in a state that fails, the section "Checked on
-<date>" in `plans/usa_data/states.md` with a row per state, the groups of "Order of the states", and back to only
-`NY`. Read `checks.md` and "Order of the states" in `states.md` first. Write phase 8's start commit after its box in
-the tracker when it starts.
+Phase 8, round 2: A second look (independent). S5 on five states picked at random, their row of "Checked on
+2026-12-20" in `plans/usa_data/states.md` worked out again from the files (C8.5); S4 for the corrections, from
+7e02958: round 1's report says the rules it decided by; C8.1 and C8.2 again. Then phase 9.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
-   in `frontend/`. At the end of phase 7: 1431 passed in all in 304 seconds, and 578 in the frontend.
-2. What the pilot found for the other states is in `tmp/after/pilot.md`: only 7 web lookups are left, so a correction
-   by hand comes from a store that OpenStreetMap has mapped, or the Census's exact match in the right town. The
-   scripts of the work by hand are in `tmp/scripts`: `wv_unsure.py` (both positions and the mapped pharmacies near
-   them, for any state), `pilot_search.py` and `pilot_reverse.py` (OpenStreetMap's search, every answer kept in
-   `tmp/cache/pilot_searches.jsonl`), `add_corrections.py`, `c73.py`, `sense.py` and `streets.py`.
-3. C8.3 asks each plan to pick sites wherever anyone lacks access and the county has a candidate site. A county whose
-   underserved areas have no candidate site within 5 km picks none, as Barbour (WV) does: such a plan fails C8.3, and
-   the report gives its reason, by D4.
+   in `frontend/`. At the end of round 1: 1431 passed in all in 293 seconds, and 578 in the frontend.
+2. Round 1's files, not in git: `tmp/after/s3_all.txt` (S3 for all 51), `plans8.jsonl` (the 102 plans),
+   `table8.md` (the rows), `picked8.txt`, `search8.json`, `zcta8.json` and `addr8.json` (the work by hand). The
+   scripts: `tmp/scripts/table8.py`, `plans8.py`, `c82.py`, `c83.py`, `why83.py`, `c11.py`, `search8.py`,
+   `zcta8.py`, `addr8.py`.
+3. OpenStreetMap's search has 17 searches left of 3,000, and the web 6 of 100: round 2 shouldn't need either.
 
 ## Important, still open
 
@@ -38,14 +33,12 @@ None.
 
 | What | Found in | For | Why it waits |
 | --- | --- | --- | --- |
-| A look by hand at 3 counties that are new against the 185 of `states.md` without a pharmacy: Monroe (IA), Owsley (KY), Mineral (NV) | Phase 3, round 1 | Phase 8 | T3.9: the look by hand waits until the county's state is prepared |
-| Check 6 fails in 37 states: about 343 pharmacies over 5 km from the other source's position are still unsure. West Virginia's 7 were decided in phase 7 | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
+| Check 6 fails in 15 states: 115 pharmacies over 5 km from the other source's position are still unsure, written into `states.md` with each state's row | Phase 3 | The owner, when the state is prepared | Phase 8 corrected at most 10 in each state |
 | No check sees a pharmacy that only one tool placed: 3,520 by the supplier list in all. The pilot's look at 18 found 2 off, one by 11 km | Phase 7, round 1 | Phase 8, T8.3, and the owner | It's no check of the plan's; `tmp/after/pilot.md` says what one would take |
-| Barbour (WV): the sample plan picks no site though 55% lack access, since no candidate site is within 5 km of an underserved area | Phase 7, round 1 | Phase 8, check 12 | Check 12 is phase 8's |
-| Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
+| Check 3 under 95%: Mississippi, 620 of 654. Montana passes since phase 8 | Phase 3, round 1 | The owner, as above | Rural addresses that no source finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
-| Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1 | Phase 5, round 8 | Phase 8, which writes each state's known failures into `states.md` | C5.4 passed by D4 with its reason |
+| Check 10 fails for good in AK, CA, ID, NV, OR, SD, UT and WY: 133 remote places in vast counties, so `make check_data` exits 1, written into `states.md` | Phase 5, round 8 | The owner | C5.4 passed by D4 with its reason |
 | `README.md`'s Data sources, `ARCHITECTURE.md` and `docs/data/geospatial_design.md` still name the Medicaid list. `README.md` line 390. In `geospatial_design.md`, lines 16, 28, 62, 65 and 195-204 (the Rite Aid skip at 195) describe the 10 km strip and the Medicaid list, and line 222 only the county's center, which T9.6's search wouldn't find; `ARCHITECTURE.md` line 166 | Phase 4, rounds 1 to 3 | Phase 9, T9.1 to T9.3 and T9.6 | Phase 4 changes only the lines that T4.4 names, and those that describe the pharmacies to people |
 | `frontend/src/testdata/vaccinationSites.json` and the example page hold the live API's Broome sites from the Medicaid list | Phase 4, round 3 | The owner, after loading the live database; phase 10's final report names it | They're the live API's answers, saved as they came, and the live API serves the Medicaid list until then |
 
@@ -95,7 +88,7 @@ None.
 
 ## Checks that fail on purpose
 
-Check 6 in 37 states, check 3 in Mississippi and Montana, and check 10 in AK, CA, ID, NV, OR, SD, UT and WY: see
+Check 6 in 15 states, check 3 in Mississippi, and check 10 in AK, CA, ID, NV, OR, SD, UT and WY: see
 "Waiting for a later phase". `data.state_checks`
 exits with 1 while they fail.
 
@@ -103,8 +96,8 @@ exits with 1 while they fail.
 
 | Source | Used | At most | Left |
 | --- | --- | --- | --- |
-| OpenStreetMap's search | 2,743 searches: 32 in phase 7, kept in `tmp/cache/pilot_searches.jsonl` | 3,000 | 257 |
-| The web, for corrections by hand | 93 by the run's count; the reports name 89 (81 in phase 3, round 1, 6 in round 4, and 2 in phase 7, round 1) | 100 | 7 |
+| OpenStreetMap's search | 2,983 searches: 32 in phase 7 and 240 in phase 8, kept in `tmp/cache/pilot_searches.jsonl` | 3,000 | 17 |
+| The web, for corrections by hand | 94 by the run's count; the reports name 90 (81 in phase 3, round 1, 6 in round 4, 2 in phase 7, round 1, and 1 in phase 8, round 1) | 100 | 6 |
 | The registry's lookup service | None | 50 | 50 |
 | Overpass, pharmacies | All 51 states from the first server, none without | 4 tries on each server, for each state | |
 | Overpass, community centers | 42 states; AL, ME, MS, MT, NH, SD, UT, WI and WY used their 8 tries and went without | 4 tries on each server, for each state | none for those 9 |
