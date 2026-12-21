@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 45
+Turns: 46
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -167,23 +167,23 @@ Start: 2a63c55
   - [x] Round 1: It works
   - [x] Round 2: It holds (independent)
   - [x] Round 3: a test of the load with and without codes in place of the filter's dict test, the wiki without this computer's measurements, and the lines on what the tests read
-- [ ] Phase 7: Pilot in Connecticut and West Virginia
-  - [ ] T7.1 Turn them on, in the run's database only
-  - [ ] T7.2 Every check
-  - [ ] T7.3 A campaign from start to finish
-  - [ ] T7.4 Speed
-  - [ ] T7.5 What it took
-  - [ ] T7.6 Back
-  - [ ] C7.1 Every check of both states (once)
-  - [ ] C7.2 Connecticut's official list (once)
-  - [ ] C7.3 The results make sense (once)
-  - [ ] C7.4 A campaign in Hartford (once)
-  - [ ] C7.5 A campaign in Kanawha (once)
-  - [ ] C7.6 Speed (once)
-  - [ ] C7.7 Back to New York (once)
-  - [ ] C7.8 Tests, if anything changed (once)
+- [ ] Phase 7: Pilot in Connecticut and West Virginia (from ca3b32d)
+  - [x] T7.1 Turn them on, in the run's database only
+  - [x] T7.2 Every check
+  - [x] T7.3 A campaign from start to finish
+  - [x] T7.4 Speed
+  - [x] T7.5 What it took
+  - [x] T7.6 Back
+  - [x] C7.1 Every check of both states (once)
+  - [x] C7.2 Connecticut's official list (once)
+  - [x] C7.3 The results make sense (once)
+  - [x] C7.4 A campaign in Hartford (once)
+  - [x] C7.5 A campaign in Kanawha (once)
+  - [x] C7.6 Speed (once)
+  - [x] C7.7 Back to New York (once)
+  - [x] C7.8 Tests, if anything changed (once)
   - [ ] C7.9 Independent look at the results (once)
-  - [ ] Round 1: It works
+  - [x] Round 1: It works
   - [ ] Round 2: A second look (independent)
 - [ ] Phase 8: Every state checked
   - [ ] T8.1 The checks of every state

@@ -1,18 +1,22 @@
 # Open items
 
-**Status, 2026-12-20, after turn 45:** phases 0 to 6 are done. Next is phase 7, round 1. Nothing runs, the run's
-database is stopped with its files kept, and 45 of the 90 turns are used.
+**Status, 2026-12-20, after turn 46:** phases 0 to 6 are done, and phase 7's round 1. Next is phase 7, round 2.
+Nothing runs, the run's database is stopped with its files kept, and 46 of the 90 turns are used.
 
 ## Next
 
-Phase 7, round 1: It works. T7.1 to T7.6, checks C7.1 to C7.8: Connecticut and West Virginia on in the run's database
-only, every check, a campaign in Hartford and in Kanawha with `pilot.py`, the speed, and back to only `NY`. Read
-"Phase 5: Pilot" in `rollout.md` and all of `checks.md` first, as the phase says. Write phase 7's start commit after
-its box in the tracker when it starts.
+Phase 7, round 2: A second look (independent). S5 on both states' five lowest and five highest counties, from the
+files, with round 1's sentences beside them (C7.9); C7.1 and C7.3 again with CT and WV on in the run's database, C7.7
+back to only `NY`; S2 at the end of the phase. S4 only if code changed: round 1 changed data and the wiki, no code.
+Then phase 8.
 
-1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites states server` and
-   `npm test` in `frontend/`. At the end of phase 6: 1431 passed in all in 276 seconds, and 578 in the frontend. If
-   S1 was stopped before its end, run it again before looking for a bug (lessons.md).
+1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
+   in `frontend/`. At the end of round 1: 1431 passed in all in 304 seconds, and 578 in the frontend.
+2. The pilot's account of what it took is `tmp/after/pilot.md`, its county numbers `tmp/after/pilot_ct.jsonl` and
+   `pilot_wv.jsonl`. The scripts of the work by hand are in `tmp/scripts`: `wv_unsure.py` (both positions and the
+   mapped pharmacies near them, for any state), `pilot_search.py` and `pilot_reverse.py` (OpenStreetMap's search,
+   every answer kept in `tmp/cache/pilot_searches.jsonl`), `add_corrections.py`, `c73.py`, `sense.py` and
+   `streets.py`.
 
 ## Important, still open
 
@@ -31,7 +35,9 @@ None.
 | What | Found in | For | Why it waits |
 | --- | --- | --- | --- |
 | A look by hand at 3 counties that are new against the 185 of `states.md` without a pharmacy: Monroe (IA), Owsley (KY), Mineral (NV) | Phase 3, round 1 | Phase 8 | T3.9: the look by hand waits until the county's state is prepared |
-| Check 6 fails in 38 states: 350 pharmacies over 5 km from the other source's position are still unsure | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
+| Check 6 fails in 37 states: about 343 pharmacies over 5 km from the other source's position are still unsure. West Virginia's 7 were decided in phase 7 | Phase 3 | Phase 8, which writes each state's failures into `states.md` | The phase caps the work by hand at 30 |
+| No check sees a pharmacy that only one tool placed: 3,520 by the supplier list in all. The pilot's look at 18 found 2 off, one by 11 km | Phase 7, round 1 | Phase 8, T8.3, and the owner | It's no check of the plan's; `tmp/after/pilot.md` says what one would take |
+| Barbour (WV): the sample plan picks no site though 55% lack access, since no candidate site is within 5 km of an underserved area | Phase 7, round 1 | Phase 8, check 12 | Check 12 is phase 8's |
 | Check 3 under 95%: Mississippi, 619 of 654; Montana, 221 of 234 | Phase 3, round 1 | Phase 8, as above | C3.5 allows up to 3 states. Rural addresses on numbered highways that neither the Census nor the search finds |
 | Overpass's second server was down in phase 0 | Phase 0, round 1 | Phase 5, whose places come from Overpass | Phase 3 needed only the first server |
 | `sources.md` calls the NCES files Latin-1; they're UTF-8 | Phase 5, round 6 | Phase 9 | The plan's slip; the code reads them right |
@@ -85,7 +91,7 @@ None.
 
 ## Checks that fail on purpose
 
-Check 6 in 38 states, check 3 in Mississippi and Montana, and check 10 in AK, CA, ID, NV, OR, SD, UT and WY: see
+Check 6 in 37 states, check 3 in Mississippi and Montana, and check 10 in AK, CA, ID, NV, OR, SD, UT and WY: see
 "Waiting for a later phase". `data.state_checks`
 exits with 1 while they fail.
 
@@ -93,8 +99,8 @@ exits with 1 while they fail.
 
 | Source | Used | At most | Left |
 | --- | --- | --- | --- |
-| OpenStreetMap's search | 2,711 searches | 3,000 | 289 |
-| The web, for corrections by hand | 91 by the run's count; the reports name 87 (81 in phase 3, round 1, and 6 in round 4) | 100 | 9 |
+| OpenStreetMap's search | 2,743 searches: 32 in phase 7, kept in `tmp/cache/pilot_searches.jsonl` | 3,000 | 257 |
+| The web, for corrections by hand | 93 by the run's count; the reports name 89 (81 in phase 3, round 1, 6 in round 4, and 2 in phase 7, round 1) | 100 | 7 |
 | The registry's lookup service | None | 50 | 50 |
 | Overpass, pharmacies | All 51 states from the first server, none without | 4 tries on each server, for each state | |
 | Overpass, community centers | 42 states; AL, ME, MS, MT, NH, SD, UT, WI and WY used their 8 tries and went without | 4 tries on each server, for each state | none for those 9 |

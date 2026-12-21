@@ -80,6 +80,11 @@ of a session, as `README.md` says. Add a line when a new trap costs a try; chang
 - The NCES text files are UTF-8 (sources.md says Latin-1, wrongly), the IMLS outlets Windows-1252, not Latin-1, and
   HD2024.csv UTF-8 with a byte-order mark.
 - OpenStreetMap's search finds no street with a suite or unit in it, and writes directions out: "S" is "South".
+- The Overpass answers in `tmp/cache/osm_pharmacies_<code>.json` are bare points, with no name or ID. To name a
+  mapped store for a correction, search OpenStreetMap for its name and town: the answer has its `osm_type` and
+  `osm_id`.
+- `py.sh -I` drops `PYTHONPATH`, so the repo's modules don't import. A script of the run's own in `tmp/scripts` runs
+  without `-I`.
 
 ## What can't be made again
 
