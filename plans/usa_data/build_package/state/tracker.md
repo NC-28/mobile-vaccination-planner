@@ -8,7 +8,7 @@
 > `usa-data` on the branch `worktree-usa-data`, from `plans/usa_data/build_package`. It ends with a pull request, which the
 > owner merges. Loading the live database is left to the owner.
 
-Turns: 48
+Turns: 49
 Start: 2a63c55
 
 - [x] Phase 0: Setup and how it is now (from 2a63c55)
@@ -188,16 +188,17 @@ Start: 2a63c55
 - [ ] Phase 8: Every state checked (from 7e02958)
   - [x] T8.1 The checks of every state
   - [x] T8.2 A plan in every state
-  - [x] T8.3 Fix what the rules allow
-  - [x] T8.4 The results
+  - [ ] T8.3 Fix what the rules allow
+  - [ ] T8.4 The results
   - [x] T8.5 Back
-  - [x] C8.1 A result for every state (once)
+  - [ ] C8.1 A result for every state (once)
   - [x] C8.2 The whole country (once)
   - [x] C8.3 Plans (once)
   - [x] C8.4 Back to New York (once)
-  - [ ] C8.5 Independent look (once)
+  - [x] C8.5 Independent look (once)
   - [x] Round 1: It works
-  - [ ] Round 2: A second look (independent)
+  - [x] Round 2: A second look (independent)
+  - [ ] Round 3: the corrections that S4 found wrong, the ZIP code rule where it agrees with the Census, and states.md's checks 4 and 8 with rollout.md's groups
 - [ ] Phase 9: Docs
   - [ ] T9.1 README.md
   - [ ] T9.2 ARCHITECTURE.md

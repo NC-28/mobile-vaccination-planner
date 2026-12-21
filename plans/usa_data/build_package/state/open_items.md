@@ -1,25 +1,28 @@
 # Open items
 
-**Status, 2026-12-20, after turn 48:** phases 0 to 7 are done, and phase 8's round 1. Next is phase 8, round 2.
-Nothing runs, the run's database is stopped with its files kept, and 48 of the 90 turns are used.
+**Status, 2026-12-21, after turn 49:** phases 0 to 7 are done, and phase 8's rounds 1 and 2. Round 2's S4 found
+important findings, so next is phase 8, round 3. Nothing runs, the run's database is stopped with its files kept, and
+49 of the 90 turns are used.
 
 ## Next
 
-Phase 8, round 2: A second look (independent). S5 on five states picked at random, their row of "Checked on
-2026-12-20" in `plans/usa_data/states.md` worked out again from the files (C8.5); S4 for the corrections, from
-7e02958: round 1's report says the rules it decided by; C8.1 and C8.2 again. Then phase 9.
+Phase 8, round 3: the findings of round 2, then S3 for all 51, S1, wiki/check.py, S6 and S4 again from 7e02958.
 
 1. If it's a new session: "Start of a run" in the workflow, with `tests.sh vaccination_sites data` and `npm test`
    in `frontend/`. At the end of round 1: 1431 passed in all in 293 seconds, and 578 in the frontend.
-2. Round 1's files, not in git: `tmp/after/s3_all.txt` (S3 for all 51), `plans8.jsonl` (the 102 plans),
-   `table8.md` (the rows), `picked8.txt`, `search8.json`, `zcta8.json` and `addr8.json` (the work by hand). The
-   scripts: `tmp/scripts/table8.py`, `plans8.py`, `c82.py`, `c83.py`, `why83.py`, `c11.py`, `search8.py`,
-   `zcta8.py`, `addr8.py`.
-3. OpenStreetMap's search has 17 searches left of 3,000, and the web 6 of 100: round 2 shouldn't need either.
+2. S4's evidence and scripts are in `tmp/review/08` (`corr_out.txt` holds a line for each of the 153), S5's in
+   `tmp/review/08s`. Round 1's work by hand: `tmp/after/` and `tmp/scripts/`, as round 1's report says.
+3. `tmp/scripts/table8.py` already writes check 4 by checks.md's rule: Connecticut and Texas under "Failed".
 
 ## Important, still open
 
-None.
+| Found in | What | The fix planned |
+| --- | --- | --- |
+| Phase 8, round 2, S4 | 1881776250 CVS #17250, Millville NJ: corrected onto the town's other CVS, #02207 | Its correction out, so it's unsure again, or decided by its address |
+| Phase 8, round 2, S4 | The ZIP code rule goes against the Census's own match in 4 rows: 1326600909 San Antonio, 1518151695 Akron, 1578585170 Sheboygan Falls, 1205869559 Bowie | The rule only where it agrees with the Census's match: an exact match on the pharmacy's street for the Census's point, another street or ZIP code for the supplier list's. Those 4 out, unsure again; the why of the rest the page their position comes from |
+| Phase 8, round 2, S4 and S5 | states.md: check 4 under "Passed" in CT (88.6%) and TX (chain stores only); check 8 passed in the 9 states without community centers, 5 of them ready and in group A | Both under "Failed", with their reasons; "Ready" by checks.md, every check passed but 11's look by hand; the groups again |
+| Phase 8, round 2, S4 | plans/usa_data/rollout.md still has the old groups | The same groups as states.md |
+| Phase 8, round 2, S4, minor | states.md's sentence on how the corrections were made; "over the 10 a state may have"; Laurelville OH's county changed without a move; the address rule's description; Tellico Plains' town page not kept | Corrected with the above: Laurelville's correction out, Tellico's town answers kept |
 
 ## Passed by D4, with their reasons
 
