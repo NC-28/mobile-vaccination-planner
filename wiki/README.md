@@ -50,6 +50,7 @@ How the code works inside: how the parts connect, what has to stay in step, why,
 - [frontend/README.md](../frontend/README.md): running the frontend, its pages, styles, page files, the example plan, the login in the browser, and tests.
 - [states/README.md](../states/README.md), [counties/README.md](../counties/README.md), [areas/README.md](../areas/README.md), [vaccination_sites/README.md](../vaccination_sites/README.md), [candidate_sites/README.md](../candidate_sites/README.md): each data package's source files and when they were downloaded.
 - [plans/usa_data/README.md](../plans/usa_data/README.md): the plan to cover the whole USA.
+- [plans/road_reach/README.md](../plans/road_reach/README.md): the plan to measure reach, routes and sites that people add by road, not built yet.
 
 ## How a page is written
 
