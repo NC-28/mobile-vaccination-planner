@@ -74,8 +74,11 @@ keeps the pharmacy and the school, and not the library. In a straight line, this
 
 ### Sites that people add
 
-A vaccination site or a candidate site that someone adds with an account is measured in a straight line, as today.
-It's added after the build, and the engine never runs on Vercel. The pages say so.
+A vaccination site or a candidate site that someone adds with an account comes after the build, and the engine never
+runs on Vercel. So the API measures it with Google's Routes API when it's saved, from the areas that it could reach
+before their nearest pharmacy: those whose straight line to it is shorter than that pharmacy's road km, and than
+25 km. By the reasoning above, no other area's answer can change because of it. For an area that wasn't measured, the
+site counts by its straight line ([own_sites.md](own_sites.md#measuring-it-by-road)).
 
 What's kept stays enough. A vaccination site of a person's own can only make an area's nearest site nearer. That
 leaves fewer candidate sites that matter, never more.

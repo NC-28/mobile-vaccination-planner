@@ -35,7 +35,7 @@ areas.
 
 The changes in [backend_changes.md](backend_changes.md).
 
-- [ ] The access code reads road km, and own sites stay straight lines
+- [ ] The access code reads road km, and own sites stay straight lines until phase 6
 - [ ] The cache key has the road km
 - [ ] The radius is at most 25 km, in the API and the form
 - [ ] The access report and the nearest site of an area
@@ -52,16 +52,21 @@ The changes in [frontend_changes.md](frontend_changes.md).
 
 **Done when** the frontend's tests, lint and build pass, and the pages look right at 390 and 1440 px.
 
-### Phase 6: Routes by road
+### Phase 6: Routes and own sites, with Google
 
-The changes in [routes.md](routes.md).
+The changes in [routes.md](routes.md) and [own_sites.md](own_sites.md).
 
 - [ ] A unit's legs by road from Google's Routes API, in the order of today, and straight lines when it can't answer
 - [ ] The route's answer says which, and why
 - [ ] The pages say "by road" with the drive times, and the privacy page names Google
 - [ ] The example's route by road
+- [ ] A site that someone adds, found by its address with Google's Geocoding API, and set on the map when it can't
+- [ ] Its road km from Google's Routes API when it's saved, kept with it and used by access, and straight lines when
+      Google can't answer
+- [ ] The Sites form by address, its messages, and the list
 
-**Done when** a plan in Broome shows its route by road with the key, and in straight lines without it.
+**Done when** a plan in Broome shows its route by road with the key, and in straight lines without it, and a site
+added in Broome by its address is found there and reaches areas by road.
 
 ### Phase 7: Pilot in Connecticut
 
@@ -86,10 +91,11 @@ The owner's, after the merge.
 - [ ] Load the live database from the run's worktree, before the merge, still with only New York on. Today's API
       doesn't read the new collection, so nothing changes on the site until the merge
 - [ ] Put the Google key into the API's settings on Vercel, `GOOGLE_MAPS_API_KEY`, for Production. Without it, live
-      routes stay straight lines
+      routes stay straight lines, and sites are set on the map and measured in a straight line
 - [ ] Merge, with a merge commit
 - [ ] Optimize the sample campaign again, with its scenario of 500 doses
-- [ ] Look at the live site: Broome, the map, the details of an area, and a route by road
+- [ ] Look at the live site: Broome, the map, the details of an area, a route by road, and a site of your own added by
+      its address
 
 **Done when** the live site says "by road", and its numbers are those that the build measured.
 
@@ -102,8 +108,9 @@ The owner's, after the merge.
 | A new engine gives other distances | The versions are fixed in `roads/requirements.txt`. A new one is a refresh of its own, with the checks again |
 | Some counties lose a lot of access | That's what the plan is for. Checks R8 and R9 show the reasons, and the docs say that road km is longer |
 | A saved campaign has a radius over 25 km | It's refused with the reason until someone changes it. Phase 9 looks for them first |
-| Google cuts the demo key's limit, or ends it | Routes are straight lines, and say so. Another key, or one with billing, goes into the same setting |
-| The 100 requests of a day are used up | Routes are straight lines until the next day |
+| Google cuts the demo key's limit, or ends it | Routes and new sites are straight lines, sites are set on the map, and the pages say so. Another key, or one with billing, goes into the same setting |
+| The 100 requests of a day are used up | Routes are straight lines until the next day. For addresses, the map stands in |
+| Google finds an address in the wrong place | The save says what it found, and the site can be moved on the map. A place more than 100 km from the county is refused, as today |
 | The build takes long | It goes on by county where it stopped |
 
 Each phase can be taken back by itself, since the files are in git.
@@ -118,6 +125,7 @@ Each phase can be taken back by itself, since the files are in git.
 ## Not in this plan
 
 - Ordering a unit's stops by road, and lines along the roads on the plan's map ([routes.md](routes.md#what-it-leaves-out)).
+- A unit's base by its address, and measuring a site again by itself ([own_sites.md](own_sites.md#what-it-leaves-out)).
 - Travel time instead of distance for reach.
 - Walking, cycling or transit.
 - Several points for one area.

@@ -99,6 +99,16 @@ A build that breaks off goes on with the next county that has no rows yet.
 Nothing of a route is saved, as today: it's worked out each time it's asked for, and its legs by road come from
 Google then ([routes.md](routes.md)). Google's terms don't allow keeping its answers anyway.
 
+## Sites that people add
+
+A site of a person's own keeps its road km in its own record, in `vaccination_sites` or `candidate_sites`, as
+`road_km`: a list of `{area, km}`, with the area's tract code. A site that Google couldn't measure, or that was added
+before, has no such field. About three areas for each site, so a few hundred bytes. The point that Google found is the
+site's `location`, as a point set on the map is today ([own_sites.md](own_sites.md)).
+
+They're measured when the site is saved with a new point, never by a refresh. After a refresh, an area whose nearest
+pharmacy moved farther counts the site by its straight line until the site is saved again.
+
 ## Refreshes
 
 | What changes | Then |
@@ -107,6 +117,7 @@ Google then ([routes.md](routes.md)). Google's terms don't allow keeping its ans
 | The candidate sites, once a year | The same |
 | The roads | They change slowly. Take Geofabrik's newest file at each of the refreshes above |
 | A state is turned on | Build its road km first |
+| A site that someone adds | Nothing: Google measures it when it's saved |
 
 For each one: build, run the checks, look at what changed in git, commit, load locally, then load the live database.
 Nothing of this runs by itself.

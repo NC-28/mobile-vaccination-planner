@@ -46,14 +46,17 @@ Measured while planning, on 2026-12-21, with a script of its own on three counti
 The straight-line shares are the app's own, which shows that the script asked the same question. No road km came out
 shorter than its line, and every area and site had a route.
 
-## For routes
+## For routes and sites that people add
 
 | Check | Passes if |
 | --- | --- |
 | By road | A plan in Broome, with the key: every unit by road, and each leg at least as long as its straight line, or with a reason |
 | Without Google | The same plan without the key: every unit in a straight line, with the reason, and nothing else fails |
-| The day's limit | A stand-in answering 429 gives straight lines with the reason, in a test. The real limit isn't spent on purpose |
-| Requests | The run sends at most 40 to Google, counted |
+| A site by its address | A candidate site of a person's own in Broome, added with only the address of a loaded one: Google finds it within 0.5 km of the loaded site's point. Its road km are kept for the areas that the rule of [own_sites.md](own_sites.md#measuring-it-by-road) names, worked out again from the database, each at least its straight line |
+| Google and the build | For the areas that have both, Google's road km to that site next to the build's to the loaded one, with the reason for each that's more than 1.5 times the other |
+| A site without Google | The same without the key: the address is refused with the reason, a point set by hand works, and the site counts in a straight line and says so |
+| The day's limit | Stand-ins answering 429 give straight lines and the map, with the reason, in tests. The real limit isn't spent on purpose |
+| Requests | The run sends at most 40 to the Routes API and 20 to the Geocoding API, counted |
 
 ## What nobody has checked
 

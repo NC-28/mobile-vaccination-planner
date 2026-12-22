@@ -24,7 +24,9 @@ for each unit. The legs are then measured by road in that order.
 - **One request for each unit,** each time its route is shown: the base, then its stops in order. Up to 25 stops
   between the first point and the last fit in one request, so a longer route takes one more for each 25 stops.
 - **The key is Google's demo key,** with 100 requests a day for the Routes API at no charge. It renews every 24 hours.
-- **Nothing from Google is kept.** A route isn't saved today either: it's worked out each time it's asked for.
+- **Nothing of a route is kept.** A route isn't saved today either: it's worked out each time it's asked for.
+- **Sites that people add use the same request** when they're saved, to measure their road km, which they keep
+  ([own_sites.md](own_sites.md#measuring-it-by-road)).
 - **Tried on 2026-12-21** with the demo key and 12 places in Broome: one request, every leg with its km and drive time,
   7% to 61% longer than in a straight line.
 
@@ -53,8 +55,9 @@ The other units of the same plan may still be by road. Nothing fails because of 
 ## How far the 100 go
 
 A route shown on the Results page or on the printed sheets takes one request for each of its units. With three units,
-that's about 33 a day. A personal project that few people open stays far below that. When they're used up, routes are
-straight lines until the next day.
+that's about 33 a day. A site that someone saves with a new point takes one more, rarely two
+([own_sites.md](own_sites.md#how-far-the-100-a-day-go)). A personal project that few people open stays far below that.
+When they're used up, routes are straight lines until the next day.
 
 ## What it leaves out
 
@@ -71,5 +74,6 @@ see something.
 
 ## If Google changes the demo key
 
-Google may cut the demo key's limit, or end it, at any time. Routes are then straight lines until the setting holds
-another key. A key with billing behind it works the same way, with 10,000 requests a month at no charge.
+Google may cut the demo key's limit, or end it, at any time. Routes are then straight lines, and new sites are set on
+the map and measured in a straight line, until the setting holds another key. A key with billing behind it works the
+same way, with 10,000 requests a month at no charge.

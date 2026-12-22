@@ -7,7 +7,8 @@ and nothing runs on Vercel.
 | --- | --- | --- | --- |
 | Roads | OpenStreetMap, as Geofabrik's extract of the US Northeast: New York, New Jersey, Pennsylvania and New England | `us-northeast-latest.osm.pbf`, 1.8 GB, made on 2026-12-20. Geofabrik makes a new one every day | Open Database License. The app already credits "© OpenStreetMap contributors" |
 | The routing engine | OSRM, the Python package `osrm-bindings` | 26.10.0, from 2026-10-01 | BSD, 2 clauses |
-| A unit's route, by road | Google's Routes API, `computeRoutes`, with the demo key in `.env` | Asked each time a route is shown, 100 requests a day | Google Maps Platform's terms. Nothing of its answers is kept ([routes.md](routes.md)) |
+| A unit's route, and a site that someone adds, by road | Google's Routes API, `computeRoutes`, with the demo key in `.env` | Asked each time a route is shown, and when a site is saved with a new point. 100 requests a day | Google Maps Platform's terms. A route's answer isn't kept. A site's road km are, with the site ([own_sites.md](own_sites.md#keeping-what-google-answers)) |
+| A site's point, from its address | Google's Geocoding API, v4, with the same key | Asked when a site is saved with a new address. 100 requests a day, apart from the routes' | Google Maps Platform's terms. The point is kept with the site |
 | Reading the roads | pyosmium, the Python package `osmium` | 4.4.0, from 2026-12-10 | BSD, 2 clauses |
 | Areas, pharmacies, candidate sites | The repo's own files, read with the loaders' own functions | As in the repo | As today |
 
@@ -66,7 +67,8 @@ rules of the region, and to cut the boxes of the state and of each county out of
 
 | Tool | Why not |
 | --- | --- |
-| Google's Routes API, for reach | Its answers may not be kept, and Google's terms forbid making new data from them. It's free for only 10,000 routes a month, and reach needs hundreds of thousands. For a unit's route, which is asked for when it's shown, it's what the plan uses |
+| Google's Routes API, for reach | Its answers may not be kept, and Google's terms forbid making new data from them. It's free for only 10,000 routes a month, and reach needs hundreds of thousands. For a unit's route, which is asked for when it's shown, and for a site that someone adds, it's what the plan uses |
+| Google's Route Matrix, and its first Geocoding API | Both refuse the demo key: they need billing. Tried on 2026-12-21. The Routes API's `computeRoutes` and the Geocoding API v4 answer it |
 | Valhalla | Free and open too, with a Python package. Not tried, since OSRM installed and worked on the first try |
 | GraphHopper | Needs Java, which isn't installed |
 | openrouteservice | A service on the web, with a limit each day. New York alone needs over ten thousand tables |
