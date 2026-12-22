@@ -46,6 +46,15 @@ Measured while planning, on 2026-12-21, with a script of its own on three counti
 The straight-line shares are the app's own, which shows that the script asked the same question. No road km came out
 shorter than its line, and every area and site had a route.
 
+## For routes
+
+| Check | Passes if |
+| --- | --- |
+| By road | A plan in Broome, with the key: every unit by road, and each leg at least as long as its straight line, or with a reason |
+| Without Google | The same plan without the key: every unit in a straight line, with the reason, and nothing else fails |
+| The day's limit | A stand-in answering 429 gives straight lines with the reason, in a test. The real limit isn't spent on purpose |
+| Requests | The run sends at most 40 to Google, counted |
+
 ## What nobody has checked
 
 - Whether OpenStreetMap's roads are complete in every county. The checks R7 and R8 show where they might not be.

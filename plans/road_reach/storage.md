@@ -94,6 +94,11 @@ The build step keeps what it made in its cache folder, outside the repo:
 
 A build that breaks off goes on with the next county that has no rows yet.
 
+## Routes
+
+Nothing of a route is saved, as today: it's worked out each time it's asked for, and its legs by road come from
+Google then ([routes.md](routes.md)). Google's terms don't allow keeping its answers anyway.
+
 ## Refreshes
 
 | What changes | Then |

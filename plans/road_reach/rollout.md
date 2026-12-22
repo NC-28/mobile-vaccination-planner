@@ -1,7 +1,7 @@
 # Rollout
 
 The order to build this in. Each phase ends with something that can be checked. The
-[build package](build_package/README.md) does phases 1 to 7 in one run. Phase 8 is the owner's, after the merge.
+[build package](build_package/README.md) does phases 1 to 8 in one run. Phase 9 is the owner's, after the run.
 
 ## Phases
 
@@ -52,7 +52,18 @@ The changes in [frontend_changes.md](frontend_changes.md).
 
 **Done when** the frontend's tests, lint and build pass, and the pages look right at 390 and 1440 px.
 
-### Phase 6: Pilot in Connecticut
+### Phase 6: Routes by road
+
+The changes in [routes.md](routes.md).
+
+- [ ] A unit's legs by road from Google's Routes API, in the order of today, and straight lines when it can't answer
+- [ ] The route's answer says which, and why
+- [ ] The pages say "by road" with the drive times, and the privacy page names Google
+- [ ] The example's route by road
+
+**Done when** a plan in Broome shows its route by road with the key, and in straight lines without it.
+
+### Phase 7: Pilot in Connecticut
 
 Connecticut borders New York, has a coast with ferries to Long Island, and its road km aren't known yet.
 
@@ -62,21 +73,23 @@ Connecticut borders New York, has a coast with ferries to Long Island, and its r
 
 **Done when** you'd trust a plan in Connecticut by road as much as one in Broome.
 
-### Phase 7: Docs
+### Phase 8: Docs
 
 - [ ] The docs of [backend_changes.md](backend_changes.md#docs-to-bring-up-to-date-afterwards), the README's pictures
       of the sample, and the wiki
 
-### Phase 8: Live
+### Phase 9: Live
 
 The owner's, after the merge.
 
 - [ ] Look for saved campaigns with a radius over 25 km. They can't be optimized until it's changed
 - [ ] Load the live database from the run's worktree, before the merge, still with only New York on. Today's API
       doesn't read the new collection, so nothing changes on the site until the merge
+- [ ] Put the Google key into the API's settings on Vercel, `GOOGLE_MAPS_API_KEY`, for Production. Without it, live
+      routes stay straight lines
 - [ ] Merge, with a merge commit
 - [ ] Optimize the sample campaign again, with its scenario of 500 doses
-- [ ] Look at the live site: Broome, the map, the details of an area
+- [ ] Look at the live site: Broome, the map, the details of an area, and a route by road
 
 **Done when** the live site says "by road", and its numbers are those that the build measured.
 
@@ -88,7 +101,9 @@ The owner's, after the merge.
 | Geofabrik is down | Wait. Its files are mirrored, and the build keeps the one it has |
 | A new engine gives other distances | The versions are fixed in `roads/requirements.txt`. A new one is a refresh of its own, with the checks again |
 | Some counties lose a lot of access | That's what the plan is for. Checks R8 and R9 show the reasons, and the docs say that road km is longer |
-| A saved campaign has a radius over 25 km | It's refused with the reason until someone changes it. Phase 8 looks for them first |
+| A saved campaign has a radius over 25 km | It's refused with the reason until someone changes it. Phase 9 looks for them first |
+| Google cuts the demo key's limit, or ends it | Routes are straight lines, and say so. Another key, or one with billing, goes into the same setting |
+| The 100 requests of a day are used up | Routes are straight lines until the next day |
 | The build takes long | It goes on by county where it stopped |
 
 Each phase can be taken back by itself, since the files are in git.
@@ -102,8 +117,7 @@ Each phase can be taken back by itself, since the files are in git.
 
 ## Not in this plan
 
-- Routes by road. A route orders a unit's stops, and road km wouldn't change that much. It would need the engine on
-  each request, which Vercel can't run. Showing a route on real roads is another plan, with Google's map.
-- Travel time instead of distance.
+- Ordering a unit's stops by road, and lines along the roads on the plan's map ([routes.md](routes.md#what-it-leaves-out)).
+- Travel time instead of distance for reach.
 - Walking, cycling or transit.
 - Several points for one area.

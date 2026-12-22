@@ -22,6 +22,9 @@ a straight line. For each change, this says what has to be true afterwards, not 
 | 12 | `make all_tests` runs 15 folders | Also `roads` |
 | 13 | `data/state_checks.py` checks the areas and sites of a state | Also its road km, if it has a file: the checks of [checks.md](checks.md). A state that's on must have one |
 | 14 | The API's description of the areas says "in range" | It says "within the radius by road" |
+| 15 | A unit's route measures its legs in a straight line (`_route()` in `deployments/route.py`) | It asks Google's Routes API for them, in the order of today, with the key `GOOGLE_MAPS_API_KEY` from the API's settings, and keeps the straight lines when Google can't answer ([routes.md](routes.md)) |
+| 16 | A route's visit and unit have `distance_km`, in a straight line (`server/deployment_endpoints.py`) | `distance_km` is by road when the unit's new `by_road` is true. A visit also has `drive_minutes`. When `by_road` is false, `fallback` says why |
+| 17 | The API's settings | Also `GOOGLE_MAPS_API_KEY`, read only by the route's code, never sent to a page. Without it, routes are straight lines |
 
 The pharmacy's ID in numbers 9 and 10 is that of the loaded vaccination site at the kept point. If two are at the same
 point, the one with the smaller ID.
@@ -37,7 +40,7 @@ measured, since it's added after the build.
 | What | Why it's fine |
 | --- | --- |
 | The optimizer's method: the greedy pick, the dose split, the metrics | It reads a coverage matrix and a baseline, whatever made them |
-| Routing: who goes where, the order of stops, the km driven | It stays a straight line. See [rollout.md](rollout.md#not-in-this-plan) |
+| Routing's rules: who goes where, and the order of stops | They stay in a straight line. Only the legs are measured by road afterwards ([routes.md](routes.md)) |
 | `geo/distance.py` | Own sites, routes and the place checks still use it |
 | The collections of the places, and their loaders | `road_km` is new. Nothing else changes in the database |
 | The API's addresses | Only the meaning of two answers changes, as above |
@@ -64,11 +67,14 @@ each area keeps.
 - **`server/`**: the areas, the access report, the nearest site and the coverage, with the expected values read from
   `road_km` in the test database.
 - Tests that load New York's areas load its road km too, from the same files. Nothing reads the web.
+- **Routes:** a stand-in for Google answers what each test gives it. The tests never have the key, so none can reach
+  Google: the legs by road, no key, a 429, another error, no answer in time, too few legs, and a route that takes two
+  requests.
 
 ## Docs to bring up to date afterwards
 
 `README.md` (what it measures, the limits), `ARCHITECTURE.md` (from access to a plan, decisions, limits),
 `docs/access_model.md` (distance), `docs/access_contract.md` (the area, provider and candidate), `docs/access_algorithm.md`
-(the example with road km), `docs/routing.md` (routes stay straight lines, unlike the radius),
+(the example with road km), `docs/routing.md` (a route's legs by road from Google, or straight lines when it can't answer),
 `docs/data/geospatial_design.md` (the new collection), and the wiki pages that the change touches, with a new page for
 `roads/`.

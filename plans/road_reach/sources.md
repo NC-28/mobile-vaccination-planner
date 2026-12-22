@@ -7,6 +7,7 @@ and nothing runs on Vercel.
 | --- | --- | --- | --- |
 | Roads | OpenStreetMap, as Geofabrik's extract of the US Northeast: New York, New Jersey, Pennsylvania and New England | `us-northeast-latest.osm.pbf`, 1.8 GB, made on 2026-12-20. Geofabrik makes a new one every day | Open Database License. The app already credits "© OpenStreetMap contributors" |
 | The routing engine | OSRM, the Python package `osrm-bindings` | 26.10.0, from 2026-10-01 | BSD, 2 clauses |
+| A unit's route, by road | Google's Routes API, `computeRoutes`, with the demo key in `.env` | Asked each time a route is shown, 100 requests a day | Google Maps Platform's terms. Nothing of its answers is kept ([routes.md](routes.md)) |
 | Reading the roads | pyosmium, the Python package `osmium` | 4.4.0, from 2026-12-10 | BSD, 2 clauses |
 | Areas, pharmacies, candidate sites | The repo's own files, read with the loaders' own functions | As in the repo | As today |
 
@@ -65,7 +66,7 @@ rules of the region, and to cut the boxes of the state and of each county out of
 
 | Tool | Why not |
 | --- | --- |
-| Google's Routes API | Its answers may not be kept, and Google's terms forbid making new data from them. It's free for only 10,000 routes a month |
+| Google's Routes API, for reach | Its answers may not be kept, and Google's terms forbid making new data from them. It's free for only 10,000 routes a month, and reach needs hundreds of thousands. For a unit's route, which is asked for when it's shown, it's what the plan uses |
 | Valhalla | Free and open too, with a Python package. Not tried, since OSRM installed and worked on the first try |
 | GraphHopper | Needs Java, which isn't installed |
 | openrouteservice | A service on the web, with a limit each day. New York alone needs over ten thousand tables |
