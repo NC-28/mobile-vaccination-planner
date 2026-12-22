@@ -26,8 +26,9 @@ the branch `worktree-road-reach`.
   and follows the owner's decisions in [state/](state/README.md). Something added to the line once, such as another
   round, is written there, so the plain line keeps it.
 - goal.md approves commits and pushes on the run's branch, one pull request, the downloads that
-  [sources.md](../sources.md) names, and the engine's own Python in WSL. It doesn't approve loading the live database:
-  that's for the owner, after the run ([handoff.md](handoff.md)).
+  [sources.md](../sources.md) names, the engine's own Python in WSL, and a few requests to Google's Routes API with the
+  key in `.env`. It doesn't approve loading the live database or changing Vercel: those are for the owner, after the run
+  ([handoff.md](handoff.md)).
 
 ## What's in it
 
@@ -50,20 +51,21 @@ the branch `worktree-road-reach`.
 | [3](phases/03_loading.md) | The collection, loading, and a state on only with its road km | 2 | Phase 3 |
 | [4](phases/04_access.md) | Access by road in the API | 3 | Phase 4 |
 | [5](phases/05_pages.md) | What people see, the saved answers, the sample and the example | 3 | Phase 5 |
-| [6](phases/06_pilot.md) | Pilot in Connecticut | 2 | Phase 6 |
-| [7](phases/07_docs.md) | The docs and the wiki | 2 | Phase 7 |
-| [8](phases/08_finish.md) | The final check, the pull request and the end | 2 | |
+| [6](phases/06_routes.md) | Routes by road, from Google's Routes API, with straight lines when it can't answer | 2 | Phase 6 |
+| [7](phases/07_pilot.md) | Pilot in Connecticut | 2 | Phase 7 |
+| [8](phases/08_docs.md) | The docs and the wiki | 2 | Phase 8 |
+| [9](phases/09_finish.md) | The final check, the pull request and the end | 2 | |
 
-That's 21 rounds at least. The goal allows 70 turns: each round is one turn, except those with long steps.
+That's 23 rounds at least. The goal allows 75 turns: each round is one turn, except those with long steps.
 
 ## What this build does
 
-Phases 1 to 7 of [rollout.md](../rollout.md): New York's road km, built, loaded and used by the app, the pages, and
-Connecticut as the pilot, built and checked but off.
+Phases 1 to 8 of [rollout.md](../rollout.md): New York's road km, built, loaded and used by the app, the pages, routes
+by road from Google's Routes API, and Connecticut as the pilot, built and checked but off.
 
-**Left to the owner:** phase 8 of the rollout, after the run: campaigns with a radius over 25 km, loading the live
-database from the run's worktree, then the merge, the sample campaign optimized again, and a look at the live site.
-Then the refresh with the pharmacies, and other states when they're turned on.
+**Left to the owner:** phase 9 of the rollout, after the run: campaigns with a radius over 25 km, loading the live
+database from the run's worktree, the Google key in Vercel, then the merge, the sample campaign optimized again, and a
+look at the live site. Then the refresh with the pharmacies, and other states when they're turned on.
 
 **Where it differs from the plan,** decided while this package was prepared:
 
@@ -78,8 +80,10 @@ Then the refresh with the pharmacies, and other states when they're turned on.
 
 Commits and pushes on the branch `worktree-road-reach`, one pull request into `master`, the downloads that
 [sources.md](../sources.md) names, and installing the packages of `requirements-dev.txt` and `roads/requirements.txt`
-into the run's own Python in WSL, with `tools/engine.sh`. Everything else stays as the project's rules say: no live
-database, no `.env`, no Vercel, Cloudflare or Atlas tools, and no package in the project's own venv or in `frontend/`.
+into the run's own Python in WSL, with `tools/engine.sh`. And reading the one value `GOOGLE_MAPS_API_KEY` of the main
+folder's `.env`, with `tools/google.sh`, for at most 40 requests to Google's Routes API in the whole run. Everything else
+stays as the project's rules say: no live database, nothing else of `.env`, no Vercel, Cloudflare or Atlas tools, and
+no package in the project's own venv or in `frontend/`.
 
 ## How long it takes
 

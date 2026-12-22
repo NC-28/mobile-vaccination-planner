@@ -1,7 +1,7 @@
 # Workflow
 
 How the run works. It's one session, started with `/goal plans/road_reach/build_package/goal.md`, and
-[goal.md](goal.md) is its goal. It works through the nine files in [phases](phases), and nobody is there to answer. So
+[goal.md](goal.md) is its goal. It works through the ten files in [phases](phases), and nobody is there to answer. So
 every rule it needs is here or in a phase file.
 
 "The run" is that session, "the owner" is the owner of the repo.
@@ -120,7 +120,7 @@ The phases use them by these names.
 | **S3** Data | `wsl.exe -d Ubuntu -- bash tmp/tools/py.sh -m data.state_checks NY`, and `CT` once it has its road file | Every check passes for the states named, but those that fail by [the data plan's own record](../../usa_data/states.md), as they do on `master` today: the same ones, no others |
 | **S4** Independent review of the code | A new subagent with the first prompt below. The skill `code-review` reviews a commit, not a phase, so it isn't used | No important finding |
 | **S5** Independent review of the numbers | A new subagent with the second prompt below | Its numbers and the run's agree within the ranges of the phase |
-| **S6** Clean | `bash tmp/tools/clean.sh <the phase's start>`, in the Bash tool | Only the phase's own files and `state/` have changed, and it finds no email address and no phone number in what the phase added |
+| **S6** Clean | `bash tmp/tools/clean.sh <the phase's start>`, in the Bash tool | Only the phase's own files and `state/` have changed, and it finds no email address, no phone number and no Google key in what the phase added |
 | **S7** The pages | `api.sh` in the background, then the frontend on port 5238 with `VITE_API_URL=http://127.0.0.1:8138`, in the background too. Chrome at 390 and 1440 px wide, the pages that the phase names, a picture of each in `tmp/shots/`. Then both servers are stopped by their process IDs | Each picture shows what the phase asks, nothing overlaps or is cut off, and the numbers are the API's |
 
 **What frontend tests read from the backend.** `README.md`, `ARCHITECTURE.md`, the READMEs of `vaccination_sites` and
@@ -152,9 +152,11 @@ there is fixed there, and phase 0's copy never runs again.
 | `road_py.sh` | The engine's Python with these settings | `bash tmp/tools/road_py.sh -m pytest roads/tests` |
 | `get.sh` | Downloads the region into `W/cache/us-northeast.osm.pbf`, going on where it stopped, then checks its `.md5`. Exit 3 means not done yet | `bash tmp/tools/get.sh <the address with the date in its name>`, again until it says "done" |
 | `build.sh` | The build step with this run's cache and region, its output into `W/build.log` | `bash tmp/tools/build.sh NY`, with `run_in_background` |
-| `api.sh` | The API on port 8138, with this run's database | S7, in the background |
+| `google.sh` | Puts `GOOGLE_MAPS_API_KEY` of the main folder's `.env` into the environment, and nothing else of that file, without printing it. Only `api.sh` and `google_py.sh` read it, never `tests.sh` | Through those two |
+| `google_py.sh` | Python with these settings and the Google key, for a try of routes by road | `bash tmp/tools/google_py.sh tmp/tools/pilot.py 36007` |
+| `api.sh` | The API on port 8138, with this run's database and the Google key, so its routes are by road | S7, in the background |
 | `county_numbers.py` | For each county: areas, candidate sites, and the sample plan with its seconds. One line of JSON each | `py.sh tmp/tools/county_numbers.py 36007`, `--state NY`, `--counts` |
-| `pilot.py` | A campaign through the API from start to finish, and deleted again. It stops in any other database | Phase 6 |
+| `pilot.py` | A campaign through the API from start to finish, and deleted again. It stops in any other database | Phases 6 and 7 |
 | `clean.sh` | S6 | In the Bash tool, not in WSL |
 | `tracker.mjs` | The boxes of the tracker, read from the phase files | Phase 0 |
 
@@ -178,6 +180,7 @@ The sources are free and shared, so the run uses them with care:
 | Geofabrik | One region's file for the whole run, the Northeast, with its `.md5`. A download that stopped goes on where it was, never from the start |
 | PyPI | The packages of `requirements-dev.txt` and `roads/requirements.txt`, with `engine.sh` |
 | openstreetmap.org, in Chrome | To look at a place on its map, for the checks R7 to R9: at most 60 places in all |
+| Google's Routes API, with the key in `.env` | At most 40 requests in the whole run, of the key's 100 a day. Each route shown with the key is one request for each of its units. `open_items.md` counts them |
 
 ## Traps known from the last build
 
@@ -267,7 +270,9 @@ Goal: not met yet. Left: ...        the phases and rounds still to do
   caches that `npm` writes into `frontend/node_modules`, which is the main folder's through a junction, don't count.
 - Run Python, `make` and the API's tests only through the tools in `tmp/tools`. The project's usual command for the
   API's tests uses the owner's MongoDB on port 27017.
-- Never open `.env`, and never set `MONGO_URI` to anything but port 27138. The tools refuse anything else.
+- Never open `.env`, but through `google.sh`, which reads only `GOOGLE_MAPS_API_KEY`. Never print the key, and never
+  write it into a file, a report, a commit or the state. Never set `MONGO_URI` to anything but port 27138. The tools
+  refuse anything else.
 - Never load data into the live database. Never sign up, log in or write on the live site.
 - Never use the Vercel, Cloudflare or MongoDB Atlas tools.
 - Packages go only into the engine's own Python in W, with `engine.sh`. Never into the project's venv, never
@@ -295,17 +300,17 @@ Stop, shut down what the run started, and print what was tried and what's left, 
 - a source that a phase needs is gone or refuses, and no replacement that [sources.md](../sources.md) or this file
   names works
 - a county's box still runs out of memory once its areas are split in two, as phase 2 says
-- the turns that the goal allows are used up: 70
+- the turns that the goal allows are used up: 75
 
 ## The end of the run
 
-Phase 8 ends the run, in this order:
+Phase 9 ends the run, in this order:
 
-1. In the worktree: tick everything in `state/tracker.md` that has passed, also phase 8's last round and C8.6 to C8.9,
-   which come next. Write that round's report into `state/reports.md`, with "C8.6 to C8.9: in the final report", add
+1. In the worktree: tick everything in `state/tracker.md` that has passed, also phase 9's last round and C9.6 to C9.9,
+   which come next. Write that round's report into `state/reports.md`, with "C9.6 to C9.9: in the final report", add
    its row to `history.md`, bring `open_items.md` up to date, then commit and push `state/`. That's the branch's last
    commit.
-2. Still in the worktree: C8.6 to C8.8, on that commit. Git is clean and pushed, the pull request's checks have
+2. Still in the worktree: C9.6 to C9.8, on that commit. Git is clean and pushed, the pull request's checks have
    passed, the database and the servers are stopped, and W is deleted by its full path (`rm -r ~/.cache/road-reach`
    in WSL). If deleting is refused, the report says so. If one of them fails, untick it, fix it, and go on: the run
    isn't at its end.
@@ -313,7 +318,7 @@ Phase 8 ends the run, in this order:
 4. `COMPLETION_TASKS.md` in the main folder: the line "Last updated", the summary's row 16 as
    `| 16 | Road distances for reach | You | <status> | 0 |` and its total, and all of `state/tracker.md` as item 16.
    Each replaces what's there now. Read the file right before: other sessions write into it too.
-5. C8.9: item 16 has the same boxes as `.claude/worktrees/road-reach/plans/road_reach/build_package/state/tracker.md`,
+5. C9.9: item 16 has the same boxes as `.claude/worktrees/road-reach/plans/road_reach/build_package/state/tracker.md`,
    all of them ticked. Print the counts of ticked and open boxes in both.
 6. The final report, which changes nothing in git:
 
@@ -323,6 +328,6 @@ Tracker: all of state/tracker.md, as it's ticked
 | Phase | Rounds, at least | Rounds done | What the last further review found |
 | Check | How | Real output | Last run (turn, commit) | Passed |          one row for each check of every phase
 Pull request: <link>. Its checks: <name>: <result>, for each
-Item 16: the counts of C8.9
+Item 16: the counts of C9.9
 Left for the owner: plans/road_reach/build_package/handoff.md, "After the run"
 ```

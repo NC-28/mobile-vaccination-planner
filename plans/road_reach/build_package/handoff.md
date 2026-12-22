@@ -29,7 +29,7 @@ report, its last line says why:
 | "Goal paused", or it waits after a usage limit | Send "go on". This can also come after some rounds, without a fault |
 | "Goal cleared after an unrecoverable error" | Fix what it names, such as a login or a full disk. Then type the same `/goal` line again |
 | "Goal: stopped, it can't be met in this run", with what's left | Read what it tried. If you can fix the cause, type the same `/goal` line again. To allow more, such as another round, add it to that line once: the run writes it into `state/decisions.md`, and the plain line keeps it |
-| It used up its 70 turns | Type `/goal plans/road_reach/build_package/goal.md, with 110 turns instead of 70`. The run writes it into `state/decisions.md` |
+| It used up its 75 turns | Type `/goal plans/road_reach/build_package/goal.md, with 115 turns instead of 75`. The run writes it into `state/decisions.md` |
 
 Typed again, it goes on with the first round that isn't ticked, so nothing is done twice. Leave the worktree as it
 is: the run goes on with what's there, and its road km of the counties done so far stay.
@@ -54,14 +54,19 @@ is: the run goes on with what's there, and its road km of the counties done so f
    ```
 
    It writes only what differs: the `road_km` records of New York's areas.
-4. **Merge the pull request, with a merge commit.** A squash would leave the wiki's `checked` commits off `master`, and
+4. **Give the live API the Google key, before you merge.** In Vercel's project `vaccination-planner-api`, add
+   `GOOGLE_MAPS_API_KEY` with the value from `.env`, for Production only, as sensitive, like the other secrets. Or ask
+   a session to add it, which needs your OK to read it from `.env`. Today's API ignores it, and the merge's deploy
+   picks it up. Without it, live routes stay straight lines and say so.
+5. **Merge the pull request, with a merge commit.** A squash would leave the wiki's `checked` commits off `master`, and
    its check would fail. `master`'s tests run, and Vercel puts it live a few minutes later, with the road km already
    there.
-5. **Optimize your sample campaign again,** and its scenario of 500 doses. Its settings stay, but whom its sites reach
+6. **Optimize your sample campaign again,** and its scenario of 500 doses. Its settings stay, but whom its sites reach
    is now by road.
-6. **Look at the live site.** The map of Broome says "by road", with the share that the run's report gives, about
-   75.76% at 5 km. The details of an area give the road km.
-7. **What's left for later:**
+7. **Look at the live site.** The map of Broome says "by road", with the share that the run's report gives, about
+   75.76% at 5 km. The details of an area give the road km. The sample's route gives road km and drive times, one
+   request of the key's 100 a day for each of its units.
+8. **What's left for later:**
    - The refresh of the road km with the pharmacies, every three months, as
      [storage.md](../storage.md#refreshes) describes.
    - Road km for each state that's turned on later.

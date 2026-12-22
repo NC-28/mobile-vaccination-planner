@@ -19,7 +19,7 @@ collection yet: that's phase 4.
 - **T3.4 Tests.** The records against the file, read again in the test; an area without a pharmacy row; an area
   without any row; loading twice writes nothing; a state that's on without its file stops before anything changes,
   with a list of states of the test's own, as `areas/tests/test_load.py` turns states on. That state is one that gets
-  no road file in this build, such as Nevada: Connecticut gets one in phase 6.
+  no road file in this build, such as Nevada: Connecticut gets one in phase 7.
 
 ## Checks
 

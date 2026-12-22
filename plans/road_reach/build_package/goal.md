@@ -14,7 +14,7 @@ The goal's checker sees only that path and the conversation, never this file. So
 
 ## What to do
 
-Carry out the build in `plans/road_reach/build_package`: phases 0 to 8 in its folder `phases`, following its
+Carry out the build in `plans/road_reach/build_package`: phases 0 to 9 in its folder `phases`, following its
 `workflow.md`.
 
 1. Read `plans/road_reach/build_package/README.md` and `workflow.md`, then do the workflow's "Start of a run". It
@@ -36,7 +36,10 @@ Carry out the build in `plans/road_reach/build_package`: phases 0 to 8 in its fo
 Commits on this branch, with one-line messages and no co-author or attribution line. Pushing this branch to origin.
 One pull request into master at the end. Downloading what `plans/road_reach/sources.md` names, within the workflow's
 limits. Installing the packages of `requirements-dev.txt`, which brings `requirements.txt`, and of
-`roads/requirements.txt` into the run's own Python in WSL, with the workflow's `engine.sh`, and nowhere else.
+`roads/requirements.txt` into the run's own Python in WSL, with the workflow's `engine.sh`, and nowhere else. Reading
+the one value `GOOGLE_MAPS_API_KEY` of the main folder's `.env`, only with the workflow's `google.sh`, into the
+environment of the run's own API and of its tries of routes, never printing it or writing it anywhere, for at most 40
+requests to Google's Routes API in the whole run.
 
 ## Met when
 
@@ -57,7 +60,9 @@ limits. Installing the packages of `requirements-dev.txt`, which brings `require
 ## Never
 
 - Merge the pull request, push anything else, or change master.
-- Load data into the live database, open `.env`, or use the Vercel, Cloudflare or MongoDB Atlas tools.
+- Load data into the live database, open `.env` other than through `google.sh`, or use the Vercel, Cloudflare or
+  MongoDB Atlas tools.
+- Put the Google key into the repo, the state, a report or any file, or send it anywhere but Google's Routes API.
 - Sign up, log in or write on the live site.
 - Change anything in the main folder but `COMPLETION_TASKS.md`.
 - Install a package anywhere but the run's own Python in WSL: not in the project's venv, not in `frontend/`, not in the
@@ -74,4 +79,4 @@ Shut down what you started, and print what you tried and what's left, when:
 - a phase still has an important finding after six rounds
 - something that the workflow's "Start of a run" needs is missing
 - a source that a phase needs is gone, and the workflow names no replacement
-- 70 turns are used up
+- 75 turns are used up
