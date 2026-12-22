@@ -67,6 +67,8 @@ def main():
     print('   ', scenario['metrics'])
     route = step('the route', 'get', f"/deployments/{results['id']}/route")
     print('    visits:', [len(unit['visits']) for unit in route['routes']], 'without a unit:', len(route['unassigned']))
+    # by_road is new with routes by road, so a route of before has none
+    print('    km, by road:', [(unit['distance_km'], unit.get('by_road')) for unit in route['routes']])
     step('delete the campaign', 'delete', f'/campaigns/{campaign}')
     for unit in units:
         step('delete a van', 'delete', f'/mobile-units/{unit}')
