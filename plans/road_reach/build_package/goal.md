@@ -38,8 +38,8 @@ One pull request into master at the end. Downloading what `plans/road_reach/sour
 limits. Installing the packages of `requirements-dev.txt`, which brings `requirements.txt`, and of
 `roads/requirements.txt` into the run's own Python in WSL, with the workflow's `engine.sh`, and nowhere else. Reading
 the one value `GOOGLE_MAPS_API_KEY` of the main folder's `.env`, only with the workflow's `google.sh`, into the
-environment of the run's own API and of its tries of routes, never printing it or writing it anywhere, for at most 40
-requests to Google's Routes API in the whole run.
+environment of the run's own API and of its tries of routes and sites, never printing it or writing it anywhere, for at
+most 40 requests to Google's Routes API and 20 to its Geocoding API in the whole run.
 
 ## Met when
 
@@ -62,7 +62,8 @@ requests to Google's Routes API in the whole run.
 - Merge the pull request, push anything else, or change master.
 - Load data into the live database, open `.env` other than through `google.sh`, or use the Vercel, Cloudflare or
   MongoDB Atlas tools.
-- Put the Google key into the repo, the state, a report or any file, or send it anywhere but Google's Routes API.
+- Put the Google key into the repo, the state, a report or any file, or send it anywhere but Google's Routes and
+  Geocoding APIs.
 - Sign up, log in or write on the live site.
 - Change anything in the main folder but `COMPLETION_TASKS.md`.
 - Install a package anywhere but the run's own Python in WSL: not in the project's venv, not in `frontend/`, not in the

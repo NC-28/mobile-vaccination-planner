@@ -1,7 +1,7 @@
 # Phase 4: Access by road
 
 The API reads road km: who has access, whom a candidate site reaches, the optimizer, the scenarios, and the reports
-of an area. Own sites stay straight lines.
+of an area. Own sites stay straight lines until phase 6.
 
 **Read first:** [backend_changes.md](../../backend_changes.md), all of it, and "What's kept, and why that's enough" in
 [method.md](../../method.md). Then the wiki's pages of [access](../../../../wiki/packages/access.md),
@@ -37,7 +37,7 @@ of an area. Own sites stay straight lines.
 | C4.3 | Broome | `county_numbers.py 36007`: "before" is the share that phase 2's S5 found for Broome, and the plan picks sites if anyone lacks access |
 | C4.4 | The biggest drops (once) | The five counties have their reasons in `tmp/after/ny_changes.md` |
 | C4.5 | The largest radius | A campaign saved with a radius of 26 km answers 400 with the reason. The form's radius has 25 as its highest value. A radius of 25 works |
-| C4.6 | Own sites | Tests: an own vaccination site gives access in a straight line, an own candidate site reaches areas in a straight line, and both only for their owner |
+| C4.6 | Own sites | Tests: an own vaccination site gives access in a straight line, an own candidate site reaches areas in a straight line, and both only for their owner. From phase 6 on, these are own sites without road km |
 | C4.7 | The cache | A test: the same sites and areas with other road km give another matrix |
 | C4.8 | The reports | Tests: the access report lists the nearest pharmacy by road when it's in range, and the nearest site answers `null` for an area with nothing within 25 km |
 | C4.9 | Independent review (once) | S4 |

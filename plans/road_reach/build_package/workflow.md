@@ -153,10 +153,10 @@ there is fixed there, and phase 0's copy never runs again.
 | `get.sh` | Downloads the region into `W/cache/us-northeast.osm.pbf`, going on where it stopped, then checks its `.md5`. Exit 3 means not done yet | `bash tmp/tools/get.sh <the address with the date in its name>`, again until it says "done" |
 | `build.sh` | The build step with this run's cache and region, its output into `W/build.log` | `bash tmp/tools/build.sh NY`, with `run_in_background` |
 | `google.sh` | Puts `GOOGLE_MAPS_API_KEY` of the main folder's `.env` into the environment, and nothing else of that file, without printing it. Only `api.sh` and `google_py.sh` read it, never `tests.sh` | Through those two |
-| `google_py.sh` | Python with these settings and the Google key, for a try of routes by road | `bash tmp/tools/google_py.sh tmp/tools/pilot.py 36007` |
-| `api.sh` | The API on port 8138, with this run's database and the Google key, so its routes are by road | S7, in the background |
+| `google_py.sh` | Python with these settings and the Google key, for a try of routes and sites by road | `bash tmp/tools/google_py.sh tmp/tools/pilot.py 36007` |
+| `api.sh` | The API on port 8138, with this run's database and the Google key, so its routes and the sites saved through it are by road | S7, in the background |
 | `county_numbers.py` | For each county: areas, candidate sites, and the sample plan with its seconds. One line of JSON each | `py.sh tmp/tools/county_numbers.py 36007`, `--state NY`, `--counts` |
-| `pilot.py` | A campaign through the API from start to finish, and deleted again. It stops in any other database | Phases 6 and 7 |
+| `pilot.py` | A campaign through the API from start to finish, and deleted again. It stops in any other database. Phase 6 gives it `--own-site` | Phases 6 and 7 |
 | `clean.sh` | S6 | In the Bash tool, not in WSL |
 | `tracker.mjs` | The boxes of the tracker, read from the phase files | Phase 0 |
 
@@ -180,7 +180,8 @@ The sources are free and shared, so the run uses them with care:
 | Geofabrik | One region's file for the whole run, the Northeast, with its `.md5`. A download that stopped goes on where it was, never from the start |
 | PyPI | The packages of `requirements-dev.txt` and `roads/requirements.txt`, with `engine.sh` |
 | openstreetmap.org, in Chrome | To look at a place on its map, for the checks R7 to R9: at most 60 places in all |
-| Google's Routes API, with the key in `.env` | At most 40 requests in the whole run, of the key's 100 a day. Each route shown with the key is one request for each of its units. `open_items.md` counts them |
+| Google's Routes API, with the key in `.env` | At most 40 requests in the whole run, of the key's 100 a day. Each route shown with the key is one request for each of its units, and a site saved with a new point one, rarely two. `open_items.md` counts them |
+| Google's Geocoding API, with the same key | At most 20 requests in the whole run, of its own 100 a day: one for each site saved with a new address. `open_items.md` counts them |
 
 ## Traps known from the last build
 

@@ -12,7 +12,8 @@ The words, the map, the radius box, the saved answers, and the sample and the ex
   these sentences takes it from the file that exports it, or writes it out, as the tests around it do. The row of the
   roads on the page "Data and limits" comes with what its test compares it with: the line of the roads in `README.md`,
   with the number of road km, and the roads' source, address and date in `roads/README.md`, which the test then reads
-  too. Phase 8 only checks those two again.
+  too. Phase 8 only checks those two again. The rows of a route and of privacy, "Adding a site", and the Data page's
+  sentences about routes and sites you add are phase 6's. Until then, that page says that those are straight lines.
 - **T5.2 The map and the form.** The circle around a picked place goes, with its test and its style. `MAX_ROAD_KM`
   goes into `frontend/src/limits.js`, checked by `frontend/src/limits.test.js` against its line in
   `access/validation.py`, as the other copies there are, and `MOST_KM` in `frontend/src/pages/MapPage.jsx` gives way

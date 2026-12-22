@@ -7,9 +7,10 @@ section of the main folder's `CLAUDE.md`.
 
 ## Tasks
 
-- **T8.1 README.md.** What the app measures, the limits ("Distances are straight lines" goes, but for own sites, and
-  for routes when Google can't answer), how the road km are built and loaded, that routes come from Google's Routes
-  API with the demo key, and the roads among the data sources, whose line phase 5 wrote. The
+- **T8.1 README.md.** What the app measures, the limits ("Distances are straight lines" goes, but for routes and own
+  sites when Google can't answer), how the road km are built and loaded, that routes and own sites come from Google's
+  Routes and Geocoding APIs with the demo key, that a site is added by its address, and the roads among the data
+  sources, whose line phase 5 wrote. The
   sample's numbers in the text, such as "from 77.35% to 93.67%", become those of the sample by road. Its four pictures
   in `docs/images/` show the sample's numbers too: take them again from the run's own site, as S7 does, with the
   sample loaded and optimized as in T5.5, the same part of the same page as today's, 1476 pixels wide, in the same
@@ -28,8 +29,8 @@ section of the main folder's `CLAUDE.md`.
   `worktree-road-reach`, and the "In numbers" as measured. In `rollout.md`, tick what this build did, and say in a few
   words what it left and why.
 - **T8.7 Nothing outdated.** `git grep -n` outside `plans/` for "straight line", "straight-line", "great-circle",
-  "haversine", "in range" and "20037". Every hit is either right today, or changed. Today's hits about routes become
-  "by road, or a straight line when Google can't answer".
+  "haversine", "in range" and "20037". Every hit is either right today, or changed. Today's hits about routes and own
+  sites become "by road, or a straight line when Google can't answer".
 
 ## Checks
 

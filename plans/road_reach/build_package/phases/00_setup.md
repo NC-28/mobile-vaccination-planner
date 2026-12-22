@@ -25,7 +25,8 @@ with. Nothing changes in git.
   > The app measures every distance as a straight line. This item measures reach by road: who has a vaccination site
   > within the radius, and whom a clinic would reach, with road km made from OpenStreetMap's roads by the open
   > routing engine OSRM, ahead of time. A unit's route is measured by road too, with Google's Routes API and the demo
-  > key, or in straight lines when Google can't answer. New York is built and loaded, and Connecticut is the pilot.
+  > key, or in straight lines when Google can't answer. A site that someone adds is found by its address and measured
+  > by road with Google when it's saved. New York is built and loaded, and Connecticut is the pilot.
   >
   > Decided 2026-12-21: the plan in `plans/road_reach`, with its decisions. One run without the owner, in the worktree
   > `road-reach` on the branch `worktree-road-reach`, from `plans/road_reach/build_package`. It ends with a pull request,
@@ -41,8 +42,10 @@ with. Nothing changes in git.
   `osrm-bindings` 26.10.0 and `osmium` 4.4.0, and their newest versions. Into `tmp/sources.md`. If a newer version is
   out, the run still uses the one in [sources.md](../../sources.md): a new engine is a refresh of its own. And the
   Google key: `google_py.sh` with a few lines of Python that ask Google's Routes API for one route of two points in
-  Broome, as [routes.md](../../routes.md) shows, and print only the answer's status and its legs. That's the run's
-  first request of its 40.
+  Broome, as [routes.md](../../routes.md) shows, and its Geocoding API for "38 Hawley St, Broome County, NY", as
+  [own_sites.md](../../own_sites.md) shows. They print only each answer's status, the legs, and the granularity and
+  county of the address found. That's the run's first request of its 40 to the Routes API, and of its 20 to the
+  Geocoding API.
 - **T0.7 An independent look at safety.** A new subagent gets the paths of the tools, of the workflow and of
   `data/db_connect.py` and `common.mk`, and this question: "Find any way in which a command of this run could write to
   the live database, read anything of the main folder's `.env` but `GOOGLE_MAPS_API_KEY`, print that key or write it
@@ -61,7 +64,7 @@ with. Nothing changes in git.
 | C0.5 | Today's data (once) | `county_numbers.py --counts` prints 52 states, 3,221 counties, 5,411 areas, 56,061 vaccination sites and 151,463 candidate sites |
 | C0.6 | Broome today (once) | `county_numbers.py 36007`: before 77.35, after 93.67, 32,422 more people, 6 sites |
 | C0.7 | New York today (once) | `tmp/before/ny.json` has 62 lines, one for each county |
-| C0.8 | The sources (once) | Geofabrik's Northeast and its `.md5` answer, and both packages are on PyPI at their versions. `tmp/sources.md` has each one's version, date and size. Google's Routes API answers the key with 200 and one leg, and nothing printed shows the key |
+| C0.8 | The sources (once) | Geofabrik's Northeast and its `.md5` answer, and both packages are on PyPI at their versions. `tmp/sources.md` has each one's version, date and size. Google's Routes API answers the key with 200 and one leg, its Geocoding API with 200 and a result in Broome County, and nothing printed shows the key |
 | C0.9 | The branch is on GitHub (once) | `git ls-remote --heads origin worktree-road-reach` gives the commit of `git rev-parse HEAD` |
 | C0.10 | Nothing reaches real data (once) | The subagent's answer of T0.7, and what was closed |
 | C0.11 | Today's data checks (once) | `tmp/before/checks.txt` names every check that fails for New York and Connecticut, each one recorded in the data plan's `states.md` |

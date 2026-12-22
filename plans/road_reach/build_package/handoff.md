@@ -57,15 +57,18 @@ is: the run goes on with what's there, and its road km of the counties done so f
 4. **Give the live API the Google key, before you merge.** In Vercel's project `vaccination-planner-api`, add
    `GOOGLE_MAPS_API_KEY` with the value from `.env`, for Production only, as sensitive, like the other secrets. Or ask
    a session to add it, which needs your OK to read it from `.env`. Today's API ignores it, and the merge's deploy
-   picks it up. Without it, live routes stay straight lines and say so.
+   picks it up. Without it, live routes stay straight lines, and sites you add are set on the map and measured in a
+   straight line, and the pages say so.
 5. **Merge the pull request, with a merge commit.** A squash would leave the wiki's `checked` commits off `master`, and
    its check would fail. `master`'s tests run, and Vercel puts it live a few minutes later, with the road km already
    there.
 6. **Optimize your sample campaign again,** and its scenario of 500 doses. Its settings stay, but whom its sites reach
-   is now by road.
+   is now by road. Sites of your own that you added before keep straight lines until you open each one and save it
+   again, which measures it by road.
 7. **Look at the live site.** The map of Broome says "by road", with the share that the run's report gives, about
    75.76% at 5 km. The details of an area give the road km. The sample's route gives road km and drive times, one
-   request of the key's 100 a day for each of its units.
+   request of the key's 100 a day for each of its units. A site that you add by its address says where Google found
+   it, and reaches areas by road: one lookup, and about one request for its road km.
 8. **What's left for later:**
    - The refresh of the road km with the pharmacies, every three months, as
      [storage.md](../storage.md#refreshes) describes.

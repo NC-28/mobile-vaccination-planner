@@ -13,10 +13,10 @@ Every check again, from a clean database, then the pull request, and the end of 
   that the fix could affect. This may take several turns.
 - **T9.2 Git.** `git status` is clean. `git push origin worktree-road-reach`.
 - **T9.3 The pull request.** `gh pr create --repo NC-28/mobile-vaccination-planner --base master --head worktree-road-reach`,
-  titled `Measure reach and routes by road`. Its text, in plain English: what's new, how it was checked (the main
-  numbers), what changes for New York, that the live database is to be loaded from the worktree and the Google key put
-  into Vercel before the merge, and a link to
-  `plans/road_reach/build_package/handoff.md` for what's left. No co-author or attribution line.
+  titled `Measure reach, routes and own sites by road`. Its text, in plain English: what's new, how it was checked
+  (the main numbers), what changes for New York, that the live database is to be loaded from the worktree and the
+  Google key put into Vercel before the merge, and a link to `plans/road_reach/build_package/handoff.md` for what's
+  left. No co-author or attribution line.
 - **T9.4 Its checks.** Wait until GitHub has the checks of the pull request: the tests (`build`), the wiki (`wiki`),
   and both deployments of Vercel's preview. `gh pr checks <number> --repo NC-28/mobile-vaccination-planner`.
 - **T9.5 The end.** "The end of the run" in the workflow, in its order: the tracker and the last commit, C9.6 to C9.8
